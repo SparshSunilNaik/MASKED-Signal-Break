@@ -1,0 +1,88 @@
+// Networking client-side logic
+const socket = io();
+
+let gameState = null;
+let myId = null;
+
+// Socket events
+socket.on('connect', () => {
+    console.log('Connected to server');
+});
+
+socket.on('disconnect', () => {
+    console.log('Disconnected from server');
+});
+
+let hasStartedRenderLoop = false; // Track if we've started the loop
+
+socket.on('gameState', (states) => {
+    // Server sends personalized state for each player
+    if (states[socket.id]) {
+        gameState = states[socket.id];
+        myId = gameState.myId;
+
+        // Start render loop ONCE when we receive first game state
+        if (!hasStartedRenderLoop && gameState.gameStarted) {
+            console.log('First game state received, starting render loop');
+            hasStartedRenderLoop = true;
+            if (window.startRenderLoop) {
+                window.startRenderLoop();
+            }
+        }
+
+        // Update UI
+        if (window.updateUI) {
+            window.updateUI(gameState);
+        }
+    }
+});
+
+socket.on('gameStarted', () => {
+    console.log('Game started!');
+});
+
+socket.on('abilityEffect', (data) => {
+    // Show ability feedback
+    if (window.showAbilityFeedback) {
+        window.showAbilityFeedback(data.description);
+    }
+});
+
+socket.on('environmentalChange', (data) => {
+    // Trigger environmental effects (screen shake, flicker, etc.)
+    if (window.triggerEnvironmentalEffect) {
+        window.triggerEnvironmentalEffect(data.type, data.intensity);
+    }
+});
+
+socket.on('endGameData', (data) => {
+    // Show end game screen
+    if (window.showEndScreen) {
+        window.showEndScreen(data);
+    }
+});
+
+// Send player movement
+function sendMovement(x, y) {
+    socket.emit('move', { x, y });
+}
+
+// Use ability
+function useAbility(abilityIndex) {
+    socket.emit('useAbility', { abilityIndex });
+}
+
+// Accuse player
+function accusePlayer(targetId) {
+    socket.emit('accusePlayer', { targetId });
+}
+
+// Interact with system
+function interactSystem(systemId) {
+    socket.emit('interactSystem', { systemId });
+}
+
+// Request end game data
+function requestEndGameData() {
+    socket.emit('requestEndGameData');
+}

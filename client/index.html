@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MASKED: Signal Break</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="game-page">
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Overlay -->
+    <div class="hud">
+        <!-- Top Bar -->
+        <div class="hud-top">
+            <div class="stability-indicator">
+                <span class="label">Station Stability</span>
+                <div class="stability-bar">
+                    <div class="stability-fill" id="stabilityFill"></div>
+                </div>
+                <span class="stability-value" id="stabilityValue">100%</span>
+            </div>
+
+            <div class="timer">
+                <span class="label">Time</span>
+                <span class="time-value" id="timeValue">10:00</span>
+            </div>
+        </div>
+
+        <!-- Abilities -->
+        <div class="abilities-panel">
+            <div class="ability-slot" id="ability0">
+                <span class="ability-key">1</span>
+                <span class="ability-name" id="abilityName0">???</span>
+            </div>
+            <div class="ability-slot" id="ability1">
+                <span class="ability-key">2</span>
+                <span class="ability-name" id="abilityName1">???</span>
+            </div>
+        </div>
+
+        <!-- Accusation Panel -->
+        <div class="accusation-panel">
+            <button class="btn-secondary" id="accuseBtn">Mark as Unstable</button>
+            <p class="hint">Click a player, then mark them</p>
+        </div>
+
+        <!-- Ability Feedback -->
+        <div class="ability-feedback hidden" id="abilityFeedback"></div>
+    </div>
+
+    <!-- End Game Screen -->
+    <div class="end-screen hidden" id="endScreen">
+        <div class="end-content">
+            <h1 class="end-title" id="endTitle">Game Over</h1>
+
+            <div class="role-reveals" id="roleReveals"></div>
+
+            <div class="event-log-section">
+                <h3>What Happened</h3>
+                <div class="event-log" id="eventLog"></div>
+            </div>
+
+            <button class="btn-primary" onclick="location.href='lobby.html'">Return to Lobby</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/networking.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+
+</html>
