@@ -128,10 +128,11 @@
         </div>
     </div>
 
+
     <!-- GAME SECTION -->
     <div id="gameArea">
         <canvas id="gameCanvas" width="800" height="600"></canvas>
-        <p style="color: #4ECDC4; margin-top: 10px;">Use WASD to move</p>
+        <p style="color: #4ECDC4; margin-top: 10px;">WASD to move | SPACE to use ability</p>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
@@ -158,6 +159,12 @@
         let gamePhase = 'lobby';
         let keys = { w: false, a: false, s: false, d: false };
         let myX = 400, myY = 300;
+
+        // MASKED Core state
+        let stability = 100;
+        let screenFlash = { active: false, color: '', alpha: 0 };
+        let floatingTexts = [];
+        let pulseRings = []; // Step 5: Localized ability effects
 
         // Connect to server
         try {
@@ -200,11 +207,66 @@
                 console.log('Game started!', data);
                 gamePhase = 'playing';
                 players = data.players;
+                stability = data.stability || 100;
                 showGame();
             });
 
             socket.on('gameState', (data) => {
                 players = data.players;
+                stability = data.stability;
+            });
+
+            // Stability change event (Step 4: Visual Feedback)
+            socket.on('stabilityChange', (data) => {
+                stability = data.stability;
+                const change = data.change;
+
+                // Screen flash effect
+                screenFlash.active = true;
+                screenFlash.color = change > 0 ? 'rgba(0, 255, 100, 0.3)' : 'rgba(255, 50, 50, 0.4)';
+                screenFlash.alpha = 1;
+
+                // Floating text
+                floatingTexts.push({
+                    text: (change > 0 ? '+' : '') + change,
+                    x: 400,
+                    y: 300,
+                    alpha: 1,
+                    color: change > 0 ? '#4ECDC4' : '#e94560'
+                });
+            });
+
+            socket.on('gameEnded', (data) => {
+                console.log('Game ended!', data);
+                alert(`Game Over! ${data.winner === 'saboteurs' ? 'Saboteurs Win!' : 'Engineers Win!'}`);
+                gamePhase = 'lobby';
+                lobbySection.style.display = 'block';
+                gameArea.style.display = 'none';
+            });
+
+            // Step 5: Localized ability effect (proximity-based)
+            socket.on('abilityEffect', (data) => {
+                const effectX = data.x;
+                const effectY = data.y;
+
+                // Calculate distance from local player to effect
+                const dx = myX - effectX;
+                const dy = myY - effectY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                // Only show effect if player is within 150px radius
+                const VISIBILITY_RADIUS = 150;
+                if (distance <= VISIBILITY_RADIUS) {
+                    // Create expanding pulse ring at effect location
+                    pulseRings.push({
+                        x: effectX,
+                        y: effectY,
+                        radius: 10,       // Starting radius
+                        maxRadius: 60,    // Expand to this
+                        alpha: 0.8,       // Fade out
+                        color: '#ffffff'  // Neutral white - same for all
+                    });
+                }
             });
 
         } catch (err) {
@@ -266,6 +328,12 @@
             if (e.key === 'a' || e.key === 'A') keys.a = true;
             if (e.key === 's' || e.key === 'S') keys.s = true;
             if (e.key === 'd' || e.key === 'D') keys.d = true;
+
+            // SPACE to use ability
+            if (e.key === ' ' && gamePhase === 'playing') {
+                e.preventDefault();
+                socket.emit('useAbility');
+            }
         };
 
         document.onkeyup = (e) => {
@@ -275,7 +343,14 @@
             if (e.key === 'd' || e.key === 'D') keys.d = false;
         };
 
-        // Game loop
+        // Game loop with visual enhancements
+        let gridOffset = 0; // For animated grid
+        let renderPositions = {}; // For smooth interpolation
+
+        function lerp(start, end, t) {
+            return start + (end - start) * t;
+        }
+
         function gameLoop() {
             // Update position
             const speed = 5;
@@ -291,36 +366,145 @@
                 socket.emit('move', { x: myX, y: myY });
             }
 
-            // Render
+            // Animate grid
+            gridOffset = (gridOffset + 0.2) % 50;
+
+            // === RENDER ===
             ctx.fillStyle = '#0a0a1a';
             ctx.fillRect(0, 0, 800, 600);
 
-            // Grid
-            ctx.strokeStyle = '#1a1a3a';
-            for (let x = 0; x <= 800; x += 50) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 600); ctx.stroke();
+            // Animated Grid (subtle movement)
+            ctx.strokeStyle = 'rgba(60, 60, 100, 0.3)';
+            ctx.lineWidth = 1;
+            for (let x = -50 + gridOffset; x <= 850; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, 600);
+                ctx.stroke();
             }
-            for (let y = 0; y <= 600; y += 50) {
-                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(800, y); ctx.stroke();
+            for (let y = -50 + gridOffset; y <= 650; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(800, y);
+                ctx.stroke();
             }
 
-            // Border
+            // Border with glow
+            ctx.shadowColor = '#e94560';
+            ctx.shadowBlur = 15;
             ctx.strokeStyle = '#e94560';
             ctx.lineWidth = 3;
             ctx.strokeRect(2, 2, 796, 596);
+            ctx.shadowBlur = 0;
             ctx.lineWidth = 1;
 
-            // Players
+            // === STEP 6: SUSPICION ENVIRONMENTAL EFFECTS ===
+            // Render subtle effects for players with suspicion (proximity-based)
+            players.forEach(p => {
+                if (p.suspicionLevel === 0) return; // No effect at low suspicion
+
+                const px = renderPositions[p.id] ? renderPositions[p.id].x : p.x;
+                const py = renderPositions[p.id] ? renderPositions[p.id].y : p.y;
+
+                // Check if local player is close enough to see the effect
+                const dx = myX - px;
+                const dy = myY - py;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const EFFECT_RADIUS = 200;
+
+                if (distance > EFFECT_RADIUS && p.id !== myId) return; // Too far to see
+
+                // Probabilistic effects (not constant)
+                const chance = Math.random();
+
+                if (p.suspicionLevel >= 2) {
+                    // MEDIUM suspicion: occasional aura flicker
+                    if (chance < 0.03) {
+                        ctx.strokeStyle = 'rgba(200, 150, 255, 0.3)';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.arc(px, py, 35 + Math.random() * 10, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.lineWidth = 1;
+                    }
+                }
+
+                if (p.suspicionLevel >= 3) {
+                    // HIGH suspicion: grid distortion + static + micro pulse
+
+                    // Grid jitter near player
+                    if (chance < 0.05) {
+                        ctx.strokeStyle = 'rgba(150, 100, 200, 0.4)';
+                        const jitterRange = 40;
+                        for (let i = 0; i < 3; i++) {
+                            const jx = px + (Math.random() - 0.5) * jitterRange * 2;
+                            const jy = py + (Math.random() - 0.5) * jitterRange * 2;
+                            ctx.beginPath();
+                            ctx.moveTo(jx - 10, jy);
+                            ctx.lineTo(jx + 10, jy);
+                            ctx.stroke();
+                        }
+                    }
+
+                    // Brief static flicker
+                    if (chance < 0.02) {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                        for (let i = 0; i < 8; i++) {
+                            const sx = px + (Math.random() - 0.5) * 60;
+                            const sy = py + (Math.random() - 0.5) * 60;
+                            ctx.fillRect(sx, sy, 2, 2);
+                        }
+                    }
+
+                    // Micro pulse (weaker than Step 5)
+                    if (chance < 0.015) {
+                        ctx.strokeStyle = 'rgba(180, 150, 220, 0.25)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.arc(px, py, 30 + Math.random() * 20, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                }
+            });
+
+            // Players with glow and interpolation
             players.forEach(p => {
                 const isMe = p.id === myId;
-                const x = isMe ? myX : p.x;
-                const y = isMe ? myY : p.y;
 
+                // Get target position
+                const targetX = isMe ? myX : p.x;
+                const targetY = isMe ? myY : p.y;
+
+                // Initialize or interpolate render position
+                if (!renderPositions[p.id]) {
+                    renderPositions[p.id] = { x: targetX, y: targetY };
+                }
+
+                // Smooth interpolation (lerp) for other players
+                if (!isMe) {
+                    renderPositions[p.id].x = lerp(renderPositions[p.id].x, targetX, 0.15);
+                    renderPositions[p.id].y = lerp(renderPositions[p.id].y, targetY, 0.15);
+                } else {
+                    renderPositions[p.id].x = targetX;
+                    renderPositions[p.id].y = targetY;
+                }
+
+                const x = renderPositions[p.id].x;
+                const y = renderPositions[p.id].y;
+
+                // Outer glow
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 20;
+
+                // Player circle
                 ctx.beginPath();
                 ctx.arc(x, y, 20, 0, Math.PI * 2);
                 ctx.fillStyle = p.color;
                 ctx.fill();
 
+                ctx.shadowBlur = 0;
+
+                // White outline for local player
                 if (isMe) {
                     ctx.strokeStyle = '#fff';
                     ctx.lineWidth = 3;
@@ -328,16 +512,121 @@
                     ctx.lineWidth = 1;
                 }
 
+                // Player name with shadow
                 ctx.fillStyle = '#fff';
-                ctx.font = '14px Arial';
+                ctx.font = 'bold 13px Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText(p.name, x, y - 28);
+                ctx.shadowColor = '#000';
+                ctx.shadowBlur = 4;
+                ctx.fillText(p.name, x, y - 30);
+                ctx.shadowBlur = 0;
+
+                // "(You)" indicator
+                if (isMe) {
+                    ctx.fillStyle = '#4ECDC4';
+                    ctx.font = '10px Arial';
+                    ctx.fillText('(You)', x, y + 38);
+                }
             });
 
-            // Player count
+            // HUD - Player count
             ctx.fillStyle = '#4ECDC4';
+            ctx.font = 'bold 14px Arial';
             ctx.textAlign = 'left';
-            ctx.fillText('Players: ' + players.length, 10, 25);
+            ctx.shadowColor = '#000';
+            ctx.shadowBlur = 3;
+            ctx.fillText('Players: ' + players.length, 12, 25);
+            ctx.shadowBlur = 0;
+
+            // === STABILITY BAR (Step 3) ===
+            const barWidth = 200;
+            const barHeight = 20;
+            const barX = 300; // Centered
+            const barY = 15;
+
+            // Bar background
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(barX, barY, barWidth, barHeight);
+
+            // Bar fill (color changes based on stability level)
+            let barColor = '#4ECDC4'; // Healthy
+            if (stability < 30) barColor = '#e94560'; // Critical
+            else if (stability < 60) barColor = '#FFE66D'; // Warning
+
+            const fillWidth = (stability / 100) * barWidth;
+            ctx.fillStyle = barColor;
+            ctx.fillRect(barX, barY, fillWidth, barHeight);
+
+            // Bar border
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(barX, barY, barWidth, barHeight);
+            ctx.lineWidth = 1;
+
+            // Stability label
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('STABILITY: ' + Math.round(stability) + '%', barX + barWidth / 2, barY + 14);
+
+            // === SCREEN FLASH (Step 4) ===
+            if (screenFlash.active && screenFlash.alpha > 0) {
+                ctx.fillStyle = screenFlash.color.replace(')', `, ${screenFlash.alpha})`).replace('rgba', 'rgba');
+                ctx.fillRect(0, 0, 800, 600);
+                screenFlash.alpha -= 0.05;
+                if (screenFlash.alpha <= 0) {
+                    screenFlash.active = false;
+                }
+            }
+
+            // === FLOATING TEXT (Step 4) ===
+            floatingTexts.forEach((ft, index) => {
+                ctx.fillStyle = ft.color;
+                ctx.globalAlpha = ft.alpha;
+                ctx.font = 'bold 36px Arial';
+                ctx.textAlign = 'center';
+                ctx.shadowColor = '#000';
+                ctx.shadowBlur = 5;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = 1;
+
+                // Animate
+                ft.y -= 1;
+                ft.alpha -= 0.015;
+            });
+
+            // Remove faded texts
+            floatingTexts = floatingTexts.filter(ft => ft.alpha > 0);
+
+            // === PULSE RINGS (Step 5: Localized Ability Effect) ===
+            pulseRings.forEach(ring => {
+                ctx.globalAlpha = ring.alpha;
+                ctx.strokeStyle = ring.color;
+                ctx.lineWidth = 3;
+
+                // Draw expanding ring
+                ctx.beginPath();
+                ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Subtle inner glow
+                ctx.beginPath();
+                ctx.arc(ring.x, ring.y, ring.radius * 0.7, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(200, 200, 255, ' + (ring.alpha * 0.5) + ')';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.globalAlpha = 1;
+                ctx.lineWidth = 1;
+
+                // Animate: expand and fade
+                ring.radius += 3;
+                ring.alpha -= 0.04;
+            });
+
+            // Remove finished rings
+            pulseRings = pulseRings.filter(ring => ring.alpha > 0);
 
             requestAnimationFrame(gameLoop);
         }
