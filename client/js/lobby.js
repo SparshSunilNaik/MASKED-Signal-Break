@@ -26,10 +26,11 @@ function navigateToGame() {
     console.log('Navigating to game page (one-time)');
     hasNavigatedToGame = true;
 
-    // Disconnect socket before navigation to prevent reconnection loops
-    socket.disconnect();
+    // Save player name to sessionStorage so game page can re-identify
+    const playerName = sessionStorage.getItem('playerName');
+    console.log('Saved player name for game page:', playerName);
 
-    // Navigate after a brief delay to ensure disconnect completes
+    // Navigate after a brief delay
     setTimeout(() => {
         window.location.href = 'index.html';
     }, 50);
@@ -43,6 +44,9 @@ joinBtn.addEventListener('click', () => {
         showStatus('Please enter your name', 'error');
         return;
     }
+
+    // Save name to sessionStorage for game page to use
+    sessionStorage.setItem('playerName', playerName);
 
     socket.emit('joinLobby', { playerName });
     showStatus('Connecting...', 'info');

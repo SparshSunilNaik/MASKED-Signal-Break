@@ -7,6 +7,17 @@ let myId = null;
 // Socket events
 socket.on('connect', () => {
     console.log('Connected to server');
+
+    // If we're on game page (index.html), re-identify ourselves
+    const playerName = sessionStorage.getItem('playerName');
+    const isGamePage = window.location.pathname.endsWith('index.html') ||
+        window.location.pathname === '/' ||
+        document.getElementById('gameCanvas') !== null;
+
+    if (playerName && isGamePage) {
+        console.log('Re-joining game as:', playerName);
+        socket.emit('rejoinGame', { playerName });
+    }
 });
 
 socket.on('disconnect', () => {

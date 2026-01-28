@@ -47,7 +47,21 @@ function initializeCanvas() {
  * Main render loop
  */
 function render(state) {
-    if (!state) return;
+    if (!state) {
+        console.warn('Render called with no state');
+        return;
+    }
+
+    // Debug: Log state once
+    if (!window._hasLoggedState) {
+        console.log('=== RENDER DEBUG ===');
+        console.log('Canvas size:', canvas.width, 'x', canvas.height);
+        console.log('Players:', state.players?.length || 0);
+        console.log('Systems:', state.systems?.length || 0);
+        console.log('My ID:', state.myId);
+        console.log('Players data:', state.players);
+        window._hasLoggedState = true;
+    }
 
     // Initialize canvas on first render
     if (!isCanvasInitialized) {
@@ -55,17 +69,30 @@ function render(state) {
     }
 
     // Clear canvas
-    ctx.fillStyle = '#000';
+    ctx.fillStyle = '#0a0a0a';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Validate state data
+    if (!state.players || !Array.isArray(state.players)) {
+        console.error('No players array in state');
+        return;
+    }
 
     // Update camera to follow local player
     updateCamera(state);
 
+    // Debug: Validate camera
+    if (isNaN(camera.x) || isNaN(camera.y)) {
+        console.error('Camera has NaN values, resetting');
+        camera.x = 640; // center of map
+        camera.y = 480;
+    }
+
     // Save context
     ctx.save();
 
-    // Apply camera transform
-    const scale = Math.min(canvas.width / (MAP_WIDTH * TILE_SIZE), canvas.height / (MAP_HEIGHT * TILE_SIZE)) * camera.zoom;
+    // Apply camera transform - FIXED SCALE
+    const scale = Math.min(canvas.width, canvas.height) / (MAP_HEIGHT * TILE_SIZE) * camera.zoom;
     ctx.translate(canvas.width / 2, canvas.height / 2);
     ctx.scale(scale, scale);
     ctx.translate(-camera.x, -camera.y);
@@ -74,7 +101,9 @@ function render(state) {
     renderStation(state);
 
     // Render systems
-    renderSystems(state.systems);
+    if (state.systems && Array.isArray(state.systems)) {
+        renderSystems(state.systems);
+    }
 
     // Render players
     renderPlayers(state.players, state.myId);

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MASKED: Signal Break - MVP</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a2e;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #e94560;
+            margin-bottom: 20px;
+        }
+
+        #lobbyBox {
+            background: #16213e;
+            padding: 30px;
+            border-radius: 10px;
+            border: 2px solid #e94560;
+            max-width: 400px;
+            margin: 50px auto;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            margin-bottom: 10px;
+            background: #0f3460;
+            border: 1px solid #4ECDC4;
+            color: #fff;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            background: #e94560;
+            border: none;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            background: #ff6b6b;
+        }
+
+        #startBtn {
+            background: #4ECDC4;
+        }
+
+        #startBtn:hover {
+            background: #6ee5db;
+        }
+
+        #playerList {
+            background: #0f3460;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            min-height: 60px;
+        }
+
+        .player-entry {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 0;
+        }
+
+        .player-dot {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+        }
+
+        #gameArea {
+            display: none;
+            text-align: center;
+        }
+
+        #gameCanvas {
+            border: 3px solid #e94560;
+            background: #0a0a1a;
+        }
+
+        #status {
+            color: #4ECDC4;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LOBBY SECTION -->
+    <div id="lobbySection">
+        <div id="lobbyBox">
+            <h1>MASKED: Signal Break</h1>
+            <p style="color: #4ECDC4; margin-bottom: 20px;">MVP Test Build</p>
+
+            <input type="text" id="nameInput" placeholder="Enter your name...">
+            <button id="joinBtn">Join Game</button>
+
+            <div id="playerList">
+                <p style="color: #888;">Waiting for players...</p>
+                <div id="players"></div>
+            </div>
+
+            <button id="startBtn">Start Game</button>
+            <p id="status">Connect and join to play!</p>
+        </div>
+    </div>
+
+    <!-- GAME SECTION -->
+    <div id="gameArea">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <p style="color: #4ECDC4; margin-top: 10px;">Use WASD to move</p>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        console.log('=== MVP SCRIPT STARTING ===');
+
+        // Elements
+        const lobbySection = document.getElementById('lobbySection');
+        const gameArea = document.getElementById('gameArea');
+        const nameInput = document.getElementById('nameInput');
+        const joinBtn = document.getElementById('joinBtn');
+        const startBtn = document.getElementById('startBtn');
+        const playersDiv = document.getElementById('players');
+        const status = document.getElementById('status');
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        console.log('Elements found:', { lobbySection, gameArea, canvas });
+
+        // State
+        let socket = null;
+        let myId = null;
+        let players = [];
+        let gamePhase = 'lobby';
+        let keys = { w: false, a: false, s: false, d: false };
+        let myX = 400, myY = 300;
+
+        // Connect to server
+        try {
+            socket = io();
+            console.log('Socket created');
+
+            socket.on('connect', () => {
+                myId = socket.id;
+                console.log('Connected:', myId);
+                status.textContent = 'Connected! Enter your name and join.';
+            });
+
+            socket.on('disconnect', () => {
+                console.log('Disconnected');
+                status.textContent = 'Disconnected from server';
+            });
+
+            socket.on('currentState', (data) => {
+                console.log('Current state:', data);
+                gamePhase = data.phase;
+                players = data.players;
+                if (gamePhase === 'playing') {
+                    showGame();
+                }
+                updatePlayerList();
+            });
+
+            socket.on('playerJoined', (data) => {
+                console.log('Player joined:', data);
+                players = data.players;
+                updatePlayerList();
+            });
+
+            socket.on('playerLeft', (data) => {
+                players = data.players;
+                updatePlayerList();
+            });
+
+            socket.on('gameStarted', (data) => {
+                console.log('Game started!', data);
+                gamePhase = 'playing';
+                players = data.players;
+                showGame();
+            });
+
+            socket.on('gameState', (data) => {
+                players = data.players;
+            });
+
+        } catch (err) {
+            console.error('Socket error:', err);
+            status.textContent = 'Error connecting to server!';
+        }
+
+        // Join button
+        joinBtn.onclick = () => {
+            const name = nameInput.value.trim() || 'Player' + Math.floor(Math.random() * 1000);
+            console.log('Joining as:', name);
+            socket.emit('join', { name });
+            joinBtn.disabled = true;
+            joinBtn.textContent = 'Joined!';
+            status.textContent = 'Joined! Waiting for players...';
+        };
+
+        // Start button
+        startBtn.onclick = () => {
+            console.log('Starting game');
+            socket.emit('startGame');
+        };
+
+        // Update player list
+        function updatePlayerList() {
+            playersDiv.innerHTML = '';
+            if (players.length === 0) {
+                playersDiv.innerHTML = '<p style="color:#888">No players yet</p>';
+                return;
+            }
+            players.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'player-entry';
+                div.innerHTML = `<div class="player-dot" style="background:${p.color}"></div>
+                         <span>${p.name}${p.id === myId ? ' (You)' : ''}</span>`;
+                playersDiv.appendChild(div);
+            });
+            status.textContent = `${players.length} player(s) in lobby`;
+        }
+
+        // Show game
+        function showGame() {
+            lobbySection.style.display = 'none';
+            gameArea.style.display = 'block';
+
+            const me = players.find(p => p.id === myId);
+            if (me) {
+                myX = me.x;
+                myY = me.y;
+            }
+
+            console.log('Starting game loop');
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Input
+        document.onkeydown = (e) => {
+            if (e.key === 'w' || e.key === 'W') keys.w = true;
+            if (e.key === 'a' || e.key === 'A') keys.a = true;
+            if (e.key === 's' || e.key === 'S') keys.s = true;
+            if (e.key === 'd' || e.key === 'D') keys.d = true;
+        };
+
+        document.onkeyup = (e) => {
+            if (e.key === 'w' || e.key === 'W') keys.w = false;
+            if (e.key === 'a' || e.key === 'A') keys.a = false;
+            if (e.key === 's' || e.key === 'S') keys.s = false;
+            if (e.key === 'd' || e.key === 'D') keys.d = false;
+        };
+
+        // Game loop
+        function gameLoop() {
+            // Update position
+            const speed = 5;
+            if (keys.w) myY -= speed;
+            if (keys.s) myY += speed;
+            if (keys.a) myX -= speed;
+            if (keys.d) myX += speed;
+
+            myX = Math.max(25, Math.min(775, myX));
+            myY = Math.max(25, Math.min(575, myY));
+
+            if (socket && socket.connected) {
+                socket.emit('move', { x: myX, y: myY });
+            }
+
+            // Render
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, 800, 600);
+
+            // Grid
+            ctx.strokeStyle = '#1a1a3a';
+            for (let x = 0; x <= 800; x += 50) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 600); ctx.stroke();
+            }
+            for (let y = 0; y <= 600; y += 50) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(800, y); ctx.stroke();
+            }
+
+            // Border
+            ctx.strokeStyle = '#e94560';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(2, 2, 796, 596);
+            ctx.lineWidth = 1;
+
+            // Players
+            players.forEach(p => {
+                const isMe = p.id === myId;
+                const x = isMe ? myX : p.x;
+                const y = isMe ? myY : p.y;
+
+                ctx.beginPath();
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+
+                if (isMe) {
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    ctx.lineWidth = 1;
+                }
+
+                ctx.fillStyle = '#fff';
+                ctx.font = '14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.name, x, y - 28);
+            });
+
+            // Player count
+            ctx.fillStyle = '#4ECDC4';
+            ctx.textAlign = 'left';
+            ctx.fillText('Players: ' + players.length, 10, 25);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        console.log('=== MVP SCRIPT LOADED ===');
+    </script>
+</body>
+
+</html>

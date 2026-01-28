@@ -96,6 +96,43 @@ io.on('connection', (socket) => {
     });
 
     /**
+     * Player rejoins on game page (after navigation)
+     */
+    socket.on('rejoinGame', (data) => {
+        console.log(`Player rejoining: ${data.playerName} with socket ${socket.id}`);
+
+        // Find player by name and update their socket id
+        let foundPlayer = null;
+        let oldSocketId = null;
+
+        gameState.players.forEach((player, socketId) => {
+            if (player.name === data.playerName) {
+                foundPlayer = player;
+                oldSocketId = socketId;
+            }
+        });
+
+        if (foundPlayer && oldSocketId) {
+            // Remove old entry and add with new socket id
+            gameState.players.delete(oldSocketId);
+            foundPlayer.id = socket.id;
+            gameState.players.set(socket.id, foundPlayer);
+
+            // Update host if needed
+            if (oldSocketId === hostSocketId) {
+                hostSocketId = socket.id;
+            }
+
+            console.log(`Player ${data.playerName} rejoined with new socket ${socket.id}`);
+
+            // Send immediate game state to this player
+            socket.emit('gameState', { [socket.id]: gameState.getClientState(socket.id) });
+        } else {
+            console.log(`Player ${data.playerName} not found in game, they may need to rejoin lobby`);
+        }
+    });
+
+    /**
      * Host starts the game
      */
     socket.on('startGame', () => {
