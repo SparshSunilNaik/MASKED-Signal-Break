@@ -43,9 +43,10 @@ canvas.addEventListener('click', (e) => {
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
 
-    // Convert to world coordinates
-    const worldX = (clickX / canvas.width) * 40;
-    const worldY = (clickY / canvas.height) * 30;
+    // Reverse the camera transform to get world (tile) coordinates
+    const scale = Math.min(canvas.width, canvas.height) / (MAP_HEIGHT * TILE_SIZE);
+    const worldX = ((clickX - canvas.width / 2) / scale + camera.x) / TILE_SIZE;
+    const worldY = ((clickY - canvas.height / 2) / scale + camera.y) / TILE_SIZE;
 
     // Find clicked player
     let clickedPlayer = null;
@@ -54,7 +55,7 @@ canvas.addEventListener('click', (e) => {
             Math.pow(player.x - worldX, 2) + Math.pow(player.y - worldY, 2)
         );
 
-        if (distance < 1) { // within 1 tile
+        if (distance < 1.5) { // within 1.5 tiles (generous hit area)
             clickedPlayer = player;
         }
     });
@@ -62,7 +63,17 @@ canvas.addEventListener('click', (e) => {
     if (clickedPlayer && clickedPlayer.id !== myId) {
         selectedPlayerId = clickedPlayer.id;
         console.log('Selected player:', clickedPlayer.name);
+    } else {
+        selectedPlayerId = null;
     }
+});
+
+// Ability slot click handlers
+document.getElementById('ability0').addEventListener('click', () => {
+    useAbility(0);
+});
+document.getElementById('ability1').addEventListener('click', () => {
+    useAbility(1);
 });
 
 // Accusation button
