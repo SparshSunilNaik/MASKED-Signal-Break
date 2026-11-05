@@ -154,6 +154,12 @@ io.on('connection', (socket) => {
         }
         gameState.reset();
         gamePhase = 'lobby';
+        hostSocketId = socket.id;
+        io.emit('lobbyState', {
+            players: [],
+            isHost: true,
+            gameStarted: false,
+        });
         io.emit('gameReset');
     });
 

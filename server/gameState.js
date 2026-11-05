@@ -60,6 +60,7 @@ class GameState {
             abilityUsageLog: [], // track for end screen
             connected: true,
             reconnectToken: crypto.randomBytes(24).toString('hex'),
+            reconnectExpiresAt: null,
         });
         this.reconnectTokens.set(this.players.get(socketId).reconnectToken, socketId);
 
@@ -69,13 +70,14 @@ class GameState {
     rebindPlayer(reconnectToken, socketId) {
         const oldSocketId = this.reconnectTokens.get(reconnectToken);
         const player = oldSocketId ? this.players.get(oldSocketId) : null;
-        if (!player || player.connected) {
+        if (!player || player.connected || player.reconnectExpiresAt < Date.now()) {
             return { success: false, error: 'Reconnect session is invalid or already active' };
         }
 
         this.players.delete(oldSocketId);
         player.id = socketId;
         player.connected = true;
+        player.reconnectExpiresAt = null;
         this.players.set(socketId, player);
         this.reconnectTokens.set(reconnectToken, socketId);
         return { success: true, player, oldSocketId };
@@ -88,7 +90,9 @@ class GameState {
         const player = this.players.get(socketId);
         if (player && this.gameStarted && !this.gameEnded) {
             player.connected = false;
+            player.reconnectExpiresAt = Date.now() + GAME_CONFIG.RECONNECT_GRACE_PERIOD;
         } else {
+            if (player) this.reconnectTokens.delete(player.reconnectToken);
             this.players.delete(socketId);
         }
 

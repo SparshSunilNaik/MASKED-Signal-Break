@@ -90,6 +90,11 @@ socket.on('endGameData', (data) => {
     }
 });
 
+socket.on('gameReset', () => {
+    sessionStorage.removeItem('reconnectToken');
+    window.location.href = 'lobby.html';
+});
+
 // Send player movement
 function sendMovement(x, y) {
     const now = Date.now();
