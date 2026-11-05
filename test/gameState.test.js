@@ -81,3 +81,25 @@ test('rejects accusations outside the configured range', () => {
     two.x = one.x + GAME_CONFIG.ACCUSATION_RANGE + 1;
     assert.equal(game.accusePlayer('one', 'two').success, false);
 });
+
+test('removes expired disconnected players before accepting new joins', () => {
+    const game = new GameState();
+    const result = game.addPlayer('one', 'Pilot');
+    game.addPlayer('two', 'Crew');
+    game.startGame();
+    game.removePlayer('one');
+    game.players.get('one').reconnectExpiresAt = Date.now() - 1;
+    game.gameStarted = false;
+    assert.equal(game.addPlayer('three', 'New Crew').success, true);
+    assert.equal(game.players.has('one'), false);
+    assert.equal(game.reconnectTokens.has(result.reconnectToken), false);
+});
+
+test('bounds the event log to the configured maximum', () => {
+    const game = new GameState();
+    for (let index = 0; index < GAME_CONFIG.MAX_EVENT_LOG_ENTRIES + 10; index += 1) {
+        game.logEvent({ time: index, event: 'test', type: 'system' });
+    }
+    assert.equal(game.eventLog.length, GAME_CONFIG.MAX_EVENT_LOG_ENTRIES);
+    assert.equal(game.eventLog[0].time, 10);
+});

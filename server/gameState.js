@@ -28,6 +28,7 @@ class GameState {
      * Add a player to the lobby
      */
     addPlayer(socketId, playerName) {
+        this.cleanupExpiredPlayers();
         if (this.players.size >= GAME_CONFIG.MAX_PLAYERS) {
             return { success: false, error: 'Lobby is full' };
         }
@@ -68,6 +69,7 @@ class GameState {
     }
 
     rebindPlayer(reconnectToken, socketId) {
+        this.cleanupExpiredPlayers();
         const oldSocketId = this.reconnectTokens.get(reconnectToken);
         const player = oldSocketId ? this.players.get(oldSocketId) : null;
         if (!player || player.connected || player.reconnectExpiresAt < Date.now()) {
@@ -133,7 +135,7 @@ class GameState {
         this.gameStarted = true;
         this.startTime = Date.now();
         this.stability = GAME_CONFIG.INITIAL_STABILITY;
-        this.eventLog.push({ time: 0, event: 'Game started', type: 'system' });
+        this.logEvent({ time: 0, event: 'Game started', type: 'system' });
 
         return { success: true };
     }
@@ -144,6 +146,7 @@ class GameState {
     update(deltaTime) {
         if (!this.gameStarted || this.gameEnded) return;
 
+        this.cleanupExpiredPlayers();
         this.elapsedTime += deltaTime;
 
         // Update systems
@@ -157,6 +160,22 @@ class GameState {
         // Check time limit
         if (this.elapsedTime >= GAME_CONFIG.MATCH_DURATION) {
             this.endGame('time_limit');
+        }
+    }
+
+    cleanupExpiredPlayers(now = Date.now()) {
+        for (const [socketId, player] of this.players) {
+            if (!player.connected && player.reconnectExpiresAt <= now) {
+                this.reconnectTokens.delete(player.reconnectToken);
+                this.players.delete(socketId);
+            }
+        }
+    }
+
+    logEvent(event) {
+        this.eventLog.push(event);
+        if (this.eventLog.length > GAME_CONFIG.MAX_EVENT_LOG_ENTRIES) {
+            this.eventLog.splice(0, this.eventLog.length - GAME_CONFIG.MAX_EVENT_LOG_ENTRIES);
         }
     }
 
@@ -225,7 +244,7 @@ class GameState {
             stabilityChange: effect.stability,
         });
 
-        this.eventLog.push({
+        this.logEvent({
             time: this.elapsedTime,
             event: `${player.name} used an ability`,
             type: 'ability',
@@ -300,7 +319,7 @@ class GameState {
 
         target.instabilityLevel += 1;
 
-        this.eventLog.push({
+        this.logEvent({
             time: this.elapsedTime,
             event: `${accuser.name} marked ${target.name} as unstable`,
             type: 'accusation',
@@ -357,7 +376,7 @@ class GameState {
         this.gameEnded = true;
         this.winner = this.determineWinner(reason);
 
-        this.eventLog.push({
+        this.logEvent({
             time: this.elapsedTime,
             event: `Game ended: ${reason}`,
             type: 'system',
