@@ -52,17 +52,6 @@ function render(state) {
         return;
     }
 
-    // Debug: Log state once
-    if (!window._hasLoggedState) {
-        console.log('=== RENDER DEBUG ===');
-        console.log('Canvas size:', canvas.width, 'x', canvas.height);
-        console.log('Players:', state.players?.length || 0);
-        console.log('Systems:', state.systems?.length || 0);
-        console.log('My ID:', state.myId);
-        console.log('Players data:', state.players);
-        window._hasLoggedState = true;
-    }
-
     // Initialize canvas on first render
     if (!isCanvasInitialized) {
         initializeCanvas();

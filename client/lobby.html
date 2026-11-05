@@ -19,7 +19,7 @@
     <div class="connection-section" id="connectionSection">
       <div class="input-group">
         <label for="playerName">Your Name</label>
-        <input type="text" id="playerName" placeholder="Enter your name" maxlength="20">
+        <input type="text" id="playerName" placeholder="Enter your name" maxlength="20" autocomplete="nickname">
       </div>
 
       <button class="btn-primary" id="joinBtn">Join Game</button>
@@ -37,7 +37,7 @@
       <div class="player-list" id="playerList"></div>
 
       <div class="lobby-controls">
-        <button class="btn-primary hidden" id="startGameBtn">Start Game</button>
+        <button class="btn-primary hidden" id="startGameBtn" type="button">Start Game</button>
         <p class="lobby-hint">Waiting for host to start the game...</p>
       </div>
     </div>
