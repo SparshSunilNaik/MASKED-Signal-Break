@@ -122,6 +122,9 @@ io.on('connection', (socket) => {
             if (result.oldSocketId === hostSocketId) {
                 hostSocketId = socket.id;
             }
+            if (socket.id === hostSocketId) {
+                socket.emit('youAreHost');
+            }
             socket.emit('gameState', { [socket.id]: gameState.getClientState(socket.id) });
         } else {
             socket.emit('rejoinError', { error: result.error });

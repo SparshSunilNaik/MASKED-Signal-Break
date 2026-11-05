@@ -35,6 +35,11 @@ socket.on('rejoinError', (data) => {
     }
 });
 
+socket.on('youAreHost', () => {
+    sessionStorage.setItem('isHost', 'true');
+    if (window.showResetControl) window.showResetControl();
+});
+
 socket.on('commandError', (data) => {
     if (window.showCommandError) {
         window.showCommandError(data.error);
@@ -125,4 +130,8 @@ function interactSystem(systemId) {
 // Request end game data
 function requestEndGameData() {
     socket.emit('requestEndGameData');
+}
+
+function resetGame() {
+    socket.emit('resetGame');
 }

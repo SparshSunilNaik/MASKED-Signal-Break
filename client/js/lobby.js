@@ -76,6 +76,7 @@ socket.on('youAreHost', () => {
 socket.on('joinSuccess', (data) => {
     myPlayerId = data.playerId;
     sessionStorage.setItem('reconnectToken', data.reconnectToken);
+    sessionStorage.setItem('isHost', String(data.isHost));
     connectionSection.classList.add('hidden');
     lobbySection.classList.remove('hidden');
 

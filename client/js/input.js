@@ -84,6 +84,10 @@ document.getElementById('accuseBtn').addEventListener('click', () => {
     }
 });
 
+document.getElementById('resetGameBtn').addEventListener('click', () => {
+    resetGame();
+});
+
 // Get movement input
 function getMovementInput() {
     let dx = 0;

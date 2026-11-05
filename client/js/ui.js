@@ -9,6 +9,7 @@ const endScreen = document.getElementById('endScreen');
 const endTitle = document.getElementById('endTitle');
 const roleReveals = document.getElementById('roleReveals');
 const eventLog = document.getElementById('eventLog');
+const resetGameBtn = document.getElementById('resetGameBtn');
 
 // Ability names (formatted for display)
 const ABILITY_NAMES = {
@@ -84,6 +85,10 @@ function showConnectionStatus(message) {
     showAbilityFeedback(message);
 }
 
+function showResetControl() {
+    resetGameBtn.classList.remove('hidden');
+}
+
 /**
  * Trigger environmental effect
  */
@@ -115,6 +120,9 @@ function triggerEnvironmentalEffect(type, intensity) {
  */
 function showEndScreen(data) {
     endScreen.classList.remove('hidden');
+    if (sessionStorage.getItem('isHost') === 'true') {
+        showResetControl();
+    }
 
     // Set title based on winner
     if (data.winner === 'chaos') {
@@ -205,5 +213,6 @@ window.updateUI = updateUI;
 window.showAbilityFeedback = showAbilityFeedback;
 window.showCommandError = showCommandError;
 window.showConnectionStatus = showConnectionStatus;
+window.showResetControl = showResetControl;
 window.triggerEnvironmentalEffect = triggerEnvironmentalEffect;
 window.showEndScreen = showEndScreen;
