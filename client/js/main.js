@@ -18,6 +18,7 @@ function gameLoop() {
 
     // Update local player position based on input
     updateLocalPlayer(deltaTime);
+    applyPredictedPosition();
 
     // Render game
     if (window.renderGame && gameState) {
@@ -83,6 +84,36 @@ function updateLocalPlayer(deltaTime) {
     }
 }
 
+function reconcileLocalPlayer(serverPlayer) {
+    if (!serverPlayer) return;
+    if (!localPositionInitialized) {
+        localPlayerX = serverPlayer.x;
+        localPlayerY = serverPlayer.y;
+        localPositionInitialized = true;
+        return;
+    }
+
+    const correctionX = serverPlayer.x - localPlayerX;
+    const correctionY = serverPlayer.y - localPlayerY;
+    if (Math.hypot(correctionX, correctionY) > GAME_CONFIG.MAX_MOVEMENT_STEP * 2) {
+        localPlayerX = serverPlayer.x;
+        localPlayerY = serverPlayer.y;
+        return;
+    }
+
+    localPlayerX += correctionX * 0.25;
+    localPlayerY += correctionY * 0.25;
+}
+
+function applyPredictedPosition() {
+    if (!gameState || !localPositionInitialized) return;
+    const localPlayer = gameState.players.find(player => player.id === gameState.myId);
+    if (localPlayer) {
+        localPlayer.x = localPlayerX;
+        localPlayer.y = localPlayerY;
+    }
+}
+
 /**
  * Initialize game
  */
@@ -103,3 +134,4 @@ window.addEventListener('load', init);
 // Export functions
 window.startRenderLoop = startRenderLoop;
 window.stopRenderLoop = stopRenderLoop;
+window.reconcileLocalPlayer = reconcileLocalPlayer;

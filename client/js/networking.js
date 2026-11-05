@@ -48,6 +48,10 @@ socket.on('gameState', (states) => {
     if (states[socket.id]) {
         gameState = states[socket.id];
         myId = gameState.myId;
+        if (window.reconcileLocalPlayer) {
+            const localPlayer = gameState.players.find(player => player.id === gameState.myId);
+            window.reconcileLocalPlayer(localPlayer);
+        }
 
         // Start render loop ONCE when we receive first game state
         if (!hasStartedRenderLoop && gameState.gameStarted) {
