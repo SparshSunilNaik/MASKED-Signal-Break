@@ -46,6 +46,34 @@ test('reconnects only with a valid inactive token', () => {
     assert.equal(game.rebindPlayer('invalid-token', 'other').success, false);
 });
 
+test('rejects expired reconnect tokens', () => {
+    const game = new GameState();
+    const result = game.addPlayer('one', 'Pilot');
+    game.addPlayer('two', 'Crew');
+    game.startGame();
+    game.removePlayer('one');
+    game.players.get('one').reconnectExpiresAt = Date.now() - 1;
+    assert.equal(game.rebindPlayer(result.reconnectToken, 'replacement').success, false);
+});
+
+test('enforces ability cooldowns', () => {
+    const game = createStartedGame();
+    assert.equal(game.useAbility('one', 0).success, true);
+    const secondUse = game.useAbility('one', 0);
+    assert.equal(secondUse.success, false);
+    assert.equal(secondUse.error, 'Ability is on cooldown');
+});
+
+test('resets all match state for a rematch', () => {
+    const game = createStartedGame();
+    game.endGame('time_limit');
+    game.reset();
+    assert.equal(game.gameStarted, false);
+    assert.equal(game.gameEnded, false);
+    assert.equal(game.players.size, 0);
+    assert.equal(game.stability, GAME_CONFIG.INITIAL_STABILITY);
+});
+
 test('rejects accusations outside the configured range', () => {
     const game = createStartedGame();
     const one = game.players.get('one');
