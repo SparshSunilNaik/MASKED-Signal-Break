@@ -154,6 +154,10 @@ The browser loads map dimensions, movement speed, cooldowns, and match
 duration from `shared/constants.js`, keeping client behavior aligned with the
 authoritative server configuration.
 
+The server exposes `GET /healthz` for a basic readiness check. It reports
+server status, current phase, connected-player count, and process uptime
+without exposing player names, roles, or game state.
+
 ## 🔐 LAN Safety
 
 This project is intended for trusted local networks. Do not expose the server

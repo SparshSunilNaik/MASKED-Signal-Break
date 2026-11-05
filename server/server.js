@@ -33,6 +33,15 @@ app.get('/', (req, res) => {
     res.redirect('/lobby.html');
 });
 
+app.get('/healthz', (req, res) => {
+    res.json({
+        status: 'ok',
+        phase: gamePhase,
+        players: Array.from(gameState.players.values()).filter(player => player.connected).length,
+        uptime: Math.floor(process.uptime()),
+    });
+});
+
 // Serve static files from client directory
 app.use(express.static(path.join(__dirname, '../client')));
 app.use('/shared', express.static(path.join(__dirname, '../shared')));
