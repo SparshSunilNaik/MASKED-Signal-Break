@@ -74,7 +74,7 @@ io.on('connection', (socket) => {
      * Player joins lobby
      */
     socket.on('joinLobby', (data) => {
-        const result = gameState.addPlayer(socket.id, data.playerName);
+        const result = gameState.addPlayer(socket.id, data && data.playerName);
 
         if (result.success) {
             // Notify all players of new player
@@ -166,16 +166,18 @@ io.on('connection', (socket) => {
      * Player movement
      */
     socket.on('move', (data) => {
-        gameState.movePlayer(socket.id, data.x, data.y);
+        const result = gameState.movePlayer(socket.id, data && data.x, data && data.y);
+        if (!result.success) socket.emit('commandError', { command: 'move', error: result.error });
     });
 
     /**
      * Player uses ability
      */
     socket.on('useAbility', (data) => {
-        const effect = gameState.useAbility(socket.id, data.abilityIndex);
+        const result = gameState.useAbility(socket.id, data && data.abilityIndex);
 
-        if (effect) {
+        if (result.success) {
+            const effect = result.effect;
             // Send feedback to the player who used the ability
             socket.emit('abilityEffect', {
                 description: effect.description,
@@ -187,6 +189,8 @@ io.on('connection', (socket) => {
                 type: 'ability_used',
                 intensity: Math.abs(effect.stability) / 10, // 0-1 scale
             });
+        } else {
+            socket.emit('commandError', { command: 'useAbility', error: result.error });
         }
     });
 
@@ -194,14 +198,16 @@ io.on('connection', (socket) => {
      * Player accuses another player
      */
     socket.on('accusePlayer', (data) => {
-        gameState.accusePlayer(socket.id, data.targetId);
+        const result = gameState.accusePlayer(socket.id, data && data.targetId);
+        if (!result.success) socket.emit('commandError', { command: 'accusePlayer', error: result.error });
     });
 
     /**
      * Player interacts with system
      */
     socket.on('interactSystem', (data) => {
-        gameState.interactSystem(socket.id, data.systemId);
+        const result = gameState.interactSystem(socket.id, data && data.systemId);
+        if (!result.success) socket.emit('commandError', { command: 'interactSystem', error: result.error });
     });
 
     /**

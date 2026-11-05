@@ -17,6 +17,8 @@ class GameState {
         this.elapsedTime = 0;
         this.winner = null;
         this.eventLog = []; // Track major events for end screen
+        this.lastAccusations = new Map();
+        this.lastAbilityUse = new Map();
     }
 
     /**
@@ -31,11 +33,21 @@ class GameState {
             return { success: false, error: 'Game already in progress' };
         }
 
+        const normalizedName = typeof playerName === 'string' ? playerName.trim() : '';
+        if (normalizedName.length > GAME_CONFIG.MAX_PLAYER_NAME_LENGTH) {
+            return { success: false, error: 'Name is too long' };
+        }
+
+        const name = normalizedName || `Player ${this.players.size + 1}`;
+        if (Array.from(this.players.values()).some(player => player.name.toLowerCase() === name.toLowerCase())) {
+            return { success: false, error: 'That name is already in use' };
+        }
+
         const playerColor = this.getAvailableColor();
 
         this.players.set(socketId, {
             id: socketId,
-            name: playerName || `Player ${this.players.size + 1}`,
+            name,
             color: playerColor,
             x: 20, // spawn position (will be randomized on game start)
             y: 15,
@@ -124,11 +136,19 @@ class GameState {
      */
     movePlayer(socketId, x, y) {
         const player = this.players.get(socketId);
-        if (!player) return;
+        if (!player || !this.gameStarted || this.gameEnded) {
+            return { success: false, error: 'Game is not active' };
+        }
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+            return { success: false, error: 'Invalid movement coordinates' };
+        }
+        if (Math.hypot(x - player.x, y - player.y) > GAME_CONFIG.MAX_MOVEMENT_STEP) {
+            return { success: false, error: 'Movement step is too large' };
+        }
 
-        // Simple bounds checking
-        player.x = Math.max(0, Math.min(40, x));
-        player.y = Math.max(0, Math.min(30, y));
+        player.x = Math.max(0, Math.min(GAME_CONFIG.MAP_WIDTH, x));
+        player.y = Math.max(0, Math.min(GAME_CONFIG.MAP_HEIGHT, y));
+        return { success: true };
     }
 
     /**
@@ -136,10 +156,21 @@ class GameState {
      */
     useAbility(socketId, abilityIndex) {
         const player = this.players.get(socketId);
-        if (!player || !this.gameStarted || this.gameEnded) return null;
+        if (!player || !this.gameStarted || this.gameEnded) {
+            return { success: false, error: 'Game is not active' };
+        }
+        if (!Number.isInteger(abilityIndex) || abilityIndex < 0 || abilityIndex >= player.abilities.length) {
+            return { success: false, error: 'Invalid ability' };
+        }
 
         const abilityId = player.abilities[abilityIndex];
-        if (!abilityId) return null;
+        if (!abilityId) return { success: false, error: 'Invalid ability' };
+        const now = Date.now();
+        const lastUse = this.lastAbilityUse.get(socketId) || 0;
+        if (now - lastUse < GAME_CONFIG.ABILITY_COOLDOWN) {
+            return { success: false, error: 'Ability is on cooldown' };
+        }
+        this.lastAbilityUse.set(socketId, now);
 
         // Execute ability based on player's hidden role
         const effect = executeAbility(abilityId, player.role);
@@ -165,7 +196,7 @@ class GameState {
             player: player.name,
         });
 
-        return effect;
+        return { success: true, effect };
     }
 
     /**
@@ -175,7 +206,18 @@ class GameState {
         const accuser = this.players.get(accuserSocketId);
         const target = this.players.get(targetSocketId);
 
-        if (!accuser || !target || accuserSocketId === targetSocketId) return;
+        if (!accuser || !target || accuserSocketId === targetSocketId || !this.gameStarted || this.gameEnded) {
+            return { success: false, error: 'Invalid accusation' };
+        }
+        if (Math.hypot(accuser.x - target.x, accuser.y - target.y) > GAME_CONFIG.ACCUSATION_RANGE) {
+            return { success: false, error: 'Target is out of range' };
+        }
+        const accusationKey = `${accuserSocketId}:${targetSocketId}`;
+        const lastAccusation = this.lastAccusations.get(accusationKey) || 0;
+        if (Date.now() - lastAccusation < GAME_CONFIG.ACCUSATION_COOLDOWN) {
+            return { success: false, error: 'Accusation is on cooldown' };
+        }
+        this.lastAccusations.set(accusationKey, Date.now());
 
         target.instabilityLevel += 1;
 
@@ -186,6 +228,7 @@ class GameState {
             accuser: accuser.name,
             target: target.name,
         });
+        return { success: true };
     }
 
     /**
@@ -193,9 +236,19 @@ class GameState {
      */
     interactSystem(socketId, systemId) {
         const player = this.players.get(socketId);
-        if (!player) return;
+        if (!player || !this.gameStarted || this.gameEnded) {
+            return { success: false, error: 'Game is not active' };
+        }
+        const system = this.systems.find(candidate => candidate.id === systemId);
+        if (!system || !Number.isFinite(system.x) || !Number.isFinite(system.y)) {
+            return { success: false, error: 'Invalid system' };
+        }
+        if (Math.hypot(player.x - system.x, player.y - system.y) * 32 > GAME_CONFIG.INTERACTION_RANGE) {
+            return { success: false, error: 'System is out of range' };
+        }
 
         this.systems = interactWithSystem(systemId, this.systems);
+        return { success: true };
     }
 
     /**

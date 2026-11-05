@@ -24,6 +24,12 @@ socket.on('disconnect', () => {
     console.log('Disconnected from server');
 });
 
+socket.on('commandError', (data) => {
+    if (window.showCommandError) {
+        window.showCommandError(data.error);
+    }
+});
+
 let hasStartedRenderLoop = false; // Track if we've started the loop
 
 socket.on('gameState', (states) => {

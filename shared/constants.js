@@ -9,6 +9,11 @@ const GAME_CONFIG = {
 
   PLAYER_SPEED: 150, // pixels per second
   INTERACTION_RANGE: 80, // pixels
+  MAX_MOVEMENT_STEP: 2, // tiles per client command
+  ACCUSATION_RANGE: 5, // tiles
+  ACCUSATION_COOLDOWN: 3000, // milliseconds
+  ABILITY_COOLDOWN: 1000, // milliseconds
+  MAX_PLAYER_NAME_LENGTH: 20,
 
   INITIAL_STABILITY: 100,
   MAX_STABILITY: 100,
