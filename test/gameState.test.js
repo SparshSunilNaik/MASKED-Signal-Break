@@ -1,0 +1,55 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const GameState = require('../server/gameState');
+const { GAME_CONFIG, ROLES } = require('../shared/constants');
+const { assignRoles } = require('../server/roleSystem');
+
+function createStartedGame() {
+    const game = new GameState();
+    game.addPlayer('one', 'One');
+    game.addPlayer('two', 'Two');
+    assert.equal(game.startGame().success, true);
+    return game;
+}
+
+test('assigns the required roles for a two-player game', () => {
+    const roles = assignRoles(2);
+    assert.deepEqual(new Set(roles), new Set([ROLES.SABOTEUR, ROLES.ENGINEER]));
+});
+
+test('rejects duplicate names and oversized movement', () => {
+    const game = new GameState();
+    assert.equal(game.addPlayer('one', 'Pilot').success, true);
+    assert.equal(game.addPlayer('two', 'pilot').success, false);
+    game.addPlayer('two', 'Crew');
+    game.startGame();
+    assert.equal(game.movePlayer('one', 999, 999).success, false);
+});
+
+test('keeps stability within configured bounds', () => {
+    const game = createStartedGame();
+    for (let index = 0; index < 100; index += 1) {
+        game.useAbility('one', 0);
+        game.lastAbilityUse.set('one', 0);
+    }
+    assert.ok(game.stability >= GAME_CONFIG.MIN_STABILITY);
+    assert.ok(game.stability <= GAME_CONFIG.MAX_STABILITY);
+});
+
+test('reconnects only with a valid inactive token', () => {
+    const game = new GameState();
+    const result = game.addPlayer('one', 'Pilot');
+    game.addPlayer('two', 'Crew');
+    game.startGame();
+    game.removePlayer('one');
+    assert.equal(game.rebindPlayer(result.reconnectToken, 'replacement').success, true);
+    assert.equal(game.rebindPlayer('invalid-token', 'other').success, false);
+});
+
+test('rejects accusations outside the configured range', () => {
+    const game = createStartedGame();
+    const one = game.players.get('one');
+    const two = game.players.get('two');
+    two.x = one.x + GAME_CONFIG.ACCUSATION_RANGE + 1;
+    assert.equal(game.accusePlayer('one', 'two').success, false);
+});
