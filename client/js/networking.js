@@ -48,29 +48,26 @@ socket.on('commandError', (data) => {
 
 let hasStartedRenderLoop = false; // Track if we've started the loop
 
-socket.on('gameState', (states) => {
-    // Server sends personalized state for each player
-    if (states[socket.id]) {
-        gameState = states[socket.id];
-        myId = gameState.myId;
-        if (window.reconcileLocalPlayer) {
-            const localPlayer = gameState.players.find(player => player.id === gameState.myId);
-            window.reconcileLocalPlayer(localPlayer);
-        }
+socket.on('gameState', (state) => {
+    gameState = state;
+    myId = gameState.myId;
+    if (window.reconcileLocalPlayer) {
+        const localPlayer = gameState.players.find(player => player.id === gameState.myId);
+        window.reconcileLocalPlayer(localPlayer);
+    }
 
-        // Start render loop ONCE when we receive first game state
-        if (!hasStartedRenderLoop && gameState.gameStarted) {
-            console.log('First game state received, starting render loop');
-            hasStartedRenderLoop = true;
-            if (window.startRenderLoop) {
-                window.startRenderLoop();
-            }
+    // Start render loop ONCE when we receive first game state
+    if (!hasStartedRenderLoop && gameState.gameStarted) {
+        console.log('First game state received, starting render loop');
+        hasStartedRenderLoop = true;
+        if (window.startRenderLoop) {
+            window.startRenderLoop();
         }
+    }
 
-        // Update UI
-        if (window.updateUI) {
-            window.updateUI(gameState);
-        }
+    // Update UI
+    if (window.updateUI) {
+        window.updateUI(gameState);
     }
 });
 

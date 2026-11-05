@@ -53,7 +53,7 @@ const gameLoop = setInterval(() => {
         gameState.update(deltaTime);
 
         // Broadcast game state to all clients ONLY when in game
-        io.emit('gameState', getGameStateForClients());
+        broadcastGameState();
         if (gameState.gameEnded && gamePhase === 'inGame') {
             gamePhase = 'ended';
             io.emit('gameEnded');
@@ -125,7 +125,7 @@ io.on('connection', (socket) => {
             if (socket.id === hostSocketId) {
                 socket.emit('youAreHost');
             }
-            socket.emit('gameState', { [socket.id]: gameState.getClientState(socket.id) });
+            socket.emit('gameState', gameState.getClientState(socket.id));
         } else {
             socket.emit('rejoinError', { error: result.error });
         }
@@ -155,7 +155,7 @@ io.on('connection', (socket) => {
             console.log('Game phase: inGame');
 
             // Send initial game state
-            io.emit('gameState', getGameStateForClients());
+            broadcastGameState();
         } else {
             socket.emit('error', { message: result.error });
         }
@@ -268,11 +268,12 @@ io.on('connection', (socket) => {
 /**
  * Get game state formatted for all clients
  */
-function getGameStateForClients() {
-    const states = {};
-
+function broadcastGameState() {
     gameState.players.forEach((player, socketId) => {
-        states[socketId] = gameState.getClientState(socketId);
+        const client = io.sockets.sockets.get(socketId);
+        if (client) {
+            client.emit('gameState', gameState.getClientState(socketId));
+        }
     });
 
     return states;
