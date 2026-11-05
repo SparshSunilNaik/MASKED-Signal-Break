@@ -43,7 +43,7 @@ function updateUI(state) {
     }
 
     // Update timer
-    const timeRemaining = 600 - state.elapsedTime; // 10 minutes
+    const timeRemaining = GAME_CONFIG.MATCH_DURATION - state.elapsedTime;
     const minutes = Math.floor(timeRemaining / 60);
     const seconds = Math.floor(timeRemaining % 60);
     timeValue.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;

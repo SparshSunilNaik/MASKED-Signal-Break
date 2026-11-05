@@ -2,9 +2,8 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-const TILE_SIZE = 32;
-const MAP_WIDTH = 40;
-const MAP_HEIGHT = 30;
+const { TILE_SIZE } = MAP_CONFIG;
+const { MAP_WIDTH, MAP_HEIGHT } = MAP_CONFIG;
 
 // Set canvas size
 canvas.width = window.innerWidth;

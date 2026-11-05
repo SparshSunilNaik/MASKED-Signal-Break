@@ -35,6 +35,7 @@ app.get('/', (req, res) => {
 
 // Serve static files from client directory
 app.use(express.static(path.join(__dirname, '../client')));
+app.use('/shared', express.static(path.join(__dirname, '../shared')));
 
 // Game state instance
 const gameState = new GameState();

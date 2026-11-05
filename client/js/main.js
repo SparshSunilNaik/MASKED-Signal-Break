@@ -1,5 +1,5 @@
 // Main game loop
-const FPS = 60;
+const FPS = GAME_CONFIG.CLIENT_FPS;
 const FRAME_TIME = 1000 / FPS;
 
 let lastFrameTime = Date.now();
@@ -68,15 +68,15 @@ function updateLocalPlayer(deltaTime) {
     const input = getMovementInput();
 
     if (input.dx !== 0 || input.dy !== 0) {
-        const PLAYER_SPEED = 150; // pixels per second
+        const PLAYER_SPEED = GAME_CONFIG.PLAYER_SPEED;
         const moveDistance = PLAYER_SPEED * deltaTime;
 
         localPlayerX += input.dx * moveDistance / 32; // convert to tiles
         localPlayerY += input.dy * moveDistance / 32;
 
         // Bounds checking
-        localPlayerX = Math.max(0, Math.min(40, localPlayerX));
-        localPlayerY = Math.max(0, Math.min(30, localPlayerY));
+        localPlayerX = Math.max(0, Math.min(MAP_CONFIG.MAP_WIDTH, localPlayerX));
+        localPlayerY = Math.max(0, Math.min(MAP_CONFIG.MAP_HEIGHT, localPlayerY));
 
         // Send to server
         sendMovement(localPlayerX, localPlayerY);

@@ -44,9 +44,9 @@ canvas.addEventListener('click', (e) => {
     const clickY = e.clientY - rect.top;
 
     // Reverse the camera transform to get world (tile) coordinates
-    const scale = Math.min(canvas.width, canvas.height) / (MAP_HEIGHT * TILE_SIZE);
-    const worldX = ((clickX - canvas.width / 2) / scale + camera.x) / TILE_SIZE;
-    const worldY = ((clickY - canvas.height / 2) / scale + camera.y) / TILE_SIZE;
+    const scale = Math.min(canvas.width, canvas.height) / (MAP_CONFIG.MAP_HEIGHT * MAP_CONFIG.TILE_SIZE);
+    const worldX = ((clickX - canvas.width / 2) / scale + camera.x) / MAP_CONFIG.TILE_SIZE;
+    const worldY = ((clickY - canvas.height / 2) / scale + camera.y) / MAP_CONFIG.TILE_SIZE;
 
     // Find clicked player
     let clickedPlayer = null;
