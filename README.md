@@ -34,6 +34,8 @@ Confusion, self-doubt, and social chaos ensue. That's the fun.
    npm start
    ```
 
+Requires a current LTS release of Node.js and npm.
+
 3. **Find your local IP address:**
    - **Windows**: Open Command Prompt and run `ipconfig`
    - **Mac/Linux**: Open Terminal and run `ifconfig`
@@ -88,7 +90,7 @@ Confusion, self-doubt, and social chaos ensue. That's the fun.
 
 ### Project Structure
 ```
-d:/Multiplayer Game (ME PLAN)/
+.
 ├── server/
 │   ├── server.js           # Main server + Socket.io
 │   ├── gameState.js        # Authoritative game state
@@ -111,6 +113,42 @@ d:/Multiplayer Game (ME PLAN)/
 ├── package.json
 └── README.md
 ```
+
+## 🧪 Development and Testing
+
+Run the server in development mode:
+
+```bash
+npm run dev
+```
+
+Run the automated game-state tests:
+
+```bash
+npm test
+```
+
+The server is authoritative: movement, ability use, accusations, and system
+interactions are validated on the server. Clients should treat command errors
+as recoverable UI feedback rather than assuming a command succeeded.
+
+## 🔁 Reconnection and Match Lifecycle
+
+After joining, the lobby receives a short-lived reconnect token and stores it
+for the current browser session. Game-page reconnects use that token instead
+of a player name. Invalid or already-active tokens require returning to the
+lobby and joining again.
+
+Matches move through lobby, starting, in-game, and ended phases. The host can
+reset an ended match with the server-side reset flow before starting another
+round.
+
+## 🔐 LAN Safety
+
+This project is intended for trusted local networks. Do not expose the server
+directly to the public internet without adding authentication, TLS, a
+firewall policy, and stronger session management. Keep dependencies current
+and run `npm audit` when upgrading the runtime.
 
 ## 🎨 Features
 
