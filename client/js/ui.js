@@ -105,8 +105,8 @@ function triggerEnvironmentalEffect(type, intensity) {
             if (myPlayer) {
                 for (let i = 0; i < 5; i++) {
                     window.addParticle(
-                        myPlayer.x * 32 + (Math.random() - 0.5) * 20,
-                        myPlayer.y * 32 + (Math.random() - 0.5) * 20,
+                        myPlayer.x * MAP_CONFIG.TILE_SIZE + (Math.random() - 0.5) * 20,
+                        myPlayer.y * MAP_CONFIG.TILE_SIZE + (Math.random() - 0.5) * 20,
                         '#00ffff'
                     );
                 }

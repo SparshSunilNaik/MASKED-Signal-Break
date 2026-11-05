@@ -103,3 +103,10 @@ test('bounds the event log to the configured maximum', () => {
     assert.equal(game.eventLog.length, GAME_CONFIG.MAX_EVENT_LOG_ENTRIES);
     assert.equal(game.eventLog[0].time, 10);
 });
+
+test('keeps roles out of public client state while exposing own abilities', () => {
+    const game = createStartedGame();
+    const state = game.getClientState('one');
+    assert.equal(Object.hasOwn(state.players[0], 'role'), false);
+    assert.deepEqual(state.myAbilities, game.players.get('one').abilities);
+});

@@ -229,8 +229,10 @@ io.on('connection', (socket) => {
      * Request end game data (for reveal screen)
      */
     socket.on('requestEndGameData', () => {
-        if (gameState.gameEnded) {
+        if (gameState.gameEnded && gameState.players.has(socket.id)) {
             socket.emit('endGameData', gameState.getEndGameData());
+        } else {
+            socket.emit('commandError', { command: 'requestEndGameData', error: 'End game data is unavailable' });
         }
     });
 
