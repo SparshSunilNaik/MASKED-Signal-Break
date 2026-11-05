@@ -7,7 +7,9 @@ const { GAME_CONFIG } = require('../shared/constants');
 
 const app = express();
 const server = http.createServer(app);
-const io = socketIO(server);
+const io = socketIO(server, {
+    maxHttpBufferSize: 10 * 1024,
+});
 
 const PORT = 3000;
 const TICK_RATE = GAME_CONFIG.SERVER_TICK_RATE; // 20 Hz

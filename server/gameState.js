@@ -20,6 +20,7 @@ class GameState {
         this.eventLog = []; // Track major events for end screen
         this.lastAccusations = new Map();
         this.lastAbilityUse = new Map();
+        this.lastMovement = new Map();
         this.reconnectTokens = new Map();
     }
 
@@ -166,6 +167,12 @@ class GameState {
         if (!Number.isFinite(x) || !Number.isFinite(y)) {
             return { success: false, error: 'Invalid movement coordinates' };
         }
+        const now = Date.now();
+        const lastMovement = this.lastMovement.get(socketId) || 0;
+        if (now - lastMovement < 40) {
+            return { success: false, error: 'Movement updates are too frequent' };
+        }
+        this.lastMovement.set(socketId, now);
         if (Math.hypot(x - player.x, y - player.y) > GAME_CONFIG.MAX_MOVEMENT_STEP) {
             return { success: false, error: 'Movement step is too large' };
         }
