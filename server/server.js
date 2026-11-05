@@ -11,12 +11,22 @@ const io = socketIO(server, {
     maxHttpBufferSize: 10 * 1024,
 });
 
-const PORT = 3000;
+const PORT = Number.parseInt(process.env.PORT || '3000', 10);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+    throw new Error('PORT must be an integer between 1 and 65535');
+}
 const TICK_RATE = GAME_CONFIG.SERVER_TICK_RATE; // 20 Hz
 const TICK_INTERVAL = 1000 / TICK_RATE;
 
 // Game phase: 'lobby' | 'starting' | 'inGame'
 let gamePhase = 'lobby';
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+});
 
 // Redirect root to lobby.html (must be BEFORE static middleware)
 app.get('/', (req, res) => {
@@ -32,7 +42,7 @@ let hostSocketId = null;
 
 // Game loop
 let lastTickTime = Date.now();
-setInterval(() => {
+const gameLoop = setInterval(() => {
     const now = Date.now();
     const deltaTime = (now - lastTickTime) / 1000; // seconds
     lastTickTime = now;
@@ -267,6 +277,17 @@ function getGameStateForClients() {
 /**
  * Start server
  */
+const shutdown = (signal) => {
+    console.log(`Received ${signal}; shutting down server`);
+    clearInterval(gameLoop);
+    io.close(() => {
+        server.close(() => process.exit(0));
+    });
+};
+
+process.once('SIGINT', () => shutdown('SIGINT'));
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+
 server.listen(PORT, () => {
     console.log('='.repeat(60));
     console.log('MASKED: Signal Break - LAN Server');
