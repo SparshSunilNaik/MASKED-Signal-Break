@@ -24,7 +24,7 @@ const ROLE_DEFINITIONS = {
         name: 'Chaos Variable',
         alignment: 'neutral',
         description: 'Unpredictable wildcard',
-        winCondition: 'chaos_threshold'
+        winCondition: 'stability_zero'
     }
 };
 

@@ -204,6 +204,7 @@ class GameState {
             GAME_CONFIG.MIN_STABILITY,
             Math.min(GAME_CONFIG.MAX_STABILITY, this.stability + effect.stability)
         );
+        this.applyAbilityEffect(player, effect);
 
         // Log ability usage
         player.abilityUsageLog.push({
@@ -221,6 +222,49 @@ class GameState {
         });
 
         return { success: true, effect };
+    }
+
+    applyAbilityEffect(player, effect) {
+        const nearbySystems = this.systems
+            .map((system, index) => ({
+                system,
+                index,
+                distance: Math.hypot(system.x - player.x, system.y - player.y),
+            }))
+            .sort((a, b) => a.distance - b.distance);
+        const updateNearest = (types, state, malfunctionLevel) => {
+            const candidate = nearbySystems.find(item => types.includes(item.system.type));
+            if (!candidate) return;
+            const updated = { ...candidate.system };
+            if (state) updated.state = state;
+            if (malfunctionLevel !== undefined) {
+                updated.malfunctionLevel = Math.max(updated.malfunctionLevel, malfunctionLevel);
+            }
+            updated.lastInteraction = Date.now();
+            this.systems[candidate.index] = updated;
+        };
+
+        if (effect.systemGlitch !== undefined) {
+            updateNearest(['console', 'power', 'comms'], 'glitching', effect.systemGlitch > 0.5 ? 2 : 1);
+        }
+        if (effect.lightsFlicker !== undefined) {
+            updateNearest(['light', 'alarm'], 'flickering', effect.lightsFlicker > 0.5 ? 2 : 1);
+        }
+        if (effect.doorMalfunction !== undefined) {
+            updateNearest(['door'], effect.doorMalfunction > 0.5 ? 'stuck' : 'flickering', effect.doorMalfunction > 0.5 ? 2 : 1);
+        }
+        if (effect.alarmIntensity !== undefined) {
+            updateNearest(['alarm'], effect.alarmIntensity > 0.5 ? 'on' : 'flickering', effect.alarmIntensity > 0.5 ? 2 : 1);
+        }
+        if (effect.ventEffect !== undefined) {
+            updateNearest(['life_support', 'airlock'], effect.ventEffect > 0.5 ? 'malfunctioning' : 'flickering', effect.ventEffect > 0.5 ? 2 : 1);
+        }
+        if (effect.systemBoost !== undefined) {
+            updateNearest(['power', 'life_support', 'comms'], effect.systemBoost > 0.5 ? 'optimized' : 'active', effect.systemBoost > 0.5 ? 0 : 1);
+        }
+        if (effect.lockdownEffect !== undefined) {
+            updateNearest(['door', 'airlock'], effect.lockdownEffect > 0.5 ? 'locked' : 'sealed', effect.lockdownEffect > 0.5 ? 2 : 1);
+        }
     }
 
     /**
