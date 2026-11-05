@@ -9,19 +9,24 @@ socket.on('connect', () => {
     console.log('Connected to server');
 
     // If we're on game page (index.html), re-identify ourselves
-    const playerName = sessionStorage.getItem('playerName');
+    const reconnectToken = sessionStorage.getItem('reconnectToken');
     const isGamePage = window.location.pathname.endsWith('index.html') ||
         window.location.pathname === '/' ||
         document.getElementById('gameCanvas') !== null;
 
-    if (playerName && isGamePage) {
-        console.log('Re-joining game as:', playerName);
-        socket.emit('rejoinGame', { playerName });
+    if (reconnectToken && isGamePage) {
+        socket.emit('rejoinGame', { reconnectToken });
     }
 });
 
 socket.on('disconnect', () => {
     console.log('Disconnected from server');
+});
+
+socket.on('rejoinError', (data) => {
+    if (window.showCommandError) {
+        window.showCommandError(data.error);
+    }
 });
 
 socket.on('commandError', (data) => {

@@ -41,6 +41,10 @@ setInterval(() => {
 
         // Broadcast game state to all clients ONLY when in game
         io.emit('gameState', getGameStateForClients());
+        if (gameState.gameEnded && gamePhase === 'inGame') {
+            gamePhase = 'ended';
+            io.emit('gameEnded');
+        }
     }
 }, TICK_INTERVAL);
 
@@ -89,6 +93,7 @@ io.on('connection', (socket) => {
             socket.emit('joinSuccess', {
                 playerId: socket.id,
                 isHost: socket.id === hostSocketId,
+                reconnectToken: result.reconnectToken,
             });
         } else {
             socket.emit('joinError', { error: result.error });
@@ -99,36 +104,14 @@ io.on('connection', (socket) => {
      * Player rejoins on game page (after navigation)
      */
     socket.on('rejoinGame', (data) => {
-        console.log(`Player rejoining: ${data.playerName} with socket ${socket.id}`);
-
-        // Find player by name and update their socket id
-        let foundPlayer = null;
-        let oldSocketId = null;
-
-        gameState.players.forEach((player, socketId) => {
-            if (player.name === data.playerName) {
-                foundPlayer = player;
-                oldSocketId = socketId;
-            }
-        });
-
-        if (foundPlayer && oldSocketId) {
-            // Remove old entry and add with new socket id
-            gameState.players.delete(oldSocketId);
-            foundPlayer.id = socket.id;
-            gameState.players.set(socket.id, foundPlayer);
-
-            // Update host if needed
-            if (oldSocketId === hostSocketId) {
+        const result = gameState.rebindPlayer(data && data.reconnectToken, socket.id);
+        if (result.success) {
+            if (result.oldSocketId === hostSocketId) {
                 hostSocketId = socket.id;
             }
-
-            console.log(`Player ${data.playerName} rejoined with new socket ${socket.id}`);
-
-            // Send immediate game state to this player
             socket.emit('gameState', { [socket.id]: gameState.getClientState(socket.id) });
         } else {
-            console.log(`Player ${data.playerName} not found in game, they may need to rejoin lobby`);
+            socket.emit('rejoinError', { error: result.error });
         }
     });
 
@@ -160,6 +143,16 @@ io.on('connection', (socket) => {
         } else {
             socket.emit('error', { message: result.error });
         }
+    });
+
+    socket.on('resetGame', () => {
+        if (socket.id !== hostSocketId) {
+            socket.emit('error', { message: 'Only host can reset the game' });
+            return;
+        }
+        gameState.reset();
+        gamePhase = 'lobby';
+        io.emit('gameReset');
     });
 
     /**
@@ -229,7 +222,9 @@ io.on('connection', (socket) => {
 
         // If host disconnects, assign new host
         if (socket.id === hostSocketId) {
-            const remainingPlayers = Array.from(gameState.players.keys());
+            const remainingPlayers = Array.from(gameState.players.values())
+                .filter(player => player.connected)
+                .map(player => player.id);
             hostSocketId = remainingPlayers.length > 0 ? remainingPlayers[0] : null;
 
             if (hostSocketId) {

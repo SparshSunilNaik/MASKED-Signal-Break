@@ -1,4 +1,5 @@
 const { GAME_CONFIG, ROLES } = require('../shared/constants');
+const crypto = require('crypto');
 const { assignRoles, assignAbilities, executeAbility } = require('./roleSystem');
 const { initializeSystems, applyInstabilityEffects, updateSystems, interactWithSystem } = require('./stationSystems');
 
@@ -19,6 +20,7 @@ class GameState {
         this.eventLog = []; // Track major events for end screen
         this.lastAccusations = new Map();
         this.lastAbilityUse = new Map();
+        this.reconnectTokens = new Map();
     }
 
     /**
@@ -56,19 +58,41 @@ class GameState {
             instabilityLevel: 0, // accusations against this player
             abilityUsageLog: [], // track for end screen
             connected: true,
+            reconnectToken: crypto.randomBytes(24).toString('hex'),
         });
+        this.reconnectTokens.set(this.players.get(socketId).reconnectToken, socketId);
 
-        return { success: true };
+        return { success: true, reconnectToken: this.players.get(socketId).reconnectToken };
+    }
+
+    rebindPlayer(reconnectToken, socketId) {
+        const oldSocketId = this.reconnectTokens.get(reconnectToken);
+        const player = oldSocketId ? this.players.get(oldSocketId) : null;
+        if (!player || player.connected) {
+            return { success: false, error: 'Reconnect session is invalid or already active' };
+        }
+
+        this.players.delete(oldSocketId);
+        player.id = socketId;
+        player.connected = true;
+        this.players.set(socketId, player);
+        this.reconnectTokens.set(reconnectToken, socketId);
+        return { success: true, player, oldSocketId };
     }
 
     /**
      * Remove a player
      */
     removePlayer(socketId) {
-        this.players.delete(socketId);
+        const player = this.players.get(socketId);
+        if (player && this.gameStarted && !this.gameEnded) {
+            player.connected = false;
+        } else {
+            this.players.delete(socketId);
+        }
 
         // End game if too few players remain
-        if (this.gameStarted && this.players.size < GAME_CONFIG.MIN_PLAYERS) {
+        if (this.gameStarted && Array.from(this.players.values()).filter(player => player.connected).length < GAME_CONFIG.MIN_PLAYERS) {
             this.endGame('insufficient_players');
         }
     }
