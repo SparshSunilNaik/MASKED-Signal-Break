@@ -76,6 +76,14 @@ function showAbilityFeedback(description) {
     }, 2000);
 }
 
+function showCommandError(message) {
+    showAbilityFeedback(message);
+}
+
+function showConnectionStatus(message) {
+    showAbilityFeedback(message);
+}
+
 /**
  * Trigger environmental effect
  */
@@ -195,5 +203,7 @@ function formatTime(seconds) {
 // Export functions
 window.updateUI = updateUI;
 window.showAbilityFeedback = showAbilityFeedback;
+window.showCommandError = showCommandError;
+window.showConnectionStatus = showConnectionStatus;
 window.triggerEnvironmentalEffect = triggerEnvironmentalEffect;
 window.showEndScreen = showEndScreen;

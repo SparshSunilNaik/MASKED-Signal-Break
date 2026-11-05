@@ -6,6 +6,7 @@ let lastFrameTime = Date.now();
 let localPlayerX = 20;
 let localPlayerY = 15;
 let isRenderLoopRunning = false; // Prevent multiple loops
+let localPositionInitialized = false;
 
 /**
  * Main game loop (60 FPS client-side)
@@ -57,6 +58,12 @@ function stopRenderLoop() {
  */
 function updateLocalPlayer(deltaTime) {
     if (!gameState) return;
+    const serverPlayer = gameState.players.find(player => player.id === gameState.myId);
+    if (!localPositionInitialized && serverPlayer) {
+        localPlayerX = serverPlayer.x;
+        localPlayerY = serverPlayer.y;
+        localPositionInitialized = true;
+    }
 
     const input = getMovementInput();
 

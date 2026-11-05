@@ -3,6 +3,7 @@ const socket = io();
 
 let gameState = null;
 let myId = null;
+let lastMovementSentAt = 0;
 
 // Socket events
 socket.on('connect', () => {
@@ -21,6 +22,11 @@ socket.on('connect', () => {
 
 socket.on('disconnect', () => {
     console.log('Disconnected from server');
+    if (window.showConnectionStatus) window.showConnectionStatus('Connection lost. Reconnecting...');
+});
+
+socket.on('connect_error', () => {
+    if (window.showConnectionStatus) window.showConnectionStatus('Unable to connect to the server.');
 });
 
 socket.on('rejoinError', (data) => {
@@ -86,6 +92,9 @@ socket.on('endGameData', (data) => {
 
 // Send player movement
 function sendMovement(x, y) {
+    const now = Date.now();
+    if (now - lastMovementSentAt < 50) return;
+    lastMovementSentAt = now;
     socket.emit('move', { x, y });
 }
 
