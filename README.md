@@ -34,6 +34,12 @@ Confusion, self-doubt, and social chaos ensue. That's the fun.
    npm start
    ```
 
+Use `PORT` to select a different listening port, for example:
+
+```bash
+PORT=8080 npm start
+```
+
 Requires a current LTS release of Node.js and npm.
 
 3. **Find your local IP address:**
@@ -135,13 +141,18 @@ as recoverable UI feedback rather than assuming a command succeeded.
 ## 🔁 Reconnection and Match Lifecycle
 
 After joining, the lobby receives a short-lived reconnect token and stores it
-for the current browser session. Game-page reconnects use that token instead
-of a player name. Invalid or already-active tokens require returning to the
-lobby and joining again.
+for the current browser session. Game-page reconnects use that token instead of a player name. Tokens expire
+five minutes after disconnect. Invalid or already-active tokens require
+returning to the lobby and joining again.
 
 Matches move through lobby, starting, in-game, and ended phases. The host can
-reset an ended match with the server-side reset flow before starting another
-round.
+reset an ended match with the **Start Rematch** control before starting
+another round. The server also shuts down its game loop and Socket.IO clients
+cleanly on SIGINT/SIGTERM.
+
+The browser loads map dimensions, movement speed, cooldowns, and match
+duration from `shared/constants.js`, keeping client behavior aligned with the
+authoritative server configuration.
 
 ## 🔐 LAN Safety
 
