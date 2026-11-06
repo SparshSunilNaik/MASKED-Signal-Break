@@ -17,7 +17,11 @@ function updateThemeControls(theme) {
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  localStorage.setItem('masked-theme', theme);
+  try {
+    localStorage.setItem('masked-theme', theme);
+  } catch (error) {
+    console.warn('Theme preference could not be saved.', error);
+  }
   updateThemeControls(theme);
 }
 
@@ -35,6 +39,6 @@ function updateTelemetry() {
   status.textContent = messages[Math.floor(Math.random() * messages.length)];
 }
 
-if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   window.setInterval(updateTelemetry, 2800);
 }
