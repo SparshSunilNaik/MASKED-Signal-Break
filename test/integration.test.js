@@ -3,9 +3,6 @@ const { spawn } = require('node:child_process');
 const test = require('node:test');
 const { io } = require('socket.io-client');
 
-const PORT = 3107;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
-
 function waitForEvent(socket, event, predicate = () => true, timeout = 5000, label = event) {
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
@@ -24,9 +21,9 @@ function waitForEvent(socket, event, predicate = () => true, timeout = 5000, lab
     });
 }
 
-function connectClient() {
+function connectClient(baseUrl) {
     return new Promise((resolve, reject) => {
-        const socket = io(BASE_URL, {
+        const socket = io(baseUrl, {
             autoConnect: false,
             reconnection: false,
         });
@@ -47,15 +44,16 @@ function startServer() {
     return new Promise((resolve, reject) => {
         const child = spawn(process.execPath, ['server/server.js'], {
             cwd: process.cwd(),
-            env: { ...process.env, PORT: String(PORT) },
+            env: { ...process.env, PORT: '0' },
             stdio: ['ignore', 'pipe', 'pipe'],
         });
         let output = '';
         const onData = chunk => {
             output += chunk.toString();
-            if (output.includes(`Server running on port ${PORT}`)) {
+            const portMatch = output.match(/Server running on port (\d+)/);
+            if (portMatch) {
                 child.stdout.off('data', onData);
-                resolve(child);
+                resolve({ child, port: Number(portMatch[1]) });
             }
         };
         child.stdout.on('data', onData);
@@ -71,13 +69,18 @@ function startServer() {
 
 test('supports the lobby, private state, reconnect, and rematch flow', async t => {
     const server = await startServer();
+    const baseUrl = `http://127.0.0.1:${server.port}`;
     const sockets = [];
     t.after(() => {
         sockets.forEach(socket => socket.close());
-        server.kill();
+        server.child.kill();
     });
 
-    const host = await connectClient();
+    const health = await fetch(`${baseUrl}/healthz`);
+    assert.equal(health.status, 200);
+    assert.equal((await health.json()).status, 'ok');
+
+    const host = await connectClient(baseUrl);
     sockets.push(host);
     const hostJoin = waitForEvent(host, 'joinSuccess');
     host.emit('joinLobby', { playerName: 'Host' });
@@ -85,7 +88,7 @@ test('supports the lobby, private state, reconnect, and rematch flow', async t =
     assert.equal(hostData.isHost, true);
     assert.match(hostData.reconnectToken, /^[a-f0-9]{48}$/);
 
-    const player = await connectClient();
+    const player = await connectClient(baseUrl);
     sockets.push(player);
     const playerJoin = waitForEvent(player, 'joinSuccess');
     player.emit('joinLobby', { playerName: 'Player' });
@@ -112,7 +115,7 @@ test('supports the lobby, private state, reconnect, and rematch flow', async t =
     player.disconnect();
     await disconnectComplete;
 
-    const reconnected = await connectClient();
+    const reconnected = await connectClient(baseUrl);
     sockets.push(reconnected);
     const rejoinedState = waitForEvent(reconnected, 'gameState', state => state.gameStarted);
     reconnected.emit('rejoinGame', { reconnectToken });

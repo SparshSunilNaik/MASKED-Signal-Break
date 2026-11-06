@@ -12,8 +12,8 @@ const io = socketIO(server, {
 });
 
 const PORT = Number.parseInt(process.env.PORT || '3000', 10);
-if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
-    throw new Error('PORT must be an integer between 1 and 65535');
+if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
+    throw new Error('PORT must be an integer between 0 and 65535');
 }
 const TICK_RATE = GAME_CONFIG.SERVER_TICK_RATE; // 20 Hz
 const TICK_INTERVAL = 1000 / TICK_RATE;
@@ -303,14 +303,16 @@ process.once('SIGINT', () => shutdown('SIGINT'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));
 
 server.listen(PORT, () => {
+    const address = server.address();
+    const listeningPort = address && typeof address === 'object' ? address.port : PORT;
     console.log('='.repeat(60));
     console.log('MASKED: Signal Break - LAN Server');
     console.log('='.repeat(60));
-    console.log(`Server running on port ${PORT}`);
+    console.log(`Server running on port ${listeningPort}`);
     console.log('');
     console.log('To join this game:');
     console.log(`1. Connect to the same Wi-Fi network`);
-    console.log(`2. Open a browser and go to: http://[HOST_IP]:${PORT}`);
+    console.log(`2. Open a browser and go to: http://[HOST_IP]:${listeningPort}`);
     console.log('');
     console.log('To find your IP address:');
     console.log('  Windows: ipconfig');

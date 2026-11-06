@@ -34,7 +34,8 @@ Confusion, self-doubt, and social chaos ensue. That's the fun.
    npm start
    ```
 
-Use `PORT` to select a different listening port, for example:
+Use `PORT` to select a different listening port, or use `0` to let the OS
+choose an available port:
 
 ```bash
 PORT=8080 npm start
