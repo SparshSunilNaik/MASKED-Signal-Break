@@ -10,6 +10,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>
+    const savedTheme = localStorage.getItem('masked-theme');
+    const systemTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = savedTheme || systemTheme;
+  </script>
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -23,7 +28,13 @@
       <a href="#how-it-works">How it works</a>
       <a href="#host">Host a game</a>
     </nav>
-    <a class="nav-cta" href="#host">Deploy station <span aria-hidden="true">↗</span></a>
+    <div class="header-actions">
+      <button class="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false">
+        <span class="theme-icon" aria-hidden="true">☼</span>
+        <span class="theme-label">Light mode</span>
+      </button>
+      <a class="nav-cta" href="#host">Deploy station <span aria-hidden="true">↗</span></a>
+    </div>
   </header>
 
   <main>
