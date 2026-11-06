@@ -286,8 +286,6 @@ function broadcastGameState() {
             client.emit('gameState', gameState.getClientState(socketId));
         }
     });
-
-    return states;
 }
 
 /**
