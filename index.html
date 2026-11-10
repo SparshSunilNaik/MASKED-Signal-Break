@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=405e425">
+  <link rel="stylesheet" href="style.css?v=theme-hardening-1">
   <script>
     let savedTheme = null;
     try {
@@ -18,7 +18,8 @@
       console.warn('Theme preference could not be read.', error);
     }
     const systemTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    document.documentElement.dataset.theme = savedTheme || systemTheme;
+    const selectedTheme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : systemTheme;
+    document.documentElement.dataset.theme = selectedTheme;
   </script>
 </head>
 <body>
@@ -166,6 +167,6 @@
     <span>TRUST NO ONE // 2026</span>
     <a href="https://github.com/SparshSunilNaik/MASKED-Signal-Break" target="_blank" rel="noreferrer">SOURCE ↗</a>
   </footer>
-  <script src="script.js?v=405e425"></script>
+  <script src="script.js?v=theme-hardening-1"></script>
 </body>
 </html>
