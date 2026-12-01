@@ -1,88 +1,85 @@
-// Shared game constants between server and client
+// Shared game constants between server and browser.
+// Loaded with require() on the server and with a plain <script> tag in the browser.
+(function (root) {
+  const GAME_CONFIG = {
+    MIN_PLAYERS: 3,
+    MAX_PLAYERS: 12,
+    SERVER_TICK_RATE: 20,
+    MAX_PLAYER_NAME_LENGTH: 16,
+    RECONNECT_GRACE_PERIOD: 60 * 1000, // ms a disconnected player keeps their seat mid-match
+    LOBBY_RECONNECT_GRACE: 15 * 1000,
 
-const GAME_CONFIG = {
-  MIN_PLAYERS: 2,
-  MAX_PLAYERS: 8,
-  MATCH_DURATION: 600, // 10 minutes in seconds
-  SERVER_TICK_RATE: 20, // 20 Hz server updates
-  CLIENT_FPS: 60,
+    TILE: 48, // world pixels per map tile
+    PLAYER_RADIUS: 15, // collision radius in pixels
+    BASE_SPEED: 230, // pixels per second at speed multiplier 1
 
-  PLAYER_SPEED: 150, // pixels per second
-  INTERACTION_RANGE: 80, // pixels
-  MAX_MOVEMENT_STEP: 2, // tiles per client command
-  ACCUSATION_RANGE: 5, // tiles
-  ACCUSATION_COOLDOWN: 3000, // milliseconds
-  ABILITY_COOLDOWN: 1000, // milliseconds
-  MAX_PLAYER_NAME_LENGTH: 20,
-  RECONNECT_GRACE_PERIOD: 5 * 60 * 1000,
-  MAX_EVENT_LOG_ENTRIES: 200,
+    USE_RANGE: 1.6, // tiles
+    KILL_RANGE: 1.7, // tiles
+    REPORT_RANGE: 3.2, // tiles
+    VENT_RANGE: 1.3, // tiles
+    BUTTON_RANGE: 2.6, // tiles
 
-  INITIAL_STABILITY: 100,
-  MAX_STABILITY: 100,
-  MIN_STABILITY: 0,
-
-  INSTABILITY_THRESHOLD: 3, // accusations needed for environmental effects
-};
-
-const ROLES = {
-  SABOTEUR: 'saboteur',
-  ENGINEER: 'engineer',
-  OBSERVER: 'observer',
-  CHAOS_VARIABLE: 'chaos_variable'
-};
-
-const ABILITIES = {
-  OVERLOAD_PANEL: 'overload_panel',
-  REROUTE_POWER: 'reroute_power',
-  SEAL_BULKHEAD: 'seal_bulkhead',
-  SCAN_RESIDUE: 'scan_residue',
-  TRIGGER_ALARM: 'trigger_alarm',
-  VENT_ATMOSPHERE: 'vent_atmosphere',
-  BOOST_SYSTEMS: 'boost_systems',
-  EMERGENCY_LOCKDOWN: 'emergency_lockdown',
-};
-
-const SYSTEMS = {
-  DOOR: 'door',
-  LIGHT: 'light',
-  CONSOLE: 'console',
-  POWER: 'power',
-  COMMS: 'comms',
-  LIFE_SUPPORT: 'life_support',
-  ALARM: 'alarm',
-  AIRLOCK: 'airlock',
-};
-
-const MAP_CONFIG = {
-  TILE_SIZE: 32,
-  MAP_WIDTH: 40, // tiles
-  MAP_HEIGHT: 30, // tiles
-};
-
-const COLORS = {
-  PLAYER_COLORS: [
-    '#FF6B6B', // red
-    '#4ECDC4', // cyan
-    '#FFE66D', // yellow
-    '#95E1D3', // mint
-    '#F38181', // pink
-    '#AA96DA', // purple
-    '#FCBAD3', // light pink
-    '#A8E6CF', // light green
-  ],
-  EMERGENCY_RED: '#FF0000',
-  ALARM_YELLOW: '#FFFF00',
-  SYSTEM_BLUE: '#00FFFF',
-};
-
-// Export for both Node.js and browser
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    GAME_CONFIG,
-    ROLES,
-    ABILITIES,
-    SYSTEMS,
-    MAP_CONFIG,
-    COLORS,
+    MIN_TASK_DURATION: 1800, // ms a task must stay open before the server accepts completion
+    SABOTAGE_COOLDOWN: 30, // seconds
+    REACTOR_COUNTDOWN: 45, // seconds before a reactor meltdown ends the match
+    REACTOR_HOLD_TIME: 1.2, // seconds both pads must be held together
+    EMERGENCY_START_COOLDOWN: 15, // seconds after a round starts before the button works
+    MEETING_RESULTS_TIME: 5, // seconds the vote tally is shown
+    EJECTION_TIME: 6, // seconds the ejection scene plays
+    ROLE_REVEAL_TIME: 5, // seconds the role intro is shown
+    VENT_COOLDOWN: 0.6, // seconds between vent actions
+    LIGHTS_VISION: 0.35, // crew vision multiplier while lights are sabotaged
   };
-}
+
+  // Host-tunable match settings: default value and allowed range.
+  const SETTINGS_SCHEMA = {
+    infiltrators: { label: 'Infiltrators', min: 1, max: 3, step: 1, default: 1 },
+    masked: { label: 'Masked role', type: 'bool', default: true },
+    killCooldown: { label: 'Sever cooldown', min: 10, max: 60, step: 5, default: 25, unit: 's' },
+    tasksPerPlayer: { label: 'Tasks per player', min: 2, max: 8, step: 1, default: 5 },
+    discussionTime: { label: 'Discussion time', min: 0, max: 120, step: 15, default: 30, unit: 's' },
+    votingTime: { label: 'Voting time', min: 15, max: 180, step: 15, default: 60, unit: 's' },
+    emergencyMeetings: { label: 'Emergency meetings', min: 0, max: 3, step: 1, default: 1 },
+    playerSpeed: { label: 'Player speed', min: 0.75, max: 1.5, step: 0.25, default: 1, unit: 'x' },
+    crewVision: { label: 'Crew vision', min: 0.5, max: 1.5, step: 0.25, default: 1, unit: 'x' },
+    confirmEjects: { label: 'Confirm ejects', type: 'bool', default: true },
+  };
+
+  const ROLES = {
+    CREW: 'crew',
+    INFILTRATOR: 'infiltrator',
+    MASKED: 'masked', // believes they are crew; their tasks secretly do nothing
+  };
+
+  // Twelve original suit colours. `dark` is used for shading.
+  const COLORS = [
+    { id: 'crimson', name: 'Crimson', hex: '#ff4d5e', dark: '#a8243a' },
+    { id: 'ember', name: 'Ember', hex: '#ff8a3d', dark: '#b4501a' },
+    { id: 'solar', name: 'Solar', hex: '#ffd23f', dark: '#b28a12' },
+    { id: 'lime', name: 'Lime', hex: '#9be35b', dark: '#5a9a2a' },
+    { id: 'jade', name: 'Jade', hex: '#2ed396', dark: '#16875d' },
+    { id: 'teal', name: 'Teal', hex: '#22c3c9', dark: '#11797e' },
+    { id: 'azure', name: 'Azure', hex: '#3d8bff', dark: '#1d4fae' },
+    { id: 'violet', name: 'Violet', hex: '#8f5bff', dark: '#5130b0' },
+    { id: 'orchid', name: 'Orchid', hex: '#e05bd6', dark: '#932a8b' },
+    { id: 'rose', name: 'Rose', hex: '#ff9cc2', dark: '#c25b84' },
+    { id: 'bone', name: 'Bone', hex: '#e8e1d4', dark: '#9c9385' },
+    { id: 'graphite', name: 'Graphite', hex: '#6b7588', dark: '#3a4150' },
+  ];
+
+  // Mask face plates players can choose in the lobby.
+  const MASKS = ['Visor', 'Oni', 'Fox', 'Ghost', 'Glyph', 'Cyclops'];
+
+  const SABOTAGES = {
+    lights: { label: 'Cut the lights', critical: false },
+    comms: { label: 'Jam comms', critical: false },
+    reactor: { label: 'Reactor meltdown', critical: true },
+  };
+
+  const exported = { GAME_CONFIG, SETTINGS_SCHEMA, ROLES, COLORS, MASKS, SABOTAGES };
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = exported;
+  } else {
+    root.SB = Object.assign(root.SB || {}, exported);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
