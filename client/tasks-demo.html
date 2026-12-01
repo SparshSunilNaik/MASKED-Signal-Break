@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Task Mini-games Demo</title>
+  <link rel="stylesheet" href="css/tasks.css">
+  <style>
+    /* Demo-page chrome only (not part of the module). */
+    body {
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      box-sizing: border-box;
+      background: #070a12;
+      color: #e6edf7;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font: 600 18px 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    p { margin: 0 0 14px; color: #7d8aa3; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .grid button, .tools button {
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #26344d;
+      background: #162033;
+      color: #e6edf7;
+      font: 600 12px 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .grid button:hover, .tools button:hover { border-color: #3ef0ff; }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tools button { background: #0f1522; color: #ffb547; }
+    #log {
+      height: 260px;
+      overflow: auto;
+      margin: 0;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #26344d;
+      background: #0a0f1a;
+      font: 12px/1.5 Consolas, monospace;
+      white-space: pre-wrap;
+    }
+    .ok { color: #4dff9c; }
+    .warn { color: #ffb547; }
+    .muted { color: #7d8aa3; }
+  </style>
+</head>
+<body>
+  <h1>Task mini-games</h1>
+  <p>Open each kind to try it with mouse or touch. Events are logged below.</p>
+
+  <div class="grid" id="kinds"></div>
+
+  <div class="tools">
+    <button type="button" id="closeLater">Open dial, auto-close in 3s (meeting)</button>
+    <button type="button" id="reactorStatus">Reactor: open + status updates</button>
+    <button type="button" id="stress">Stress: open/close 50x</button>
+    <button type="button" id="clear">Clear log</button>
+  </div>
+
+  <pre id="log"></pre>
+
+  <script src="js/tasks.js"></script>
+  <script>
+    (function () {
+      var logEl = document.getElementById('log');
+      function log(msg, cls) {
+        var line = document.createElement('div');
+        if (cls) line.className = cls;
+        line.textContent = new Date().toLocaleTimeString() + '  ' + msg;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      // Log sound cues so the optional SFX hook can be seen working.
+      window.SFX = { play: function (name) { if (name !== 'tick') log('  sfx: ' + name, 'muted'); } };
+
+      function openKind(kind) {
+        var title = kind.replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+        window.TaskUI.open(kind, {
+          title: title,
+          location: ['Reactor', 'Comms', 'Medbay', 'Engine Bay', 'Bridge'][Math.floor(Math.random() * 5)],
+          onComplete: function () { log('onComplete  ' + kind, 'ok'); },
+          onClose: function () { log('onClose     ' + kind); },
+          onHoldChange: function (h) { log('onHoldChange(' + h + ')  ' + kind, 'warn'); }
+        });
+        log('open        ' + kind);
+      }
+
+      var grid = document.getElementById('kinds');
+      window.TaskUI.kinds.forEach(function (kind) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = kind;
+        b.addEventListener('click', function () { openKind(kind); });
+        grid.appendChild(b);
+      });
+
+      document.getElementById('closeLater').addEventListener('click', function () {
+        openKind('calibrate_dial');
+        setTimeout(function () {
+          if (window.TaskUI.isOpen()) { log('TaskUI.close() (simulated meeting)', 'warn'); window.TaskUI.close(); }
+        }, 3000);
+      });
+
+      document.getElementById('reactorStatus').addEventListener('click', function () {
+        openKind('stabilize_reactor');
+        var n = 0;
+        var msgs = ['MELTDOWN IN 30s', '1 / 2 OPERATORS HOLDING', '2 / 2 — STABILIZING…'];
+        var iv = setInterval(function () {
+          if (!window.TaskUI.isOpen() || window.TaskUI.currentKind() !== 'stabilize_reactor') { clearInterval(iv); return; }
+          window.TaskUI.setReactorStatus(msgs[n % msgs.length]);
+          n++;
+        }, 1500);
+      });
+
+      document.getElementById('stress').addEventListener('click', function () {
+        var closes = 0, kinds = window.TaskUI.kinds;
+        for (var i = 0; i < 50; i++) {
+          window.TaskUI.open(kinds[i % kinds.length], { onClose: function () { closes++; } });
+          window.TaskUI.close();
+        }
+        var left = document.querySelectorAll('.tk-overlay').length;
+        log('stress: 50 open/close, onClose calls=' + closes + ', overlays left=' + left + ', isOpen=' + window.TaskUI.isOpen(),
+          closes === 50 && left === 0 ? 'ok' : 'warn');
+      });
+
+      document.getElementById('clear').addEventListener('click', function () { logEl.textContent = ''; });
+
+      log('TaskUI ready: ' + window.TaskUI.kinds.join(', '));
+    })();
+  </script>
+</body>
+</html>
