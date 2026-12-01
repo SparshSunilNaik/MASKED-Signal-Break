@@ -49,7 +49,9 @@ function lanAddresses(port) {
       if (net.family === 'IPv4' && !net.internal) urls.push(`http://${net.address}:${port}`);
     }
   }
-  return urls;
+  // Home/office Wi-Fi ranges first; VPN or virtual adapters (e.g. 100.x, 172.x) last.
+  const rank = url => (url.includes('//192.168.') ? 0 : url.includes('//10.') ? 1 : /\/\/172\.(1[6-9]|2\d|3[01])\./.test(url) ? 2 : 3);
+  return urls.sort((a, b) => rank(a) - rank(b));
 }
 
 // ---------------------------------------------------------------------------
