@@ -480,7 +480,7 @@
   // Frame loop
 
   function frame(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
     requestAnimationFrame(frame);
     if (!state || !state.self || !phase || phase === 'lobby' || !worldReady) return;
