@@ -419,7 +419,7 @@
       fctx.fillRect(0, 0, fw, fh);
     } else {
       const lightsOut = view.sabotage && view.sabotage.type === 'lights';
-      fctx.fillStyle = lightsOut ? 'rgba(2,3,8,0.97)' : 'rgba(3,5,12,0.86)';
+      fctx.fillStyle = lightsOut ? 'rgba(2,3,8,0.96)' : 'rgba(4,6,14,0.8)';
       fctx.fillRect(0, 0, fw, fh);
       const radius = view.me.vision * T;
       const flicker = lightsOut ? 1 + Math.sin(time * 23) * 0.03 : 1;

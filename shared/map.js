@@ -9,16 +9,16 @@
 
   // Rooms (named spaces) — floor tint and accent drive the renderer.
   const ROOMS = [
-    { id: 'engine', name: 'Engine Room', x: 5, y: 3, w: 12, h: 9, floor: '#1d2433', accent: '#ff8a3d' },
-    { id: 'signal', name: 'Signal Array', x: 29, y: 2, w: 12, h: 8, floor: '#1a2436', accent: '#3ef0ff' },
-    { id: 'comms', name: 'Comms', x: 53, y: 3, w: 11, h: 9, floor: '#1c2235', accent: '#8f5bff' },
-    { id: 'reactor', name: 'Reactor', x: 3, y: 15, w: 12, h: 14, floor: '#22202c', accent: '#ff4d5e' },
-    { id: 'command', name: 'Command Deck', x: 27, y: 15, w: 16, h: 13, floor: '#1b2638', accent: '#3ef0ff' },
-    { id: 'medbay', name: 'Med Bay', x: 55, y: 16, w: 11, h: 11, floor: '#1b2a30', accent: '#4dff9c' },
-    { id: 'power', name: 'Power Junction', x: 17, y: 27, w: 7, h: 6, floor: '#24221c', accent: '#ffd23f' },
-    { id: 'hydro', name: 'Hydroponics', x: 5, y: 34, w: 14, h: 10, floor: '#1a2a24', accent: '#9be35b' },
-    { id: 'cargo', name: 'Cargo Hold', x: 26, y: 33, w: 18, h: 11, floor: '#232326', accent: '#ffb547' },
-    { id: 'quarters', name: 'Crew Quarters', x: 50, y: 33, w: 13, h: 10, floor: '#221f2c', accent: '#e05bd6' },
+    { id: 'engine', name: 'Engine Room', x: 5, y: 3, w: 12, h: 9, floor: '#232c3f', accent: '#ff8a3d' },
+    { id: 'signal', name: 'Signal Array', x: 29, y: 2, w: 12, h: 8, floor: '#1f2c42', accent: '#3ef0ff' },
+    { id: 'comms', name: 'Comms', x: 53, y: 3, w: 11, h: 9, floor: '#232a42', accent: '#8f5bff' },
+    { id: 'reactor', name: 'Reactor', x: 3, y: 15, w: 12, h: 14, floor: '#2b2733', accent: '#ff4d5e' },
+    { id: 'command', name: 'Command Deck', x: 27, y: 15, w: 16, h: 13, floor: '#212f45', accent: '#3ef0ff' },
+    { id: 'medbay', name: 'Med Bay', x: 55, y: 16, w: 11, h: 11, floor: '#20333a', accent: '#4dff9c' },
+    { id: 'power', name: 'Power Junction', x: 17, y: 27, w: 7, h: 6, floor: '#2e2b22', accent: '#ffd23f' },
+    { id: 'hydro', name: 'Hydroponics', x: 5, y: 34, w: 14, h: 10, floor: '#1f342b', accent: '#9be35b' },
+    { id: 'cargo', name: 'Cargo Hold', x: 26, y: 33, w: 18, h: 11, floor: '#2c2c31', accent: '#ffb547' },
+    { id: 'quarters', name: 'Crew Quarters', x: 50, y: 33, w: 13, h: 10, floor: '#2a2637', accent: '#e05bd6' },
   ];
 
   // Corridors join rooms. They have no room id ("Corridor").

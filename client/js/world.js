@@ -478,6 +478,49 @@
     ctx.restore();
   }
 
+  /** Baked ceiling-light pools: tinted by each room's accent so every room has its own mood. */
+  function drawLighting(ctx) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const room of MAP.ROOMS) {
+      const cols = Math.max(1, Math.round(room.w / 6));
+      const rows = Math.max(1, Math.round(room.h / 6));
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          const lx = (room.x + ((i + 0.5) / cols) * room.w) * T;
+          const ly = (room.y + ((j + 0.5) / rows) * room.h) * T;
+          const r = Math.min(room.w / cols, room.h / rows) * T * 0.95;
+          const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, r);
+          g.addColorStop(0, hexToRgba(room.accent, 0.16));
+          g.addColorStop(0.5, hexToRgba(room.accent, 0.06));
+          g.addColorStop(1, hexToRgba(room.accent, 0));
+          ctx.fillStyle = g;
+          ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
+          const w = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * 0.45);
+          w.addColorStop(0, 'rgba(255,255,255,0.07)');
+          w.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = w;
+          ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
+        }
+      }
+    }
+    // Corridor strip lights
+    for (const c of MAP.CORRIDORS) {
+      const horizontal = c.w > c.h;
+      const steps = Math.max(1, Math.floor((horizontal ? c.w : c.h) / 3));
+      for (let i = 0; i < steps; i++) {
+        const lx = (c.x + (horizontal ? (i + 0.5) * (c.w / steps) : c.w / 2)) * T;
+        const ly = (c.y + (horizontal ? c.h / 2 : (i + 0.5) * (c.h / steps))) * T;
+        const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, T * 1.6);
+        g.addColorStop(0, 'rgba(62,240,255,0.08)');
+        g.addColorStop(1, 'rgba(62,240,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(lx - T * 2, ly - T * 2, T * 4, T * 4);
+      }
+    }
+    ctx.restore();
+  }
+
   let cache = null;
 
   function build() {
@@ -487,6 +530,7 @@
     const ctx = canvas.getContext('2d');
     drawFloor(ctx);
     drawRoomDecor(ctx);
+    drawLighting(ctx);
     drawWalls(ctx);
     MAP.BLOCKERS.forEach(b => drawBlocker(ctx, b));
     MAP.STATIONS.forEach(s => drawWallPanel(ctx, s, ROOM_BY_ID[s.room].accent));
