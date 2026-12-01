@@ -67,7 +67,11 @@ function startServer() {
     });
 }
 
-test('supports the lobby, private state, reconnect, and rematch flow', async t => {
+function call(socket, event, payload = {}) {
+    return new Promise(resolve => socket.emit(event, payload, resolve));
+}
+
+test('supports lobby, private state, reconnect, and return to lobby', async t => {
     const server = await startServer();
     const baseUrl = `http://127.0.0.1:${server.port}`;
     const sockets = [];
@@ -80,56 +84,53 @@ test('supports the lobby, private state, reconnect, and rematch flow', async t =
     assert.equal(health.status, 200);
     assert.equal((await health.json()).status, 'ok');
 
-    const host = await connectClient(baseUrl);
-    sockets.push(host);
-    const hostJoin = waitForEvent(host, 'joinSuccess');
-    host.emit('joinLobby', { playerName: 'Host' });
-    const hostData = await hostJoin;
-    assert.equal(hostData.isHost, true);
-    assert.match(hostData.reconnectToken, /^[a-f0-9]{48}$/);
+    const page = await fetch(`${baseUrl}/`);
+    assert.equal(page.status, 200);
+    const font = await fetch(`${baseUrl}/fonts/chakra-petch/latin-600.css`);
+    assert.equal(font.status, 200, 'bundled fonts are served for offline play');
 
-    const player = await connectClient(baseUrl);
-    sockets.push(player);
-    const playerJoin = waitForEvent(player, 'joinSuccess');
-    player.emit('joinLobby', { playerName: 'Player' });
-    const playerData = await playerJoin;
-    assert.equal(playerData.isHost, false);
+    const joined = [];
+    for (const name of ['Host', 'Bravo', 'Charlie']) {
+        const socket = await connectClient(baseUrl);
+        sockets.push(socket);
+        const result = await call(socket, 'join', { name });
+        assert.equal(result.ok, true, result.error);
+        assert.match(result.token, /^[a-f0-9]{48}$/);
+        joined.push({ socket, ...result });
+    }
+    const [host, bravo] = joined;
 
-    const hostStarted = waitForEvent(host, 'gameStarted');
-    const playerStarted = waitForEvent(player, 'gameStarted');
-    const hostState = waitForEvent(host, 'gameState', state => state.gameStarted);
-    const playerState = waitForEvent(player, 'gameState', state => state.gameStarted);
-    host.emit('startGame');
-    await Promise.all([hostStarted, playerStarted, hostState, playerState]);
+    const lobby = await waitForEvent(host.socket, 'state', s => s.roster.length === 3);
+    assert.equal(lobby.phase, 'lobby');
+    assert.equal(lobby.hostId, host.playerId);
 
-    const privateState = await waitForEvent(host, 'gameState');
-    assert.equal(typeof privateState.myAbilities[0], 'string');
-    assert.equal(Object.hasOwn(privateState.players[0], 'role'), false);
+    assert.equal((await call(bravo.socket, 'start')).ok, false, 'non-host cannot start');
+    assert.equal((await call(host.socket, 'start')).ok, true);
 
-    const invalidCommand = waitForEvent(player, 'commandError', data => data.command === 'move', 5000, 'invalid move');
-    player.emit('move', { x: 999, y: 999 });
-    assert.equal((await invalidCommand).error, 'Movement step is too large');
+    const intro = await waitForEvent(bravo.socket, 'state', s => s.phase === 'intro');
+    assert.ok(['crew', 'infiltrator'].includes(intro.self.role));
+    const othersWithRoles = intro.roster.filter(r => r.id !== bravo.playerId && r.role);
+    if (intro.self.role === 'crew') assert.equal(othersWithRoles.length, 0, 'crew never see other roles');
 
-    const reconnectToken = playerData.reconnectToken;
-    const disconnectComplete = waitForEvent(player, 'disconnect');
-    player.disconnect();
-    await disconnectComplete;
+    // Reconnect with the session token and get the same seat back.
+    bravo.socket.disconnect();
+    const again = await connectClient(baseUrl);
+    sockets.push(again);
+    const resumed = await call(again, 'resume', { token: bravo.token });
+    assert.equal(resumed.ok, true);
+    assert.equal(resumed.playerId, bravo.playerId);
+    const resumedState = await waitForEvent(again, 'state', s => s.phase === 'intro' || s.phase === 'playing');
+    assert.equal(resumedState.you, bravo.playerId);
 
-    const reconnected = await connectClient(baseUrl);
-    sockets.push(reconnected);
-    const rejoinedState = waitForEvent(reconnected, 'gameState', state => state.gameStarted);
-    reconnected.emit('rejoinGame', { reconnectToken });
-    const stateAfterReconnect = await rejoinedState;
-    assert.equal(stateAfterReconnect.myAbilities.length, 2);
+    assert.equal((await call(again, 'resume', { token: 'nope' })).ok, false);
 
-    const endGameReveal = waitForEvent(host, 'endGameData');
-    host.emit('requestEndGameData');
-    const reveal = await endGameReveal;
-    assert.equal(reveal.players.length, 2);
-    assert.equal(reveal.players.some(player => player.role), true);
+    const over = waitForEvent(host.socket, 'gameOver');
+    assert.equal((await call(host.socket, 'abort')).ok, true);
+    await over;
+    const ended = await waitForEvent(host.socket, 'state', s => s.phase === 'ended');
+    assert.equal(ended.result.players.length, 3);
+    assert.ok(ended.result.players.every(p => p.role));
 
-    const hostReset = waitForEvent(host, 'gameReset');
-    const reconnectReset = waitForEvent(reconnected, 'gameReset');
-    host.emit('resetGame');
-    await Promise.all([hostReset, reconnectReset]);
+    assert.equal((await call(host.socket, 'returnToLobby')).ok, true);
+    await waitForEvent(again, 'state', s => s.phase === 'lobby');
 });
