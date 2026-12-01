@@ -1,81 +1,204 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MASKED: Signal Break</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05070d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>MASKED: Signal Break</title>
+  <link rel="stylesheet" href="/fonts/chakra-petch/latin-500.css">
+  <link rel="stylesheet" href="/fonts/chakra-petch/latin-600.css">
+  <link rel="stylesheet" href="/fonts/chakra-petch/latin-700.css">
+  <link rel="stylesheet" href="/fonts/inter/latin-400.css">
+  <link rel="stylesheet" href="/fonts/inter/latin-500.css">
+  <link rel="stylesheet" href="/fonts/inter/latin-600.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/tasks.css">
 </head>
+<body>
+  <canvas id="game" aria-label="Station view"></canvas>
+  <canvas id="menu-bg" aria-hidden="true"></canvas>
 
-<body class="game-page">
-    <!-- Game Canvas -->
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- HUD Overlay -->
-    <div class="hud">
-        <!-- Top Bar -->
-        <div class="hud-top">
-            <div class="stability-indicator">
-                <span class="label">Station Stability</span>
-                <div class="stability-bar">
-                    <div class="stability-fill" id="stabilityFill"></div>
-                </div>
-                <span class="stability-value" id="stabilityValue">100%</span>
-            </div>
-
-            <div class="timer">
-                <span class="label">Time</span>
-                <span class="time-value" id="timeValue">10:00</span>
-            </div>
+  <!-- ===================== TITLE ===================== -->
+  <section id="screen-title" class="screen">
+    <div class="title-wrap">
+      <div class="logo">
+        <div class="logo-kicker"><span class="dot"></span> RELAY STATION KESTREL // SIGNAL LOST</div>
+        <h1 class="logo-title" data-text="MASKED">MASKED</h1>
+        <div class="logo-sub">SIGNAL BREAK</div>
+      </div>
+      <p class="tagline">Someone on this station is not who they claim to be. <em>It might be you.</em></p>
+      <form id="join-form" class="join-card" autocomplete="off">
+        <label for="name-input">Callsign</label>
+        <div class="join-row">
+          <input id="name-input" maxlength="16" placeholder="Enter your name" spellcheck="false" autocapitalize="words">
+          <button class="btn btn-primary" type="submit" id="join-btn">Board station <span aria-hidden="true">→</span></button>
         </div>
+        <div class="form-status" id="join-status" role="status"></div>
+      </form>
+      <div class="title-foot">
+        <span><b>3–12</b> players</span><span class="sep"></span>
+        <span><b>LAN</b> no internet needed</span><span class="sep"></span>
+        <span><b>Phone</b> or keyboard</span>
+      </div>
+    </div>
+  </section>
 
-        <!-- Abilities -->
-        <div class="abilities-panel">
-            <button class="ability-slot" id="ability0" type="button" aria-label="Use ability 1">
-                <span class="ability-key">1</span>
-                <span class="ability-name" id="abilityName0">???</span>
-            </button>
-            <button class="ability-slot" id="ability1" type="button" aria-label="Use ability 2">
-                <span class="ability-key">2</span>
-                <span class="ability-name" id="abilityName1">???</span>
-            </button>
+  <!-- ===================== LOBBY ===================== -->
+  <section id="screen-lobby" class="screen hidden">
+    <header class="lobby-head">
+      <div class="brand-small">MASKED<span>:</span> SIGNAL BREAK</div>
+      <div class="join-url" id="join-url" title="Share this address with players on your Wi-Fi"></div>
+      <button class="icon-btn" id="lobby-mute" type="button" aria-label="Toggle sound">♪</button>
+    </header>
+    <div class="lobby-grid">
+      <div class="panel locker">
+        <div class="panel-title">Your operative</div>
+        <div class="preview-stage">
+          <canvas id="preview-canvas"></canvas>
+          <div class="preview-name" id="preview-name"></div>
         </div>
-
-        <!-- Accusation Panel -->
-        <div class="accusation-panel">
-            <button class="btn-secondary" id="accuseBtn" type="button">Mark as Unstable</button>
-            <p class="hint">Click a player, then mark them</p>
+        <div class="field-label">Suit colour</div>
+        <div class="swatches" id="swatches"></div>
+        <div class="field-label">Mask</div>
+        <div class="masks" id="masks"></div>
+      </div>
+      <div class="panel crew-panel">
+        <div class="panel-title">Crew manifest <span class="count" id="crew-count">0/12</span></div>
+        <ul class="crew-list" id="crew-list"></ul>
+        <div class="lobby-actions">
+          <button class="btn btn-ghost" id="leave-btn" type="button">Leave</button>
+          <button class="btn btn-primary btn-big" id="start-btn" type="button">Launch match</button>
         </div>
+        <div class="lobby-hint" id="lobby-hint"></div>
+      </div>
+      <div class="panel settings-panel">
+        <div class="panel-title">Mission settings <span class="host-only-tag" id="settings-lock">Host only</span></div>
+        <div class="settings" id="settings"></div>
+        <div class="howto">
+          <div class="howto-row"><span class="role-dot crew"></span><div><b>Crew</b> fix the station with tasks, find bodies, vote out infiltrators.</div></div>
+          <div class="howto-row"><span class="role-dot inf"></span><div><b>Infiltrators</b> sever crew, sabotage systems and slip through conduits.</div></div>
+          <div class="howto-row"><span class="role-dot masked"></span><div><b>The Masked</b> is told they're crew. Their tasks secretly do nothing. Watch the task bar.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        <!-- Ability Feedback -->
-        <div class="ability-feedback hidden" id="abilityFeedback"></div>
+  <!-- ===================== IN-GAME HUD ===================== -->
+  <section id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="taskbar" id="taskbar">
+        <div class="taskbar-label">STATION INTEGRITY</div>
+        <div class="taskbar-track"><div class="taskbar-fill" id="taskbar-fill"></div></div>
+      </div>
+      <div class="tasklist" id="tasklist">
+        <button class="tasklist-head" id="tasklist-toggle" type="button"><span id="tasklist-title">Tasks</span><span class="chev">▾</span></button>
+        <ul id="tasklist-items"></ul>
+      </div>
+    </div>
+    <div class="hud-top-right">
+      <div class="role-chip" id="role-chip"></div>
+      <button class="icon-btn" id="mute-btn" type="button" aria-label="Toggle sound">♪</button>
+      <button class="icon-btn" id="map-btn" type="button" aria-label="Station map">▦</button>
+      <button class="icon-btn host-only" id="abort-btn" type="button" aria-label="End match (host)">✕</button>
+    </div>
+    <div class="alert-banner hidden" id="alert-banner"></div>
+    <div class="room-label" id="room-label"></div>
+    <div class="ghost-banner hidden" id="ghost-banner">You are a ghost. Keep doing tasks to help your crew.</div>
+
+    <div class="joystick-zone" id="joystick-zone">
+      <div class="joystick" id="joystick"><div class="joystick-knob" id="joystick-knob"></div></div>
     </div>
 
-    <!-- End Game Screen -->
-    <div class="end-screen hidden" id="endScreen">
-        <div class="end-content">
-            <h1 class="end-title" id="endTitle">Game Over</h1>
-
-            <div class="role-reveals" id="roleReveals"></div>
-
-            <div class="event-log-section">
-                <h3>What Happened</h3>
-                <div class="event-log" id="eventLog"></div>
-            </div>
-
-            <button class="btn-primary hidden" id="resetGameBtn" type="button">Start Rematch</button>
-            <button class="btn-primary" type="button" onclick="location.href='lobby.html'">Return to Lobby</button>
-        </div>
+    <div class="actions" id="actions">
+      <button class="action" id="act-sabotage" data-action="sabotage" type="button"><span class="action-icon">⚡</span><span class="action-label">Sabotage</span><span class="cd"></span><kbd>F</kbd></button>
+      <button class="action" id="act-vent" data-action="vent" type="button"><span class="action-icon">▤</span><span class="action-label">Conduit</span><kbd>V</kbd></button>
+      <button class="action danger" id="act-kill" data-action="kill" type="button"><span class="action-icon">✕</span><span class="action-label">Sever</span><span class="cd"></span><kbd>Q</kbd></button>
+      <button class="action warn" id="act-report" data-action="report" type="button"><span class="action-icon">!</span><span class="action-label">Report</span><kbd>R</kbd></button>
+      <button class="action primary" id="act-use" data-action="use" type="button"><span class="action-icon">✋</span><span class="action-label">Use</span><kbd>E</kbd></button>
     </div>
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/shared/constants.js"></script>
-    <script src="js/networking.js"></script>
-    <script src="js/input.js"></script>
-    <script src="js/renderer.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/main.js"></script>
+    <div class="vent-nav hidden" id="vent-nav"></div>
+    <div class="sabotage-menu hidden" id="sabotage-menu"></div>
+  </section>
+
+  <!-- ===================== OVERLAYS ===================== -->
+  <div class="overlay map-overlay hidden" id="map-overlay">
+    <div class="map-frame">
+      <div class="map-head"><span>STATION PLAN</span><button class="icon-btn" id="map-close" type="button" aria-label="Close map">✕</button></div>
+      <div class="map-canvas-wrap"><canvas id="map-canvas"></canvas></div>
+      <div class="map-legend"><span><i class="lg-you"></i>You</span><span><i class="lg-task"></i>Your tasks</span><span><i class="lg-sab"></i>Sabotage</span></div>
+    </div>
+  </div>
+
+  <div class="overlay intro hidden" id="intro">
+    <div class="intro-glitch"></div>
+    <div class="intro-content">
+      <div class="intro-kicker">IDENTITY ASSIGNED</div>
+      <div class="intro-role" id="intro-role"></div>
+      <div class="intro-desc" id="intro-desc"></div>
+      <div class="intro-lineup" id="intro-lineup"></div>
+    </div>
+  </div>
+
+  <div class="overlay meeting hidden" id="meeting">
+    <div class="meeting-frame">
+      <header class="meeting-head">
+        <div class="meeting-title" id="meeting-title">EMERGENCY MEETING</div>
+        <div class="meeting-sub" id="meeting-sub"></div>
+        <div class="meeting-timer"><span id="meeting-stage">Discussion</span><b id="meeting-time">0</b></div>
+      </header>
+      <div class="meeting-grid" id="meeting-grid"></div>
+      <footer class="meeting-foot">
+        <button class="btn btn-ghost skip-btn" id="skip-btn" type="button">Skip vote</button>
+        <div class="skip-votes" id="skip-votes"></div>
+        <div class="meeting-hint" id="meeting-hint">Talk it out — voting opens soon.</div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="overlay ejection hidden" id="ejection">
+    <canvas id="eject-canvas"></canvas>
+    <div class="eject-text" id="eject-text"></div>
+  </div>
+
+  <div class="overlay killed hidden" id="killed">
+    <canvas id="killed-canvas"></canvas>
+    <div class="killed-text">SIGNAL LOST</div>
+  </div>
+
+  <div class="overlay end hidden" id="end">
+    <div class="end-frame">
+      <div class="end-kicker" id="end-kicker"></div>
+      <div class="end-title" id="end-title"></div>
+      <div class="end-reason" id="end-reason"></div>
+      <div class="end-lineup" id="end-lineup"></div>
+      <div class="end-table" id="end-table"></div>
+      <div class="end-actions">
+        <button class="btn btn-primary btn-big host-only" id="lobby-btn" type="button">Back to lobby</button>
+        <div class="end-wait" id="end-wait">Waiting for the host…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connection hidden" id="connection">Reconnecting to the station…</div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="rotate-hint" id="rotate-hint"><div>↻</div>Rotate your phone to landscape</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/constants.js"></script>
+  <script src="/shared/map.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/sfx.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/menus.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/main.js"></script>
 </body>
-
 </html>
