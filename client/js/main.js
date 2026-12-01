@@ -1,137 +1,602 @@
-// Main game loop
-const FPS = GAME_CONFIG.CLIENT_FPS;
-const FRAME_TIME = 1000 / FPS;
+// Client orchestration: screens, prediction, interactions and the render loop.
+(function () {
+  const { MAP, GAME_CONFIG: C } = window.SB;
+  const T = MAP.TILE;
+  const Net = window.Net;
+  const Hud = window.Hud;
+  const Menus = window.Menus;
+  const TaskUI = window.TaskUI;
+  const SFX = window.SFX;
+  const Input = window.Input;
 
-let lastFrameTime = Date.now();
-let localPlayerX = 20;
-let localPlayerY = 15;
-let isRenderLoopRunning = false; // Prevent multiple loops
-let localPositionInitialized = false;
+  let playerId = null;
+  let state = null;
+  let phase = null;
+  let rosterById = {};
+  const me = { x: 0, y: 0, facing: 1, moving: false, walk: 0, ready: false };
+  const others = new Map(); // id -> smoothed entity
+  let snapCamera = true;
+  let openPanel = null; // { type: 'task'|'fix', id }
+  let sabotageMenuOpen = false;
+  let lastVentId = null;
+  let deathSeen = false;
+  let stepTimer = 0;
+  let worldReady = false;
+  let lastTime = performance.now();
+  let interactions = {};
 
-/**
- * Main game loop (60 FPS client-side)
- */
-function gameLoop() {
-    const now = Date.now();
-    const deltaTime = (now - lastFrameTime) / 1000;
-    lastFrameTime = now;
+  window.Renderer.init(document.getElementById('game'));
+  Input.bindJoystick(document.getElementById('joystick-zone'), document.getElementById('joystick'), document.getElementById('joystick-knob'));
 
-    // Update local player position based on input
-    updateLocalPlayer(deltaTime);
-    applyPredictedPosition();
+  // Build the station once fonts are ready so floor stencils use the display face.
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    window.World.build();
+    worldReady = true;
+  });
 
-    // Render game
-    if (window.renderGame && gameState) {
-        window.renderGame(gameState);
+  function toast(text, kind) {
+    Menus.toast(text, kind);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Network events
+
+  Net.on('connection', ({ connected }) => {
+    document.getElementById('connection').classList.toggle('hidden', connected || !playerId);
+  });
+
+  Net.on('session', session => {
+    playerId = session ? session.playerId : null;
+    if (!playerId) {
+      state = null;
+      setPhase(null);
     }
+  });
 
-    // Continue loop only if still running
-    if (isRenderLoopRunning) {
-        requestAnimationFrame(gameLoop);
+  Net.on('state', s => {
+    if (!playerId || s.you !== playerId) return;
+    state = s;
+    rosterById = Object.fromEntries(s.roster.map(r => [r.id, r]));
+    if (s.phase !== phase) setPhase(s.phase);
+    onState();
+  });
+
+  Net.on('correction', pos => {
+    me.x = pos.x;
+    me.y = pos.y;
+  });
+
+  Net.on('killed', data => {
+    TaskUI.close();
+    const mine = rosterById[playerId];
+    Hud.playKilled(data.killerColor, data.killerMask, mine || { mask: 0 });
+    deathSeen = true;
+  });
+
+  Net.on('killConfirmed', pos => {
+    window.Renderer.burst(pos.x, pos.y - 20, '#ff3b5c', 28, 220);
+    window.Renderer.shake(14);
+    SFX.play('kill');
+  });
+
+  Net.on('sfx', data => {
+    if (data.name === 'kill' && state && state.self && state.self.role !== 'infiltrator') {
+      window.Renderer.burst(data.x, data.y - 20, '#3ef0ff', 16, 160);
     }
-}
+  });
 
-/**
- * Start the render loop (called once when game state is received)
- */
-function startRenderLoop() {
-    if (isRenderLoopRunning) {
-        console.warn('Render loop already running, skipping start');
+  Net.on('sabotage', ({ type }) => {
+    SFX.play('sabotage');
+    window.Renderer.shake(6);
+    const text = { lights: 'Lights are out!', comms: 'Comms have been jammed!', reactor: 'REACTOR MELTDOWN IMMINENT' }[type];
+    toast(text, 'error big');
+  });
+
+  Net.on('sabotageFixed', ({ type }) => {
+    SFX.play('fixed');
+    toast(`${{ lights: 'Lights', comms: 'Comms', reactor: 'Reactor' }[type]} restored`, 'good');
+    if (openPanel && openPanel.type === 'fix') TaskUI.close();
+  });
+
+  Net.on('meetingCalled', data => {
+    TaskUI.close();
+    closeSabotageMenu();
+    Hud.toggleMap(false);
+    SFX.play(data.reason === 'body' ? 'body' : 'meeting');
+  });
+
+  Net.on('voteCast', () => SFX.play('voteOther'));
+
+  Net.on('ventPuff', pos => {
+    window.Renderer.ventPuff(pos.x, pos.y);
+    SFX.play('vent');
+  });
+
+  Net.on('kicked', () => {
+    toast('The host removed you from the lobby.', 'error');
+    Net.setToken(null);
+    playerId = null;
+    setPhase(null);
+  });
+
+  // ---------------------------------------------------------------------------
+  // Phase transitions
+
+  function setPhase(next) {
+    const prev = phase;
+    phase = next;
+    const inMatch = next && next !== 'lobby';
+    document.body.classList.toggle('in-match', Boolean(inMatch));
+    SFX.setHum(Boolean(inMatch) && next !== 'ended');
+
+    if (!next) {
+      Menus.show('title');
+      Hud.showHud(false);
+      hideMatchOverlays();
+      return;
+    }
+    if (next === 'lobby') {
+      TaskUI.close();
+      hideMatchOverlays();
+      Hud.showHud(false);
+      Menus.show('lobby', state, playerId);
+      others.clear();
+      me.ready = false;
+      deathSeen = false;
+      return;
+    }
+    Menus.show('none');
+    if (next === 'intro') {
+      hideMatchOverlays();
+      Hud.showHud(false);
+      Hud.showIntro(state);
+      SFX.play('start');
+      snapToServer();
+    } else if (next === 'playing') {
+      Hud.hideIntro();
+      Hud.hideMeeting();
+      Hud.hideEjection();
+      Hud.hideEnd();
+      Hud.showHud(true);
+      snapToServer();
+      if (prev === 'meeting') others.clear();
+    } else if (next === 'meeting') {
+      TaskUI.close();
+      Hud.showHud(false);
+      Hud.hideIntro();
+    } else if (next === 'ended') {
+      TaskUI.close();
+      Hud.showHud(false);
+      Hud.hideIntro();
+      Hud.hideMeeting();
+      Hud.hideEjection();
+      Hud.showEnd(state);
+    }
+  }
+
+  function hideMatchOverlays() {
+    Hud.hideIntro();
+    Hud.hideMeeting();
+    Hud.hideEjection();
+    Hud.hideEnd();
+    Hud.toggleMap(false);
+    Hud.showVentNav(null);
+    closeSabotageMenu();
+  }
+
+  function snapToServer() {
+    if (!state || !state.self) return;
+    me.x = state.self.x;
+    me.y = state.self.y;
+    me.ready = true;
+    snapCamera = true;
+  }
+
+  function onState() {
+    if (phase === 'lobby') {
+      Menus.show('lobby', state, playerId);
+      return;
+    }
+    if (!state.self) return;
+    const self = state.self;
+    // Server-driven teleports (vent hops, kill lunge, meeting respawn) override prediction.
+    if (!me.ready || Math.hypot(self.x - me.x, self.y - me.y) > T * 3 || self.inVent) {
+      me.x = self.x;
+      me.y = self.y;
+      me.ready = true;
+    }
+    if (self.ventId !== lastVentId) {
+      lastVentId = self.inVent ? self.ventId : null;
+      Hud.showVentNav(lastVentId, ventId => act('ventMove', ventId));
+    }
+    // Entities
+    const seen = new Set();
+    for (const e of state.entities) {
+      if (e.id === playerId) continue;
+      seen.add(e.id);
+      let o = others.get(e.id);
+      if (!o) {
+        o = { id: e.id, x: e.x, y: e.y, walk: 0, seed: Math.random() * 10 };
+        others.set(e.id, o);
+      }
+      // Big jumps (respawn) snap instead of sliding across the map.
+      if (Math.hypot(e.x - o.x, e.y - o.y) > T * 4) {
+        o.x = e.x;
+        o.y = e.y;
+      }
+      o.tx = e.x;
+      o.ty = e.y;
+      o.facing = e.facing;
+      o.moving = e.moving;
+      o.alive = e.alive;
+    }
+    for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
+
+    if (phase === 'playing') Hud.updateHud(state);
+    if (phase === 'meeting' && state.meeting) {
+      if (state.meeting.stage === 'ejection' && state.meeting.result) {
+        Hud.hideMeeting();
+        const ej = state.meeting.result.ejectedId ? rosterById[state.meeting.result.ejectedId] : null;
+        Hud.showEjection(state.meeting.result.text || '', ej);
+      } else {
+        Hud.showMeeting(state);
+      }
+    }
+    if (phase === 'ended') Hud.showEnd(state);
+    if (openPanel && openPanel.type === 'fix' && openPanel.reactor && state.sabotage) {
+      const held = state.sabotage.held.length;
+      TaskUI.setReactorStatus(`${held}/2 stabilizers held · ${Math.ceil(state.sabotage.timeLeft)}s`);
+    }
+    if (!self.alive && !deathSeen && phase === 'playing') deathSeen = true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Interactions
+
+  function dist(ax, ay, bx, by) {
+    return Math.hypot(ax - bx, ay - by);
+  }
+
+  function computeInteractions() {
+    const res = { use: null, report: null, kill: null, vent: null };
+    if (!state || !state.self || phase !== 'playing') return res;
+    const self = state.self;
+    const isInf = self.role === 'infiltrator' && self.alive;
+    const range = C.USE_RANGE * T;
+
+    if (!self.inVent) {
+      // Sabotage repairs first: they matter most.
+      if (state.sabotage && self.alive) {
+        for (const f of MAP.FIXES) {
+          if (f.sabotage !== state.sabotage.type) continue;
+          if (dist(me.x, me.y, f.x * T, f.y * T) <= range) {
+            res.use = { kind: 'fix', fix: f, label: f.sabotage === 'reactor' ? 'Hold' : 'Repair', icon: '🔧' };
+            break;
+          }
+        }
+      }
+      if (!res.use && !(self.tasks.some(t => t.hidden))) {
+        let best = null;
+        for (const t of self.tasks) {
+          if (t.done) continue;
+          const s = MAP.stationById[t.stationId];
+          const d = dist(me.x, me.y, s.x * T, s.y * T);
+          if (d <= range && (!best || d < best.d)) best = { d, task: t, station: s };
+        }
+        if (best) res.use = { kind: best.task.fake ? 'fake' : 'task', task: best.task, station: best.station, label: best.task.fake ? 'Pretend' : 'Use', icon: '✋' };
+      }
+      if (!res.use && self.alive && dist(me.x, me.y, MAP.EMERGENCY_BUTTON.x * T, MAP.EMERGENCY_BUTTON.y * T) <= C.BUTTON_RANGE * T) {
+        res.use = { kind: 'button', label: 'Meeting', icon: '📢', disabled: self.emergencyLeft <= 0 || self.emergencyCooldown > 0, cd: self.emergencyCooldown };
+      }
+      if (self.alive) {
+        for (const b of state.bodies) {
+          if (dist(me.x, me.y, b.x, b.y) <= C.REPORT_RANGE * T && window.Renderer.hasLineOfSight(me.x, me.y - 10, b.x, b.y - 10)) {
+            res.report = b;
+            break;
+          }
+        }
+      }
+      if (isInf) {
+        let best = null;
+        for (const o of others.values()) {
+          const r = rosterById[o.id];
+          if (!o.alive || !r || r.role === 'infiltrator' || r.role === 'masked') continue;
+          const d = dist(me.x, me.y, o.x, o.y);
+          if (d <= C.KILL_RANGE * T && window.Renderer.hasLineOfSight(me.x, me.y - 10, o.x, o.y - 10) && (!best || d < best.d)) best = { d, id: o.id };
+        }
+        res.kill = best ? best.id : null;
+        for (const v of MAP.VENTS) {
+          if (dist(me.x, me.y, v.x * T, v.y * T) <= C.VENT_RANGE * T) {
+            res.vent = v;
+            break;
+          }
+        }
+      }
+    }
+    return res;
+  }
+
+  async function act(action, arg) {
+    if (!state || phase !== 'playing') return;
+    const self = state.self;
+    let reply;
+    switch (action) {
+      case 'use': {
+        const u = interactions.use;
+        if (!u || TaskUI.isOpen()) return;
+        if (u.kind === 'task') {
+          reply = await Net.call('startTask', { taskId: u.task.id });
+          if (reply.ok) openTask(u.task, u.station);
+        } else if (u.kind === 'fake') {
+          toast('Decoy task — act busy for a few seconds.', '');
+          return;
+        } else if (u.kind === 'fix') {
+          openFix(u.fix);
+          return;
+        } else if (u.kind === 'button') {
+          reply = await Net.call('emergency');
+        }
+        break;
+      }
+      case 'report':
+        if (!interactions.report) return;
+        reply = await Net.call('report', { bodyId: interactions.report.id });
+        break;
+      case 'kill':
+        if (!interactions.kill) return;
+        reply = await Net.call('kill', { targetId: interactions.kill });
+        break;
+      case 'vent':
+        if (self.inVent) reply = await Net.call('vent', { action: 'exit' });
+        else if (interactions.vent) reply = await Net.call('vent', { action: 'enter', ventId: interactions.vent.id });
+        else return;
+        if (reply.ok) SFX.play('vent');
+        break;
+      case 'ventMove':
+        reply = await Net.call('vent', { action: 'move', ventId: arg });
+        if (reply.ok) {
+          SFX.play('vent');
+          snapCamera = true;
+        }
+        break;
+      case 'sabotage':
+        if (self.role !== 'infiltrator' || !self.alive) return;
+        sabotageMenuOpen = !sabotageMenuOpen;
+        SFX.play('click');
+        renderSabotageMenu();
+        return;
+      default:
         return;
     }
-
-    console.log('Starting render loop');
-    isRenderLoopRunning = true;
-    lastFrameTime = Date.now();
-    requestAnimationFrame(gameLoop);
-}
-
-/**
- * Stop the render loop
- */
-function stopRenderLoop() {
-    console.log('Stopping render loop');
-    isRenderLoopRunning = false;
-}
-
-/**
- * Update local player position (client-side prediction)
- */
-function updateLocalPlayer(deltaTime) {
-    if (!gameState) return;
-    const serverPlayer = gameState.players.find(player => player.id === gameState.myId);
-    if (!localPositionInitialized && serverPlayer) {
-        localPlayerX = serverPlayer.x;
-        localPlayerY = serverPlayer.y;
-        localPositionInitialized = true;
+    if (reply && !reply.ok) {
+      toast(reply.error, 'error');
+      SFX.play('error');
     }
+  }
 
-    const input = getMovementInput();
+  function renderSabotageMenu() {
+    Hud.showSabotageMenu(sabotageMenuOpen, state && state.self ? state.self.sabotageCooldown : 0, async type => {
+      const reply = await Net.call('sabotage', { type });
+      if (!reply.ok) {
+        toast(reply.error, 'error');
+        SFX.play('error');
+      }
+      closeSabotageMenu();
+    });
+  }
 
-    if (input.dx !== 0 || input.dy !== 0) {
-        const PLAYER_SPEED = GAME_CONFIG.PLAYER_SPEED;
-        const moveDistance = PLAYER_SPEED * deltaTime;
+  function closeSabotageMenu() {
+    sabotageMenuOpen = false;
+    Hud.showSabotageMenu(false);
+  }
 
-        localPlayerX += input.dx * moveDistance / 32; // convert to tiles
-        localPlayerY += input.dy * moveDistance / 32;
+  function openTask(task, station) {
+    const room = window.World.roomById[station.room];
+    openPanel = { type: 'task', id: task.id };
+    Input.setEnabled(false);
+    TaskUI.open(task.kind, {
+      title: task.name,
+      location: room ? room.name : '',
+      onComplete: async () => {
+        const reply = await Net.call('completeTask', { taskId: task.id });
+        if (reply.ok) {
+          window.Renderer.burst(me.x, me.y - 40, '#4dff9c', 20, 140);
+          toast(`${task.name} complete`, 'good');
+        } else {
+          toast(reply.error, 'error');
+        }
+      },
+      onClose: () => {
+        openPanel = null;
+        Input.setEnabled(true);
+      },
+    });
+  }
 
-        // Bounds checking
-        localPlayerX = Math.max(0, Math.min(MAP_CONFIG.MAP_WIDTH, localPlayerX));
-        localPlayerY = Math.max(0, Math.min(MAP_CONFIG.MAP_HEIGHT, localPlayerY));
-
-        // Send to server
-        sendMovement(localPlayerX, localPlayerY);
-    }
-}
-
-function reconcileLocalPlayer(serverPlayer) {
-    if (!serverPlayer) return;
-    if (!localPositionInitialized) {
-        localPlayerX = serverPlayer.x;
-        localPlayerY = serverPlayer.y;
-        localPositionInitialized = true;
+  async function openFix(fix) {
+    const reactor = fix.sabotage === 'reactor';
+    if (!reactor) {
+      const reply = await Net.call('startFix', { fixId: fix.id });
+      if (!reply.ok) {
+        toast(reply.error, 'error');
         return;
+      }
+    }
+    openPanel = { type: 'fix', id: fix.id, reactor };
+    Input.setEnabled(false);
+    TaskUI.open(fix.kind, {
+      title: fix.name,
+      location: window.World.roomById[fix.room].name,
+      onComplete: async () => {
+        if (reactor) return;
+        const reply = await Net.call('completeFix', { fixId: fix.id });
+        if (!reply.ok) toast(reply.error, 'error');
+      },
+      onHoldChange: holding => {
+        Net.call('holdReactor', { fixId: fix.id, holding }).then(reply => {
+          if (!reply.ok && holding) toast(reply.error, 'error');
+        });
+      },
+      onClose: () => {
+        openPanel = null;
+        Input.setEnabled(true);
+      },
+    });
+  }
+
+  Input.on('use', () => act('use'));
+  Input.on('report', () => act('report'));
+  Input.on('kill', () => act('kill'));
+  Input.on('vent', () => act('vent'));
+  Input.on('sabotage', () => act('sabotage'));
+  Input.on('map', () => {
+    if (phase === 'playing' && !TaskUI.isOpen()) Hud.toggleMap();
+  });
+  Input.on('escape', () => {
+    if (Hud.mapOpen) Hud.toggleMap(false);
+    if (sabotageMenuOpen) closeSabotageMenu();
+  });
+  document.querySelectorAll('#actions .action').forEach(btn => {
+    btn.addEventListener('click', () => act(btn.dataset.action));
+  });
+  document.getElementById('map-btn').addEventListener('click', () => Hud.toggleMap());
+  document.getElementById('mute-btn').addEventListener('click', () => Menus.toggleMute());
+  document.getElementById('abort-btn').addEventListener('click', async () => {
+    if (!window.confirm('End this match for everyone?')) return;
+    const reply = await Net.call('abort');
+    if (!reply.ok) toast(reply.error, 'error');
+  });
+  document.getElementById('lobby-btn').addEventListener('click', async () => {
+    const reply = await Net.call('returnToLobby');
+    if (!reply.ok) toast(reply.error, 'error');
+  });
+  Hud.setVoteHandler(async target => {
+    const reply = await Net.call('vote', { targetId: target });
+    if (reply.ok) SFX.play('vote');
+    else toast(reply.error, 'error');
+  });
+
+  // ---------------------------------------------------------------------------
+  // Frame loop
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    requestAnimationFrame(frame);
+    if (!state || !state.self || !phase || phase === 'lobby' || !worldReady) return;
+    const self = state.self;
+    const time = now / 1000;
+
+    // Local movement prediction
+    const canMove = phase === 'playing' && !self.inVent && !TaskUI.isOpen() && !Hud.mapOpen;
+    const v = canMove ? Input.vector() : { x: 0, y: 0 };
+    const speed = C.BASE_SPEED * state.settings.playerSpeed;
+    const moving = Math.hypot(v.x, v.y) > 0.05;
+    if (moving) {
+      const dx = v.x * speed * dt;
+      const dy = v.y * speed * dt;
+      if (self.alive) {
+        const next = MAP.moveWithCollision(me.x, me.y, dx, dy, C.PLAYER_RADIUS);
+        me.x = next.x;
+        me.y = next.y;
+      } else {
+        me.x = Math.max(T, Math.min((MAP.WIDTH - 1) * T, me.x + dx));
+        me.y = Math.max(T, Math.min((MAP.HEIGHT - 1) * T, me.y + dy));
+      }
+      if (Math.abs(v.x) > 0.1) me.facing = v.x > 0 ? 1 : -1;
+      me.walk += dt * 11;
+      stepTimer -= dt;
+      if (stepTimer <= 0 && self.alive) {
+        SFX.play('step');
+        stepTimer = 0.28;
+      }
+      if (sabotageMenuOpen) closeSabotageMenu();
+    }
+    if (phase === 'playing') Net.sendMove(me.x, me.y, moving, me.moving !== moving);
+    me.moving = moving;
+
+    // Smooth remote players
+    for (const o of others.values()) {
+      const k = 1 - Math.exp(-dt * 14);
+      const px = o.x;
+      o.x += (o.tx - o.x) * k;
+      o.y += (o.ty - o.y) * k;
+      if (o.moving || Math.abs(o.x - px) > 0.3) o.walk += dt * 11;
     }
 
-    const correctionX = serverPlayer.x - localPlayerX;
-    const correctionY = serverPlayer.y - localPlayerY;
-    if (Math.hypot(correctionX, correctionY) > GAME_CONFIG.MAX_MOVEMENT_STEP * 2) {
-        localPlayerX = serverPlayer.x;
-        localPlayerY = serverPlayer.y;
-        return;
+    interactions = computeInteractions();
+    updateActions();
+    if (sabotageMenuOpen) renderSabotageMenu();
+    const room = MAP.roomAtPx(me.x, me.y);
+    Hud.setRoom(room ? room.name : 'Corridor');
+
+    // Assemble the render view
+    const iAmInf = self.role === 'infiltrator';
+    const players = [];
+    const myRoster = rosterById[playerId];
+    if (myRoster) {
+      players.push({
+        id: playerId, isMe: true, x: me.x, y: me.y, facing: me.facing, moving: me.moving, walk: me.walk,
+        color: myRoster.color, mask: myRoster.mask, name: myRoster.name, ghost: !self.alive, inVent: self.inVent, seed: 0,
+        tagColor: iAmInf ? '#ff6b80' : '#ffffff', glow: iAmInf ? '#ff8094' : undefined,
+      });
     }
-
-    localPlayerX += correctionX * 0.25;
-    localPlayerY += correctionY * 0.25;
-}
-
-function applyPredictedPosition() {
-    if (!gameState || !localPositionInitialized) return;
-    const localPlayer = gameState.players.find(player => player.id === gameState.myId);
-    if (localPlayer) {
-        localPlayer.x = localPlayerX;
-        localPlayer.y = localPlayerY;
+    for (const o of others.values()) {
+      const r = rosterById[o.id];
+      if (!r) continue;
+      const ally = iAmInf && r.role === 'infiltrator';
+      const masked = iAmInf && r.role === 'masked';
+      players.push({
+        id: o.id, x: o.x, y: o.y, facing: o.facing, moving: o.moving, walk: o.walk, color: r.color, mask: r.mask, name: r.name,
+        ghost: !o.alive, seed: o.seed,
+        tagColor: ally ? '#ff6b80' : masked ? '#c9a6ff' : !o.alive ? '#9fb6ff' : '#e6edf7',
+        tagNote: masked ? 'MASKED' : null,
+        glow: ally ? '#ff8094' : undefined,
+      });
     }
-}
+    window.Renderer.render({
+      time,
+      dt,
+      me: { x: me.x, y: me.y, alive: self.alive, vision: self.vision },
+      players,
+      bodies: state.bodies,
+      sabotage: state.sabotage,
+      taskStations: self.tasks.some(t => t.hidden) ? [] : self.tasks.filter(t => !t.done && !t.fake).map(t => t.stationId),
+      showVents: iAmInf && self.alive,
+      killTarget: interactions.kill,
+      reportTarget: interactions.report ? interactions.report.id : null,
+      snapCamera,
+    });
+    snapCamera = false;
+    Hud.drawMap(state, me, time);
+  }
+  requestAnimationFrame(frame);
 
-/**
- * Initialize game
- */
-function init() {
-    console.log('MASKED: Signal Break - Game page initialized');
+  function updateActions() {
+    const self = state.self;
+    const inf = self.role === 'infiltrator' && self.alive;
+    const u = interactions.use;
+    const playing = phase === 'playing';
+    Hud.setActions({
+      use: {
+        show: true,
+        enabled: playing && Boolean(u) && !u.disabled,
+        highlight: Boolean(u),
+        label: u ? u.label : 'Use',
+        icon: u ? u.icon : '✋',
+        cd: u && u.kind === 'button' ? u.cd : 0,
+      },
+      report: { show: self.alive, enabled: playing && Boolean(interactions.report), highlight: Boolean(interactions.report) },
+      kill: { show: inf, enabled: playing && Boolean(interactions.kill) && self.killCooldown <= 0, highlight: Boolean(interactions.kill) && self.killCooldown <= 0, cd: self.killCooldown },
+      sabotage: { show: inf, enabled: playing && !state.sabotage, cd: self.sabotageCooldown },
+      vent: {
+        show: inf,
+        enabled: playing && (self.inVent || Boolean(interactions.vent)),
+        highlight: Boolean(interactions.vent) && !self.inVent,
+        label: self.inVent ? 'Exit' : 'Conduit',
+      },
+    });
+  }
 
-    // DO NOT redirect back to lobby - we are on the game page intentionally
-    // The socket will reconnect automatically if needed
-    // Just wait for game state to arrive
-
-    console.log('Waiting for game state before starting render loop...');
-    console.log('Socket connected:', socket.connected);
-}
-
-// Start when page loads
-window.addEventListener('load', init);
-
-// Export functions
-window.startRenderLoop = startRenderLoop;
-window.stopRenderLoop = stopRenderLoop;
-window.reconcileLocalPlayer = reconcileLocalPlayer;
+  Menus.show('title');
+})();
