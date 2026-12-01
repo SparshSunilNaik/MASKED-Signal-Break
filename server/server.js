@@ -1,323 +1,196 @@
+// HTTP + Socket.IO host for MASKED: Signal Break.
 const express = require('express');
 const http = require('http');
-const socketIO = require('socket.io');
+const os = require('os');
 const path = require('path');
-const GameState = require('./gameState');
+const { Server } = require('socket.io');
+const { Game } = require('./game');
 const { GAME_CONFIG } = require('../shared/constants');
-
-const app = express();
-const server = http.createServer(app);
-const io = socketIO(server, {
-    maxHttpBufferSize: 10 * 1024,
-});
 
 const PORT = Number.parseInt(process.env.PORT || '3000', 10);
 if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
-    throw new Error('PORT must be an integer between 0 and 65535');
+  throw new Error('PORT must be an integer between 0 and 65535');
 }
-const TICK_RATE = GAME_CONFIG.SERVER_TICK_RATE; // 20 Hz
-const TICK_INTERVAL = 1000 / TICK_RATE;
 
-// Game phase: 'lobby' | 'starting' | 'inGame'
-let gamePhase = 'lobby';
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { maxHttpBufferSize: 16 * 1024, pingInterval: 5000, pingTimeout: 8000 });
+const game = new Game();
+
 app.disable('x-powered-by');
 app.use((req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    next();
-});
-
-// Redirect root to lobby.html (must be BEFORE static middleware)
-app.get('/', (req, res) => {
-    res.redirect('/lobby.html');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
 });
 
 app.get('/healthz', (req, res) => {
-    res.json({
-        status: 'ok',
-        phase: gamePhase,
-        players: Array.from(gameState.players.values()).filter(player => player.connected).length,
-        uptime: Math.floor(process.uptime()),
-    });
+  res.json({
+    status: 'ok',
+    phase: game.phase,
+    players: game.connectedPlayers().length,
+    uptime: Math.floor(process.uptime()),
+  });
 });
 
-// Serve static files from client directory
-app.use(express.static(path.join(__dirname, '../client')));
-app.use('/shared', express.static(path.join(__dirname, '../shared')));
+const root = path.join(__dirname, '..');
+app.use(express.static(path.join(root, 'client')));
+app.use('/shared', express.static(path.join(root, 'shared')));
+// Webfonts are bundled through npm so the game works on an offline LAN.
+app.use('/fonts', express.static(path.join(root, 'node_modules', '@fontsource'), { maxAge: '7d' }));
+// Old bookmarks from the previous two-page client.
+app.get(['/lobby.html'], (req, res) => res.redirect('/'));
 
-// Game state instance
-const gameState = new GameState();
-let hostSocketId = null;
-
-// Game loop
-let lastTickTime = Date.now();
-const gameLoop = setInterval(() => {
-    const now = Date.now();
-    const deltaTime = (now - lastTickTime) / 1000; // seconds
-    lastTickTime = now;
-
-    // Only update game when in game phase
-    if (gamePhase === 'inGame') {
-        gameState.update(deltaTime);
-
-        // Broadcast game state to all clients ONLY when in game
-        broadcastGameState();
-        if (gameState.gameEnded && gamePhase === 'inGame') {
-            gamePhase = 'ended';
-            io.emit('gameEnded');
-        }
+function lanAddresses(port) {
+  const urls = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const net of list || []) {
+      if (net.family === 'IPv4' && !net.internal) urls.push(`http://${net.address}:${port}`);
     }
-}, TICK_INTERVAL);
-
-/**
- * Socket.io connection handling
- */
-io.on('connection', (socket) => {
-    console.log(`Player connected: ${socket.id}`);
-
-    // Set first player as host (only if game hasn't started)
-    if (!hostSocketId && !gameState.gameStarted) {
-        hostSocketId = socket.id;
-        socket.emit('youAreHost');
-    }
-
-    // Only send lobby state if game hasn't started
-    // This prevents reconnection loops during gameplay
-    if (!gameState.gameStarted) {
-        socket.emit('lobbyState', {
-            players: Array.from(gameState.players.values()).map(p => ({
-                id: p.id,
-                name: p.name,
-                color: p.color,
-            })),
-            isHost: socket.id === hostSocketId,
-            gameStarted: false,
-        });
-    }
-
-    /**
-     * Player joins lobby
-     */
-    socket.on('joinLobby', (data) => {
-        const result = gameState.addPlayer(socket.id, data && data.playerName);
-
-        if (result.success) {
-            // Notify all players of new player
-            io.emit('playerJoined', {
-                players: Array.from(gameState.players.values()).map(p => ({
-                    id: p.id,
-                    name: p.name,
-                    color: p.color,
-                })),
-            });
-
-            socket.emit('joinSuccess', {
-                playerId: socket.id,
-                isHost: socket.id === hostSocketId,
-                reconnectToken: result.reconnectToken,
-            });
-        } else {
-            socket.emit('joinError', { error: result.error });
-        }
-    });
-
-    /**
-     * Player rejoins on game page (after navigation)
-     */
-    socket.on('rejoinGame', (data) => {
-        const result = gameState.rebindPlayer(data && data.reconnectToken, socket.id);
-        if (result.success) {
-            if (result.oldSocketId === hostSocketId) {
-                hostSocketId = socket.id;
-            }
-            if (socket.id === hostSocketId) {
-                socket.emit('youAreHost');
-            }
-            socket.emit('gameState', gameState.getClientState(socket.id));
-        } else {
-            socket.emit('rejoinError', { error: result.error });
-        }
-    });
-
-    /**
-     * Host starts the game
-     */
-    socket.on('startGame', () => {
-        if (socket.id !== hostSocketId) {
-            socket.emit('error', { message: 'Only host can start the game' });
-            return;
-        }
-
-        const result = gameState.startGame();
-
-        if (result.success) {
-            // Set game phase to starting, then inGame
-            gamePhase = 'starting';
-            console.log('Game phase: starting');
-
-            // Notify all players that game has started (ONE TIME)
-            io.emit('gameStarted');
-
-            // Transition to inGame phase after emit
-            gamePhase = 'inGame';
-            console.log('Game phase: inGame');
-
-            // Send initial game state
-            broadcastGameState();
-        } else {
-            socket.emit('error', { message: result.error });
-        }
-    });
-
-    socket.on('resetGame', () => {
-        if (socket.id !== hostSocketId) {
-            socket.emit('error', { message: 'Only host can reset the game' });
-            return;
-        }
-        gameState.reset();
-        gamePhase = 'lobby';
-        hostSocketId = socket.id;
-        io.emit('lobbyState', {
-            players: [],
-            isHost: true,
-            gameStarted: false,
-        });
-        io.emit('gameReset');
-    });
-
-    /**
-     * Player movement
-     */
-    socket.on('move', (data) => {
-        const result = gameState.movePlayer(socket.id, data && data.x, data && data.y);
-        if (!result.success) socket.emit('commandError', { command: 'move', error: result.error });
-    });
-
-    /**
-     * Player uses ability
-     */
-    socket.on('useAbility', (data) => {
-        const result = gameState.useAbility(socket.id, data && data.abilityIndex);
-
-        if (result.success) {
-            const effect = result.effect;
-            // Send feedback to the player who used the ability
-            socket.emit('abilityEffect', {
-                description: effect.description,
-                abilityIndex: data.abilityIndex,
-            });
-
-            // Broadcast subtle environmental changes to all players
-            io.emit('environmentalChange', {
-                type: 'ability_used',
-                intensity: Math.abs(effect.stability) / 10, // 0-1 scale
-            });
-        } else {
-            socket.emit('commandError', { command: 'useAbility', error: result.error });
-        }
-    });
-
-    /**
-     * Player accuses another player
-     */
-    socket.on('accusePlayer', (data) => {
-        const result = gameState.accusePlayer(socket.id, data && data.targetId);
-        if (!result.success) socket.emit('commandError', { command: 'accusePlayer', error: result.error });
-    });
-
-    /**
-     * Player interacts with system
-     */
-    socket.on('interactSystem', (data) => {
-        const result = gameState.interactSystem(socket.id, data && data.systemId);
-        if (!result.success) socket.emit('commandError', { command: 'interactSystem', error: result.error });
-    });
-
-    /**
-     * Request end game data (for reveal screen)
-     */
-    socket.on('requestEndGameData', () => {
-        if (gameState.gameEnded && gameState.players.has(socket.id)) {
-            socket.emit('endGameData', gameState.getEndGameData());
-        } else {
-            socket.emit('commandError', { command: 'requestEndGameData', error: 'End game data is unavailable' });
-        }
-    });
-
-    /**
-     * Player disconnects
-     */
-    socket.on('disconnect', () => {
-        console.log(`Player disconnected: ${socket.id}`);
-
-        gameState.removePlayer(socket.id);
-
-        // If host disconnects, assign new host
-        if (socket.id === hostSocketId) {
-            const remainingPlayers = Array.from(gameState.players.values())
-                .filter(player => player.connected)
-                .map(player => player.id);
-            hostSocketId = remainingPlayers.length > 0 ? remainingPlayers[0] : null;
-
-            if (hostSocketId) {
-                io.to(hostSocketId).emit('youAreHost');
-            }
-        }
-
-        // Notify remaining players
-        io.emit('playerLeft', {
-            players: Array.from(gameState.players.values()).map(p => ({
-                id: p.id,
-                name: p.name,
-                color: p.color,
-            })),
-        });
-    });
-});
-
-/**
- * Get game state formatted for all clients
- */
-function broadcastGameState() {
-    gameState.players.forEach((player, socketId) => {
-        const client = io.sockets.sockets.get(socketId);
-        if (client) {
-            client.emit('gameState', gameState.getClientState(socketId));
-        }
-    });
+  }
+  return urls;
 }
 
-/**
- * Start server
- */
-const shutdown = (signal) => {
-    console.log(`Received ${signal}; shutting down server`);
-    clearInterval(gameLoop);
-    io.close(() => {
-        server.close(() => process.exit(0));
-    });
-};
+// ---------------------------------------------------------------------------
+// Socket handling
 
+const RATE_LIMIT = { perSecond: 60, burst: 90 };
+
+function allow(socket) {
+  const now = Date.now();
+  const bucket = socket.data.bucket || { tokens: RATE_LIMIT.burst, at: now };
+  bucket.tokens = Math.min(RATE_LIMIT.burst, bucket.tokens + ((now - bucket.at) / 1000) * RATE_LIMIT.perSecond);
+  bucket.at = now;
+  socket.data.bucket = bucket;
+  if (bucket.tokens < 1) return false;
+  bucket.tokens -= 1;
+  return true;
+}
+
+/** Register a command handler that replies through the Socket.IO ack callback. */
+function command(socket, name, handler) {
+  socket.on(name, (payload, ack) => {
+    if (!allow(socket)) {
+      if (typeof ack === 'function') ack({ ok: false, error: 'Slow down.' });
+      return;
+    }
+    let result;
+    try {
+      result = handler(payload && typeof payload === 'object' ? payload : {}) || { ok: true };
+    } catch (error) {
+      console.error(`Command ${name} failed`, error);
+      result = { ok: false, error: 'Server error.' };
+    }
+    if (typeof ack === 'function') ack(result);
+    flush();
+  });
+}
+
+io.on('connection', socket => {
+  command(socket, 'join', data => {
+    const result = game.join(socket.id, data);
+    if (!result.ok) return result;
+    return { ok: true, token: result.token, playerId: result.player.id };
+  });
+
+  command(socket, 'resume', data => {
+    const result = game.resume(socket.id, data.token);
+    if (!result.ok) return result;
+    return { ok: true, playerId: result.player.id };
+  });
+
+  command(socket, 'leave', () => game.leave(socket.id));
+  command(socket, 'profile', data => game.setProfile(socket.id, data));
+  command(socket, 'settings', data => game.updateSettings(socket.id, data));
+  command(socket, 'kick', data => game.kick(socket.id, data.playerId));
+  command(socket, 'start', () => game.start(socket.id));
+  command(socket, 'abort', () => game.abort(socket.id));
+  command(socket, 'returnToLobby', () => game.returnToLobby(socket.id));
+
+  // Movement is high-frequency and fire-and-forget.
+  socket.on('move', data => {
+    if (!allow(socket)) return;
+    game.move(socket.id, data);
+  });
+
+  command(socket, 'startTask', data => game.startTask(socket.id, data.taskId));
+  command(socket, 'completeTask', data => game.completeTask(socket.id, data.taskId));
+  command(socket, 'kill', data => game.kill(socket.id, data.targetId));
+  command(socket, 'report', data => game.report(socket.id, data.bodyId));
+  command(socket, 'emergency', () => game.emergency(socket.id));
+  command(socket, 'vote', data => game.vote(socket.id, data.targetId));
+  command(socket, 'sabotage', data => game.sabotageAction(socket.id, data.type));
+  command(socket, 'startFix', data => game.startFix(socket.id, data.fixId));
+  command(socket, 'completeFix', data => game.completeFix(socket.id, data.fixId));
+  command(socket, 'holdReactor', data => game.holdReactor(socket.id, data.fixId, Boolean(data.holding)));
+  command(socket, 'vent', data => game.vent(socket.id, data.action, data.ventId));
+
+  socket.on('disconnect', () => {
+    game.disconnect(socket.id);
+    flush();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Broadcasting
+
+function flush() {
+  for (const event of game.takeEvents()) {
+    if (event.socketIds) {
+      event.socketIds.forEach(id => io.to(id).emit(event.type, event.data));
+    } else if (event.to) {
+      event.to.forEach(playerId => {
+        const player = game.players.get(playerId);
+        if (player && player.socketId) io.to(player.socketId).emit(event.type, event.data);
+      });
+    } else {
+      io.emit(event.type, event.data);
+    }
+  }
+}
+
+function broadcastState() {
+  for (const player of game.players.values()) {
+    if (!player.connected || !player.socketId) continue;
+    const socket = io.sockets.sockets.get(player.socketId);
+    if (socket) socket.volatile.emit('state', game.stateFor(player.id));
+  }
+}
+
+let tickCount = 0;
+const TICK_MS = 1000 / GAME_CONFIG.SERVER_TICK_RATE;
+const loop = setInterval(() => {
+  tickCount += 1;
+  game.tick();
+  flush();
+  // Lobby/end screens change rarely; matches need full-rate updates.
+  const calm = game.phase === 'lobby' || game.phase === 'ended';
+  if (!calm || tickCount % 4 === 0) broadcastState();
+}, TICK_MS);
+
+const shutdown = signal => {
+  console.log(`Received ${signal}; shutting down server`);
+  clearInterval(loop);
+  io.close(() => server.close(() => process.exit(0)));
+  setTimeout(() => process.exit(0), 2000).unref();
+};
 process.once('SIGINT', () => shutdown('SIGINT'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));
 
 server.listen(PORT, () => {
-    const address = server.address();
-    const listeningPort = address && typeof address === 'object' ? address.port : PORT;
-    console.log('='.repeat(60));
-    console.log('MASKED: Signal Break - LAN Server');
-    console.log('='.repeat(60));
-    console.log(`Server running on port ${listeningPort}`);
-    console.log('');
-    console.log('To join this game:');
-    console.log(`1. Connect to the same Wi-Fi network`);
-    console.log(`2. Open a browser and go to: http://[HOST_IP]:${listeningPort}`);
-    console.log('');
-    console.log('To find your IP address:');
-    console.log('  Windows: ipconfig');
-    console.log('  Mac/Linux: ifconfig');
-    console.log('');
-    console.log('Look for your local IP (usually 192.168.x.x)');
-    console.log('='.repeat(60));
+  const address = server.address();
+  const port = address && typeof address === 'object' ? address.port : PORT;
+  game.joinUrls = lanAddresses(port);
+  const line = '='.repeat(60);
+  console.log(line);
+  console.log('MASKED: Signal Break — LAN server');
+  console.log(line);
+  console.log(`Server running on port ${port}`);
+  console.log('');
+  console.log('Players on the same Wi-Fi can join at:');
+  if (game.joinUrls.length) game.joinUrls.forEach(url => console.log(`  ${url}`));
+  else console.log(`  http://[THIS_COMPUTER_IP]:${port}`);
+  console.log(`  (this computer: http://localhost:${port})`);
+  console.log(line);
 });
