@@ -1,244 +1,90 @@
 # MASKED: Signal Break
 
-**A LAN multiplayer sci-fi social chaos game where players don't know their own roles.**
+**A hidden-traitor party game for your local network. Play on laptops or phones, with 3–12 players.**
 
-![Game Type](https://img.shields.io/badge/Type-LAN%20Multiplayer-red)
-![Players](https://img.shields.io/badge/Players-2--8-blue)
-![Tech](https://img.shields.io/badge/Tech-Node.js%20%2B%20Socket.io-green)
+Relay Station Kestrel is falling apart, and someone aboard is making it worse. The crew races to repair the station through quick task mini-games, while hidden **Infiltrators** sever crewmates, crawl through conduits and sabotage systems. Find a body or hit the emergency button, argue it out loud, and vote someone out of the airlock.
 
-## 🎮 Concept
+The twist is **the Masked**. One player is told they're crew, but they're secretly on the Infiltrators' side, and their repairs quietly do nothing. Watch the station-integrity bar when someone says they just finished a task.
 
-You're a crew member on a failing space station. You have abilities, but you don't know your role. Are you a **Saboteur** destroying the station? An **Engineer** trying to save it? An **Observer** gathering intel? Or a **Chaos Variable** causing unpredictable mayhem?
+## Quick start
 
-**You must figure out your role by observing what happens when you use your abilities.**
-
-The same ability (like "Overload Panel") has different effects depending on your hidden role:
-- **Saboteur**: Panel sparks violently, stability drops
-- **Engineer**: Panel flickers briefly, stability increases
-- **Observer**: Panel hums loudly, no stability change
-- **Chaos Variable**: Panel behavior unpredictable
-
-Confusion, self-doubt, and social chaos ensue. That's the fun.
-
-## 🚀 Quick Start
-
-### Host a Game
-
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Start the server:**
-   ```bash
-   npm start
-   ```
-
-Use `PORT` to select a different listening port, or use `0` to let the OS
-choose an available port:
+You need a current LTS release of Node.js.
 
 ```bash
-PORT=8080 npm start
+npm install
+npm start
 ```
 
-Requires a current LTS release of Node.js and npm.
+The server prints the address players should open, for example `http://192.168.1.20:3000`. Everyone on the same Wi-Fi opens that address in a browser, picks a callsign, colour and mask, and the host presses **Launch match**. No internet connection is needed: the fonts and everything else are served locally.
 
-3. **Find your local IP address:**
-   - **Windows**: Open Command Prompt and run `ipconfig`
-   - **Mac/Linux**: Open Terminal and run `ifconfig`
-   - Look for your local IP (usually `192.168.x.x`)
+Use `PORT=8080 npm start` to choose another port.
 
-4. **Share your IP with players:**
-   - Tell them to connect to: `http://[YOUR_IP]:3000`
-   - Example: `http://192.168.1.100:3000`
+## How to play
 
-### Join a Game
+| | Crew | Infiltrator |
+|---|---|---|
+| **Goal** | Finish every crew task, or eject all Infiltrators | Sever crew until you equal their number, or let the reactor melt down |
+| **Use** | Do tasks (mini-games), repair sabotage, press the emergency button | Pretend to do decoy tasks |
+| **Special** | Report bodies | Sever (kill), Sabotage (lights / comms / reactor), travel by Conduit |
 
-1. **Connect to the same Wi-Fi network** as the host
-2. **Open a browser** and go to: `http://[HOST_IP]:3000`
-3. **Enter your name** and join the lobby
-4. **Wait for the host** to start the game
+- **The Masked** appears in matches with 5+ players when the setting is on. They see "Crew" and get a normal task list, but their tasks don't fill the bar. Infiltrators know who the Masked is and can't sever them. The Masked wins with the Infiltrators.
+- **Ghosts:** dead players float through walls, see everything, and can keep doing tasks for the crew. They can't vote.
+- **Meetings:** discussion, then voting, then results and ejection. A tie or a majority skip ejects no one.
+- **Sabotage:**
+  - *Lights* cuts crew vision. Fix it in Power Junction.
+  - *Comms* hides task lists and the integrity bar. Fix it in Comms.
+  - *Reactor* means two players must hold the two stabilizer pads in the Reactor at the same time before the countdown ends.
 
-## 🎯 How to Play
+### Controls
 
-### Movement
-- **WASD** or **Arrow Keys** to move around the station
+| Action | Keyboard | Phone |
+|---|---|---|
+| Move | WASD / arrows | Drag anywhere on the left half (floating joystick) |
+| Use / task / button | E, Space | **Use** button |
+| Report | R | **Report** |
+| Sever | Q | **Sever** |
+| Sabotage menu | F | **Sabotage** |
+| Conduit | V | **Conduit** |
+| Map | M / Tab | ▦ button |
 
-### Abilities
-- Press **1** or **2** to use your abilities
-- You'll see what they're called, but not what they do
-- Observe the effects to figure out your role
+Phones play in landscape.
 
-### Accusation
-- **Click on a player** to select them
-- Click **"Mark as Unstable"** to accuse them
-- Accused players cause environmental glitches (doors malfunction, lights flicker)
+### Host settings
 
-### Win Conditions
-- **Chaos Alignment** (Saboteur, Chaos Variable): Win if station stability reaches 0
-- **Crew Alignment** (Engineer, Observer): Win if stability is maintained above 70% for the last 2 minutes
+In the lobby the host can tune the number of Infiltrators (1–3), the Masked role, sever cooldown, tasks per player, discussion and voting time, emergency meetings, player speed, crew vision, and whether ejections reveal roles. The host can also remove players from the lobby, end a match early (✕), and return everyone to the lobby after a match.
 
-### Match Duration
-- **8-10 minutes** per match
-- Timer shown at top of screen
-- Minimum **2 players** to start (recommended 4-8 for best experience)
+## Technical notes
 
-## 🛠️ Technical Details
+- **Server:** Node.js, Express 5 and Socket.IO. `server/game.js` is the authoritative match engine. It validates movement against the shared map collision, enforces ranges and cooldowns, and sends each player only what they're allowed to know: positions within their vision, and other players' roles only to the Infiltrators.
+- **Client:** vanilla JavaScript and Canvas 2D with no build step. The station is pre-rendered once, and line-of-sight fog uses raycasting against the map grid. Characters are drawn procedurally and sound effects are synthesized with WebAudio, so the game has no image or audio files.
+- **Shared code:** `shared/constants.js` and `shared/map.js` are used by both the server and the browser.
+- **Reconnects:** refreshing the page or a brief Wi-Fi drop resumes your seat. A session token is kept for 60 seconds mid-match and 15 seconds in the lobby.
+- **Health check:** `GET /healthz` reports the phase, player count and uptime.
 
-### Stack
-- **Server**: Node.js + Express + Socket.io
-- **Client**: HTML5 Canvas + Vanilla JavaScript
-- **Networking**: LAN over Wi-Fi (no internet required)
-
-### Architecture
-- **Server tick rate**: 20 Hz (authoritative game state)
-- **Client render rate**: 60 FPS (smooth visuals)
-- **Client-side prediction** for responsive movement
-
-### Project Structure
 ```
-.
-├── server/
-│   ├── server.js           # Main server + Socket.io
-│   ├── gameState.js        # Authoritative game state
-│   ├── roleSystem.js       # Role assignment & abilities
-│   └── stationSystems.js   # Station mechanics
-├── client/
-│   ├── lobby.html          # Lobby page
-│   ├── index.html          # Game page
-│   ├── css/
-│   │   └── style.css       # Sci-fi styling
-│   └── js/
-│       ├── lobby.js        # Lobby logic
-│       ├── networking.js   # Socket.io client
-│       ├── input.js        # Player controls
-│       ├── renderer.js     # Canvas rendering
-│       ├── ui.js           # HUD management
-│       └── main.js         # Game loop
-├── shared/
-│   └── constants.js        # Shared constants
-├── package.json
-└── README.md
+server/   game.js (rules) · server.js (HTTP + sockets)
+shared/   constants.js · map.js (Relay Station Kestrel layout + collision)
+client/   index.html · css/ · js/
+          art.js (characters) · world.js (station pre-render) · renderer.js (camera, fog, effects)
+          tasks.js (mini-games) · hud.js · menus.js · input.js · net.js · sfx.js · main.js
+test/     game.test.js (rules) · integration.test.js (socket flow)
 ```
 
-## 🧪 Development and Testing
-
-Run the server in development mode:
+### Development
 
 ```bash
-npm run dev
+npm test                                      # unit + integration tests
+SB_DEBUG_ROLES="Alice=infiltrator" npm start  # force roles for local testing only
 ```
 
-Run the automated game-state tests:
+`client/tasks-demo.html` lets you try every mini-game on its own. Serve the `client` folder and open it.
 
-```bash
-npm test
-```
+The repository root (`index.html`, `style.css`, `script.js`) is the marketing page published to GitHub Pages. The game itself always runs from the local server.
 
-The server is authoritative: movement, ability use, accusations, and system
-interactions are validated on the server. Clients should treat command errors
-as recoverable UI feedback rather than assuming a command succeeded.
+## LAN safety
 
-## 🔁 Reconnection and Match Lifecycle
+This is built for trusted local networks. Don't expose the server directly to the internet without adding authentication, TLS and rate limiting at the edge.
 
-After joining, the lobby receives a short-lived reconnect token and stores it
-for the current browser session. Game-page reconnects use that token instead of a player name. Tokens expire
-five minutes after disconnect. Invalid or already-active tokens require
-returning to the lobby and joining again.
+## License
 
-Matches move through lobby, starting, in-game, and ended phases. The host can
-reset an ended match with the **Start Rematch** control before starting
-another round. The server also shuts down its game loop and Socket.IO clients
-cleanly on SIGINT/SIGTERM.
-
-The browser loads map dimensions, movement speed, cooldowns, and match
-duration from `shared/constants.js`, keeping client behavior aligned with the
-authoritative server configuration.
-
-The server exposes `GET /healthz` for a basic readiness check. It reports
-server status, current phase, connected-player count, and process uptime
-without exposing player names, roles, or game state.
-
-## 🔐 LAN Safety
-
-This project is intended for trusted local networks. Do not expose the server
-directly to the public internet without adding authentication, TLS, a
-firewall policy, and stronger session management. Keep dependencies current
-and run `npm audit` when upgrading the runtime.
-
-## 🎨 Features
-
-### Core Mechanics
-- ✅ Hidden role assignment (4 roles: Saboteur, Engineer, Observer, Chaos Variable)
-- ✅ 8 unique abilities with role-dependent effects
-- ✅ Station stability system
-- ✅ Accusation mechanic with environmental reactions
-- ✅ Win condition detection
-
-### Visual Polish
-- ✅ Top-down 2D sci-fi aesthetic
-- ✅ Emergency red lighting
-- ✅ Flickering lights and rotating alarms
-- ✅ Particle effects (sparks, glitches)
-- ✅ Screen shake on ability use
-- ✅ Malfunction indicators on systems
-
-### Multiplayer
-- ✅ LAN hosting via Wi-Fi
-- ✅ 4-8 player support
-- ✅ Lobby system with player list
-- ✅ Host controls
-- ✅ Graceful disconnect handling
-
-## 🐛 Troubleshooting
-
-### Can't connect to server
-- Make sure all devices are on the **same Wi-Fi network**
-- Check that the server is running (`npm start`)
-- Verify the IP address is correct
-- Try disabling firewall temporarily
-
-### Game is laggy
-- Ensure stable Wi-Fi connection
-- Close other applications using network
-- Reduce number of players if needed
-
-### Abilities not working
-- Make sure you're in an active game (not just lobby)
-- Check browser console for errors (F12)
-
-## 📝 Game Design Notes
-
-### Why Hidden Roles?
-Traditional social deduction games tell you your role upfront. This creates a different dynamic: **you must deduce your own role through gameplay**. This leads to:
-- Genuine confusion and doubt
-- Hilarious misunderstandings
-- Emergent social chaos
-- Satisfying "aha!" moments
-
-### Why Subtle Effects?
-Ability effects are intentionally ambiguous. A panel "sparking violently" vs "flickering briefly" is subtle enough that you might not immediately realize you're the saboteur. This maintains the mystery longer.
-
-### Why No Voting?
-Instead of emergency meetings and voting, we use **environmental reactions**. Accused players cause systems to malfunction around them. This keeps everyone active and engaged rather than sitting in a tribunal.
-
-## 🎉 End Game
-
-After each match, the **reveal screen** shows:
-- Everyone's actual roles
-- Ability usage logs
-- Major events timeline
-
-This is where players yell: **"WAIT... I THINK I WAS THE PROBLEM!"**
-
-## 📜 License
-
-MIT License - Feel free to modify and share!
-
-## 🙏 Credits
-
-Created for LAN party chaos and confusion.
-
----
-
-**Have fun, and remember: trust no one, not even yourself.** 🚨
+MIT
