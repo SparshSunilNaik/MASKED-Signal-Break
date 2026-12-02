@@ -359,11 +359,13 @@
       for (let y = 0; y < h; y += 24) { bctx.moveTo(0, y + 0.5); bctx.lineTo(w, y + 0.5); }
       bctx.stroke();
       // Plan, fitted to the upper right of the sheet
-      const scale = Math.min((w * 0.9) / MAP.WIDTH, (h * 0.78) / MAP.HEIGHT);
-      const ox = w - MAP.WIDTH * scale - w * 0.03;
-      const oy = h * 0.04;
+      // Wide screens: plan sits to the right of the wordmark. Narrow: it fills the top.
+      const wide = w > 900;
+      const scale = wide ? Math.min((w * 0.58) / MAP.WIDTH, (h * 0.62) / MAP.HEIGHT) : Math.min((w * 0.92) / MAP.WIDTH, (h * 0.42) / MAP.HEIGHT);
+      const ox = w - MAP.WIDTH * scale - w * 0.04;
+      const oy = h * 0.05;
       const count = Math.floor(edges.length * progress);
-      bctx.strokeStyle = 'rgba(234,241,247,0.34)';
+      bctx.strokeStyle = 'rgba(234,241,247,0.26)';
       bctx.lineWidth = 1.5;
       bctx.beginPath();
       for (let i = 0; i < count; i++) {
@@ -373,7 +375,7 @@
       }
       bctx.stroke();
       if (progress >= 1) {
-        bctx.fillStyle = 'rgba(234,241,247,0.38)';
+        bctx.fillStyle = 'rgba(234,241,247,0.3)';
         bctx.font = `700 ${Math.max(11, scale * 0.9)}px 'Big Shoulders Stencil Display', sans-serif`;
         bctx.textAlign = 'center';
         for (const room of MAP.ROOMS) bctx.fillText(room.name, ox + (room.x + room.w / 2) * scale, oy + (room.y + room.h / 2) * scale);
