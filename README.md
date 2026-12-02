@@ -1,10 +1,10 @@
-# MASKED: Signal Break
+# Masked: Signal Break
 
-**A hidden-traitor party game for your local network. Play on laptops or phones, with 3–12 players.**
+**A party game for one room and one Wi-Fi, for 3 to 12 people on phones or laptops.**
 
-Relay Station Kestrel is falling apart, and someone aboard is making it worse. The crew races to repair the station through quick task mini-games, while hidden **Infiltrators** sever crewmates, crawl through conduits and sabotage systems. Find a body or hit the emergency button, argue it out loud, and vote someone out of the airlock.
+Relay Station Kestrel is failing. Everyone aboard is told they're crew. One to three of you are actually **Corrupted**, and nobody knows who, not even the Corrupted themselves.
 
-The twist is **the Masked**. One player is told they're crew, but they're secretly on the Infiltrators' side, and their repairs quietly do nothing. Watch the station-integrity bar when someone says they just finished a task.
+You find out the hard way. When a Corrupted player finishes a repair, it doesn't fix anything. It sends a shock into whoever is standing closest. That's the moment they learn what they are. From then on they can sabotage the station and crawl through conduits, and they have to decide whether to keep pretending.
 
 ## Quick start
 
@@ -15,75 +15,107 @@ npm install
 npm start
 ```
 
-The server prints the address players should open, for example `http://192.168.1.20:3000`. Everyone on the same Wi-Fi opens that address in a browser, picks a callsign, colour and mask, and the host presses **Launch match**. No internet connection is needed: the fonts and everything else are served locally.
+The server prints the address to open, for example `http://192.168.1.20:3000`. Everyone on the same Wi-Fi opens it in a browser, writes a callsign in the "Drawn by" box, and picks a suit and a mask. The host presses **Launch match**. No internet is needed, because the fonts and everything else are served locally.
 
-Use `PORT=8080 npm start` to choose another port.
+Use `PORT=8080 npm start` to pick another port.
 
-## How to play
+## How a round goes
 
-| | Crew | Infiltrator |
+1. **Everyone is crew.** Every player sees the same launch screen.
+2. **Repair the station.** Walk to a panel and finish a short mini-game: rewiring, tuning a signal, swapping fuses, and so on. Crew repairs fill the station bar.
+3. **A repair goes wrong.** A Corrupted player's repair shocks the nearest person instead. Everyone gets **3 signal bars**, and at 0 you flatline and leave a body. The Corrupted player gets a private message, *"Your repair just shocked Charlie."*, and unlocks sabotage and conduits.
+4. **Argue, then vote.** Report a body or press the emergency button. Who was nearby? Whose panel just flashed? Vote someone off the station.
+
+The station also **faults on its own** now and then, and a fault shock looks exactly like a Corrupted one. Faults never kill, so every death traces back to a Corrupted repair, but a single shock is evidence, not proof. The **Vitals Scanner** in Med Bay restores one bar, with a cooldown.
+
+| | Crew | Corrupted |
 |---|---|---|
-| **Goal** | Finish every crew task, or eject all Infiltrators | Sever crew until you equal their number, or let the reactor melt down |
-| **Use** | Do tasks (mini-games), repair sabotage, press the emergency button | Pretend to do decoy tasks |
-| **Special** | Report bodies | Sever (kill), Sabotage (lights / comms / reactor), travel by Conduit |
+| **Knows it?** | Yes | Not until one of their repairs shocks someone |
+| **Wins when** | The station is fully repaired, or every Corrupted player is voted off | They equal the living crew, or the reactor melts down |
+| **After finding out** | — | Sabotage (lights, comms, reactor) and conduit travel. Awakened Corrupted can see each other. |
 
-- **The Masked** appears in matches with 5+ players when the setting is on. They see "Crew" and get a normal task list, but their tasks don't fill the bar. Infiltrators know who the Masked is and can't sever them. The Masked wins with the Infiltrators.
-- **Ghosts:** dead players float through walls, see everything, and can keep doing tasks for the crew. They can't vote.
-- **Meetings:** discussion, then voting, then results and ejection. A tie or a majority skip ejects no one.
-- **Sabotage:**
-  - *Lights* cuts crew vision. Fix it in Power Junction.
-  - *Comms* hides task lists and the integrity bar. Fix it in Comms.
-  - *Reactor* means two players must hold the two stabilizer pads in the Reactor at the same time before the countdown ends.
+- **Ghosts:** flatlined players drift through walls, see everything, and keep repairing for their side. They can't vote.
+- **Meetings:** discussion, then voting, then the result and ejection. A tie or a majority skip ejects no one.
+- **Sabotage fixes:**
+  - *Lights*: Power Junction.
+  - *Comms*: Comms room.
+  - *Reactor*: two players hold the two stabilizer pads at the same time before the countdown runs out.
 
 ### Controls
 
 | Action | Keyboard | Phone |
 |---|---|---|
-| Move | WASD / arrows | Drag anywhere on the left half (floating joystick) |
-| Use / task / button | E, Space | **Use** button |
-| Report | R | **Report** |
-| Sever | Q | **Sever** |
-| Sabotage menu | F | **Sabotage** |
-| Conduit | V | **Conduit** |
-| Map | M / Tab | ▦ button |
+| Move | WASD or arrow keys | Drag anywhere on the left half of the screen |
+| Repair, scan, meeting button | E or Space | **Repair** button |
+| Report a body | R | **Report** |
+| Sabotage menu (Corrupted only) | F | **Sabotage** |
+| Conduit (Corrupted only) | V | **Conduit** |
+| Deck plan | M or Tab | Map button |
 
 Phones play in landscape.
 
 ### Host settings
 
-In the lobby the host can tune the number of Infiltrators (1–3), the Masked role, sever cooldown, tasks per player, discussion and voting time, emergency meetings, player speed, crew vision, and whether ejections reveal roles. The host can also remove players from the lobby, end a match early (✕), and return everyone to the lobby after a match.
+The host can set:
+- number of Corrupted
+- station faults on or off
+- repairs per player
+- discussion and voting time
+- emergency meetings per player
+- player speed
+- crew vision
+- whether ejections reveal the role
+
+The host can also remove players in the lobby, end a match early, and bring everyone back to the lobby afterwards.
+
+## Design
+
+The interface is drawn as an engineering blueprint. The station renders as a deck plan with hatched cut walls, outlined fixtures and dimension lines. HUD panels are drawing title blocks, the crew list is a parts list, and meetings happen on an incident-report sheet.
+
+Colour carries meaning:
+- **Yellow** means live voltage: your next action, or a shock.
+- **Red** is reserved for corruption and death.
+
+Type is *Big Shoulders Stencil* for signage and *Atkinson Hyperlegible* for everything you read in play. Text colours meet WCAG AA contrast. Controls are at least 44px, keyboard focus is visible, and reduced-motion preferences turn off animation and screen shake.
 
 ## Technical notes
 
-- **Server:** Node.js, Express 5 and Socket.IO. `server/game.js` is the authoritative match engine. It validates movement against the shared map collision, enforces ranges and cooldowns, and sends each player only what they're allowed to know: positions within their vision, and other players' roles only to the Infiltrators.
-- **Client:** vanilla JavaScript and Canvas 2D with no build step. The station is pre-rendered once, and line-of-sight fog uses raycasting against the map grid. Characters are drawn procedurally and sound effects are synthesized with WebAudio, so the game has no image or audio files.
+- **Server:** Node.js, Express 5 and Socket.IO.
+  - `server/game.js` is the authoritative engine. It checks movement against the shared map collision and enforces ranges and cooldowns.
+  - It picks shock victims and runs station faults.
+  - It never tells a client a role it isn't allowed to know. A Corrupted player's own client only learns it after the first shock.
+- **Client:** vanilla JavaScript and Canvas 2D, with no build step.
+  - The blueprint is pre-rendered once, and line-of-sight fog is raycast against the map grid.
+  - Characters are drawn in code and sounds are synthesised with WebAudio, so the game ships no image or audio files.
 - **Shared code:** `shared/constants.js` and `shared/map.js` are used by both the server and the browser.
-- **Reconnects:** refreshing the page or a brief Wi-Fi drop resumes your seat. A session token is kept for 60 seconds mid-match and 15 seconds in the lobby.
+- **Reconnects:** refreshing the page or a short Wi-Fi drop gets your seat back. The session lasts 60 seconds mid-match and 15 seconds in the lobby.
 - **Health check:** `GET /healthz` reports the phase, player count and uptime.
 
 ```
-server/   game.js (rules) · server.js (HTTP + sockets)
-shared/   constants.js · map.js (Relay Station Kestrel layout + collision)
-client/   index.html · css/ · js/
-          art.js (characters) · world.js (station pre-render) · renderer.js (camera, fog, effects)
-          tasks.js (mini-games) · hud.js · menus.js · input.js · net.js · sfx.js · main.js
-test/     game.test.js (rules) · integration.test.js (socket flow)
+server/   game.js (rules), server.js (HTTP and sockets)
+shared/   constants.js, map.js (station layout and collision)
+client/   index.html, css/, js/
+          art.js (characters), world.js (blueprint pre-render), renderer.js (camera, fog, shocks)
+          tasks.js (mini-games), hud.js, menus.js, input.js, net.js, sfx.js, main.js
+test/     game.test.js (rules), integration.test.js (socket flow)
 ```
 
 ### Development
 
 ```bash
-npm test                                      # unit + integration tests
-SB_DEBUG_ROLES="Alice=infiltrator" npm start  # force roles for local testing only
+npm test                                                    # unit and integration tests
+SB_DEBUG_ROLES="Alice=corrupted,Bob=awakened" npm start     # force roles, local testing only
 ```
 
-`client/tasks-demo.html` lets you try every mini-game on its own. Serve the `client` folder and open it.
+`awakened` starts a player as Corrupted and already aware of it.
 
-The repository root (`index.html`, `style.css`, `script.js`) is the marketing page published to GitHub Pages. The game itself always runs from the local server.
+`client/tasks-demo.html` lets you try each mini-game on its own. Serve the `client` folder and open it.
+
+The repository root (`index.html`, `style.css`, `script.js`) is the landing page published to GitHub Pages. The game itself always runs from the local server.
 
 ## LAN safety
 
-This is built for trusted local networks. Don't expose the server directly to the internet without adding authentication, TLS and rate limiting at the edge.
+The game is built for trusted local networks. Don't expose the server directly to the internet without adding authentication, TLS and rate limiting in front of it.
 
 ## License
 
