@@ -378,7 +378,8 @@ body.touch-mode .joystick-zone { display: block; }
 .vote-card .chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
 /* Vote chips: initials in ink (readable at any suit colour), suit colour as a solid edge. */
 .chip { min-width: 30px; height: 20px; padding: 0 4px 0 3px; font: 700 0.75rem/18px var(--text); text-align: center; color: var(--sheet-ink); background: var(--sheet); border: 1px solid var(--sheet-ink); border-left-width: 7px; }
-.vote-card .confirm { display: flex; gap: 6px; }
+.vote-card .confirm { display: flex; gap: 6px; grid-column: 1 / -1; justify-content: flex-end; }
+.vote-card .confirm .yes { width: auto; padding: 0 1rem; }
 .vote-card .confirm button { width: 44px; height: 44px; border-radius: 0; border: 2px solid var(--sheet-ink); background: transparent; color: var(--sheet-ink); font-weight: 700; display: grid; place-items: center; }
 .vote-card .confirm .yes { background: var(--sheet-ink); color: var(--sheet); }
 .meeting-foot { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; padding: 0.8rem 1.1rem; border-top: 2px solid var(--sheet-ink); }
