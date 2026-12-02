@@ -54,7 +54,7 @@
   /* fixed to the play area so long titles ellipsize instead of widening the panel */
   width: calc(var(--tk-size) + 26px);
   padding: 0 12px 8px;
-  border-radius: 14px;
+  border-radius: 0;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 30%),
     linear-gradient(180deg, var(--tk-raised), var(--tk-panel) 45%);
@@ -120,7 +120,7 @@
   position: absolute;
   left: 0; top: 14px; bottom: 14px;
   width: 3px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--tk-cyan);
   box-shadow: 0 0 8px var(--tk-cyan);
 }
@@ -163,7 +163,7 @@
   content: '';
   position: absolute;
   inset: 8px;
-  border-radius: 7px;
+  border-radius: 0;
   border: 1px solid var(--tk-edge);
   background: #0b111c;
   transition: border-color 0.15s, background 0.15s;
@@ -183,7 +183,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--tk-size) * 0.03);
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid var(--tk-edge);
   background:
     radial-gradient(ellipse at 50% 30%, rgba(62, 240, 255, 0.05), transparent 70%),
@@ -236,7 +236,7 @@
 .tk-stamp span {
   padding: 8px 18px;
   border: 3px solid var(--tk-green);
-  border-radius: 8px;
+  border-radius: 0;
   background: rgba(7, 20, 14, 0.82);
   color: var(--tk-green);
   font: 700 clamp(22px, 7vmin, 34px)/1 var(--tk-font-head);
@@ -325,14 +325,14 @@
 .tk-slider-rail,
 .tk-slider-fill {
   position: absolute;
-  border-radius: 4px;
+  border-radius: 0;
   pointer-events: none;
 }
 .tk-slider-rail { background: #070b14; box-shadow: inset 0 1px 3px #000, 0 0 0 1px var(--tk-edge); }
 .tk-slider-fill { background: linear-gradient(90deg, rgba(62, 240, 255, 0.25), var(--tk-cyan)); box-shadow: 0 0 8px rgba(62, 240, 255, 0.35); }
 .tk-slider-thumb {
   position: absolute;
-  border-radius: 7px;
+  border-radius: 0;
   background: linear-gradient(180deg, #2d3d5b, #18233a);
   border: 1px solid #3c5073;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -368,7 +368,7 @@
   height: var(--tk-th);
   bottom: calc(var(--t) * (100% - var(--tk-th)));
   border: 2px dashed var(--tk-amber);
-  border-radius: 8px;
+  border-radius: 0;
   pointer-events: none;
   box-shadow: 0 0 10px rgba(255, 181, 71, 0.3);
   transition: border-color 0.15s;
@@ -420,7 +420,7 @@
 /* sequence_pad                                                        */
 /* ------------------------------------------------------------------ */
 .tk-seqdots { flex: 0 0 auto; display: flex; justify-content: center; gap: 6px; height: 8px; }
-.tk-seqdot { width: 18px; height: 6px; border-radius: 2px; background: #1b2536; box-shadow: 0 0 0 1px var(--tk-edge); transition: background 0.15s; }
+.tk-seqdot { width: 18px; height: 6px; border-radius: 0; background: #1b2536; box-shadow: 0 0 0 1px var(--tk-edge); transition: background 0.15s; }
 .tk-seqdot.tk-on { background: var(--tk-cyan); box-shadow: 0 0 8px rgba(62, 240, 255, 0.6); }
 .tk-pad {
   flex: 1 1 0;
@@ -436,7 +436,7 @@
 .tk-pad-btn {
   min-width: 44px;
   min-height: 44px;
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid var(--tk-edge);
   background: linear-gradient(180deg, #1c2840, #121a2b);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 3px 0 #070b14;
@@ -464,7 +464,7 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid var(--tk-edge);
   background: radial-gradient(ellipse at center, #08202a, #040b12 75%);
   box-shadow: inset 0 0 24px rgba(62, 240, 255, 0.1);
@@ -481,7 +481,7 @@
   color: var(--tk-muted);
 }
 .tk-scope.tk-ok .tk-scope-tag { color: var(--tk-green); text-shadow: 0 0 8px var(--tk-green); }
-.tk-meter { flex: 0 0 auto; height: 6px; border-radius: 3px; background: #121a29; box-shadow: 0 0 0 1px var(--tk-edge); overflow: hidden; }
+.tk-meter { flex: 0 0 auto; height: 6px; border-radius: 0; background: #121a29; box-shadow: 0 0 0 1px var(--tk-edge); overflow: hidden; }
 .tk-meter-fill { width: 0; height: 100%; background: var(--tk-green); box-shadow: 0 0 8px var(--tk-green); }
 .tk-ctrls { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; }
 .tk-ctrl { display: flex; align-items: center; gap: 8px; }
@@ -500,7 +500,7 @@
 .tk-gauge {
   position: relative;
   flex: 0 0 26%;
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid var(--tk-edge);
   background: #060a12;
   box-shadow: inset 0 0 14px #000;
@@ -521,7 +521,7 @@
   left: 7px; right: 7px; bottom: 0;
   z-index: 1;
   height: 0;
-  border-radius: 6px 6px 0 0;
+  border-radius: 0;
   background: linear-gradient(0deg, #12607a, var(--tk-cyan));
   box-shadow: 0 0 16px rgba(62, 240, 255, 0.5);
 }
@@ -584,7 +584,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid var(--tk-edge);
   background: linear-gradient(180deg, #0a0f19, #121b2b);
   box-shadow: inset 0 2px 10px #000;
@@ -604,7 +604,7 @@
 .tk-fuse-cap {
   flex: 0 0 14%;
   width: 100%;
-  border-radius: 3px;
+  border-radius: 0;
   background: linear-gradient(90deg, #5e697d, #cfd6e0 45%, #5e697d);
 }
 .tk-fuse-glass {
@@ -662,7 +662,7 @@
   justify-content: space-between;
   gap: 6px;
   padding: 10px 0 8px;
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid var(--tk-edge);
   background: linear-gradient(180deg, #141d2e, #0c121e);
   cursor: pointer;
@@ -675,7 +675,7 @@
   max-width: 42px;
   max-height: 60%;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: 0;
   background: #060a12;
   box-shadow: inset 0 2px 6px #000, 0 0 0 1px var(--tk-edge);
 }
@@ -684,7 +684,7 @@
   left: 12%; right: 12%;
   height: 44%;
   bottom: 5%;
-  border-radius: 6px;
+  border-radius: 0;
   background: linear-gradient(180deg, #627089, #2c3649);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   transition: bottom 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.18s;
@@ -835,3 +835,12 @@
   .tk-fuse.tk-burnt .tk-fuse-glass { box-shadow: 0 0 8px rgba(255, 59, 92, 0.6); }
   .tk-fuse-body, .tk-switch-lever, .tk-pad-btn, .tk-purge-btn { transition-duration: 0.01ms !important; }
 }
+
+/* Blueprint overrides: flat sheet, ruled edge, no faux-metal decoration. */
+.tk-overlay .tk-panel {
+  background: var(--tk-panel);
+  border: 2px solid var(--tk-text);
+  box-shadow: 0 0 0 6px rgba(10, 30, 59, 0.6);
+}
+.tk-overlay .tk-panel::after,
+.tk-overlay .tk-screw { display: none; }
