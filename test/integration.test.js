@@ -108,7 +108,7 @@ test('supports lobby, private state, reconnect, and return to lobby', async t =>
     assert.equal((await call(host.socket, 'start')).ok, true);
 
     const intro = await waitForEvent(bravo.socket, 'state', s => s.phase === 'intro');
-    assert.ok(['crew', 'infiltrator'].includes(intro.self.role));
+    assert.equal(intro.self.role, 'crew', 'everyone starts believing they are crew');
     const othersWithRoles = intro.roster.filter(r => r.id !== bravo.playerId && r.role);
     if (intro.self.role === 'crew') assert.equal(othersWithRoles.length, 0, 'crew never see other roles');
 

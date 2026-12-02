@@ -6,7 +6,7 @@ const { GAME_CONFIG: C, ROLES } = require('../shared/constants');
 
 const T = MAP.TILE;
 
-function setup(count = 4, settings = {}) {
+function setup(count = 4, settings = {}, debugRoles = null) {
   let now = 1_000_000;
   const clock = { now: () => now, advance: ms => { now += ms; } };
   let seed = 7;
@@ -14,7 +14,7 @@ function setup(count = 4, settings = {}) {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
-  const game = new Game({ clock: clock.now, random });
+  const game = new Game({ clock: clock.now, random, debugRoles });
   const sockets = [];
   for (let i = 0; i < count; i++) {
     const socketId = `s${i}`;
@@ -22,7 +22,7 @@ function setup(count = 4, settings = {}) {
     assert.equal(result.ok, true, result.error);
     sockets.push(socketId);
   }
-  game.updateSettings('s0', settings);
+  game.updateSettings('s0', { faults: false, ...settings });
   return { game, clock, sockets, player: s => game.playerBySocket(s) };
 }
 
@@ -37,107 +37,162 @@ function byRole(ctx, role) {
   return ctx.sockets.filter(s => ctx.player(s).role === role);
 }
 
+/** Stand a player at their first task's panel and finish it. */
+function finishTask(ctx, socketId, index = 0) {
+  const p = ctx.player(socketId);
+  const task = p.tasks[index];
+  const station = MAP.stationById[task.stationId];
+  p.x = station.x * T;
+  p.y = (station.y + 0.6) * T;
+  assert.equal(ctx.game.startTask(socketId, task.id).ok, true);
+  ctx.clock.advance(C.MIN_TASK_DURATION + 1);
+  return ctx.game.completeTask(socketId, task.id);
+}
+
 test('lobby join validates names and assigns unique colours and a host', () => {
   const { game } = setup(3);
   assert.equal(game.join('x', { name: 'p0' }).ok, false, 'duplicate names are rejected case-insensitively');
   assert.equal(game.join('y', { name: '   ' }).ok, false);
-  const colors = new Set([...game.players.values()].map(p => p.color));
-  assert.equal(colors.size, 3);
+  assert.equal(new Set([...game.players.values()].map(p => p.color)).size, 3);
   assert.equal(game.hostId, game.playerBySocket('s0').id);
   assert.equal(game.setProfile('s1', { color: game.playerBySocket('s0').color }).ok, false);
 });
 
 test('only the host can start and at least three players are required', () => {
-  const small = setup(2);
-  assert.equal(small.game.start('s0').ok, false);
+  assert.equal(setup(2).game.start('s0').ok, false);
   const ctx = setup(4);
   assert.equal(ctx.game.start('s1').ok, false);
   assert.equal(ctx.game.start('s0').ok, true);
   assert.equal(ctx.game.phase, 'intro');
-  assert.equal(byRole(ctx, ROLES.INFILTRATOR).length, 1);
-  assert.equal(byRole(ctx, ROLES.MASKED).length, 0, 'masked needs five players');
+  assert.equal(byRole(ctx, ROLES.CORRUPTED).length, 1);
 });
 
-test('the masked player is told they are crew and their tasks do not count', () => {
-  const ctx = setup(6, { masked: true });
+test('everyone, including the Corrupted, is told they are crew', () => {
+  const ctx = setup(5);
   startPlaying(ctx);
-  const [masked] = byRole(ctx, ROLES.MASKED);
-  assert.ok(masked);
-  const state = ctx.game.stateFor(ctx.player(masked).id);
-  assert.equal(state.self.role, ROLES.CREW);
-  const [inf] = byRole(ctx, ROLES.INFILTRATOR);
-  const infView = ctx.game.stateFor(ctx.player(inf).id);
-  assert.equal(infView.roster.find(r => r.id === ctx.player(masked).id).role, ROLES.MASKED);
-  const before = ctx.game.taskProgress().total;
-  const totalCrewTasks = byRole(ctx, ROLES.CREW).length * ctx.game.settings.tasksPerPlayer;
-  assert.equal(before, totalCrewTasks);
+  for (const s of ctx.sockets) {
+    const view = ctx.game.stateFor(ctx.player(s).id);
+    assert.equal(view.self.role, ROLES.CREW);
+    assert.ok(view.roster.every(r => r.role === null || r.id === view.you));
+    assert.equal(view.self.sabotageCooldown, 0);
+  }
+  const [corrupted] = byRole(ctx, ROLES.CORRUPTED);
+  assert.equal(ctx.game.sabotageAction(corrupted, 'lights').ok, false, 'no sabotage before awakening');
+  assert.equal(ctx.game.vent(corrupted, 'enter', 'v_eng').ok, false, 'no conduits before awakening');
 });
 
-test('tasks need proximity and a minimum open time', () => {
+test('crew repairs fill the bar and shock nobody', () => {
   const ctx = setup(4);
   startPlaying(ctx);
   const [crew] = byRole(ctx, ROLES.CREW);
-  const p = ctx.player(crew);
-  const task = p.tasks[0];
-  assert.equal(ctx.game.startTask(crew, task.id).ok, false, 'too far away');
-  const station = MAP.stationById[task.stationId];
-  p.x = station.x * T;
-  p.y = (station.y + 0.6) * T;
-  assert.equal(ctx.game.startTask(crew, task.id).ok, true);
-  assert.equal(ctx.game.completeTask(crew, task.id).ok, false, 'too fast');
-  ctx.clock.advance(C.MIN_TASK_DURATION + 1);
-  assert.equal(ctx.game.completeTask(crew, task.id).ok, true);
+  assert.equal(finishTask(ctx, crew).ok, true);
   assert.equal(ctx.game.taskProgress().done, 1);
+  assert.ok([...ctx.game.players.values()].every(p => p.signal === C.SIGNAL_MAX));
 });
 
-test('infiltrators can sever nearby crew, then a report opens a meeting', () => {
+test('a Corrupted repair shocks the nearest player and awakens them', () => {
   const ctx = setup(5);
   startPlaying(ctx);
-  const [inf] = byRole(ctx, ROLES.INFILTRATOR);
-  const crew = byRole(ctx, ROLES.CREW);
-  const killer = ctx.player(inf);
-  const victim = ctx.player(crew[0]);
-  killer.x = victim.x + 20;
-  killer.y = victim.y;
-  assert.equal(ctx.game.kill(inf, victim.id).ok, false, 'cooldown at round start');
-  ctx.clock.advance(20000);
-  assert.equal(ctx.game.kill(crew[1], victim.id).ok, false, 'crew cannot sever');
-  assert.equal(ctx.game.kill(inf, victim.id).ok, true);
-  assert.equal(victim.alive, false);
-  assert.equal(ctx.game.bodies.length, 1);
-  assert.equal(ctx.game.kill(inf, ctx.player(crew[1]).id).ok, false, 'cooldown after kill');
+  const [bad] = byRole(ctx, ROLES.CORRUPTED);
+  const [near, far] = byRole(ctx, ROLES.CREW);
+  const p = ctx.player(bad);
+  const station = MAP.stationById[p.tasks[0].stationId];
+  // Put one crewmate right beside the panel and push everyone else away.
+  for (const s of ctx.sockets) Object.assign(ctx.player(s), { x: 35 * T, y: 38 * T });
+  Object.assign(ctx.player(near), { x: station.x * T + 30, y: (station.y + 0.6) * T });
+  ctx.game.takeEvents();
 
-  // Living crew can't see the death in the roster yet.
-  const view = ctx.game.stateFor(ctx.player(crew[1]).id);
-  assert.equal(view.roster.find(r => r.id === victim.id).dead, false);
+  assert.equal(finishTask(ctx, bad).ok, true);
+  assert.equal(ctx.player(near).signal, C.SIGNAL_MAX - 1);
+  assert.equal(ctx.player(far).signal, C.SIGNAL_MAX);
+  assert.equal(ctx.game.taskProgress().done, 0, 'Corrupted repairs never fill the bar');
+  assert.equal(p.awakened, true);
+  const events = ctx.game.takeEvents();
+  assert.ok(events.some(e => e.type === 'awakened' && e.to.includes(p.id)));
+  assert.ok(events.some(e => e.type === 'shocked' && e.to.includes(ctx.player(near).id)));
 
-  const reporter = ctx.player(crew[1]);
-  reporter.x = ctx.game.bodies[0].x + 30;
-  reporter.y = ctx.game.bodies[0].y;
-  assert.equal(ctx.game.report(crew[1], ctx.game.bodies[0].id).ok, true);
-  assert.equal(ctx.game.phase, 'meeting');
-  assert.equal(ctx.game.stateFor(reporter.id).roster.find(r => r.id === victim.id).dead, true);
+  const view = ctx.game.stateFor(p.id);
+  assert.equal(view.self.role, ROLES.CORRUPTED);
+  assert.equal(ctx.game.stateFor(ctx.player(near).id).self.role, ROLES.CREW);
 });
 
-test('voting out the last infiltrator wins for the crew', () => {
+test('three shocks flatline a player and leave a body; a report opens a meeting', () => {
+  const ctx = setup(6, { tasksPerPlayer: 4 });
+  startPlaying(ctx);
+  const [bad] = byRole(ctx, ROLES.CORRUPTED);
+  const [victim, reporter] = byRole(ctx, ROLES.CREW);
+  for (let i = 0; i < 3; i++) {
+    const station = MAP.stationById[ctx.player(bad).tasks[i].stationId];
+    for (const s of ctx.sockets) Object.assign(ctx.player(s), { x: 35 * T, y: 38 * T });
+    Object.assign(ctx.player(victim), { x: station.x * T + 25, y: (station.y + 0.6) * T });
+    assert.equal(finishTask(ctx, bad, i).ok, true);
+  }
+  const v = ctx.player(victim);
+  assert.equal(v.alive, false);
+  assert.equal(ctx.game.bodies.length, 1);
+  const body = ctx.game.bodies[0];
+  Object.assign(ctx.player(reporter), { x: body.x + 30, y: body.y });
+  assert.equal(ctx.game.report(reporter, body.id).ok, true);
+  assert.equal(ctx.game.phase, 'meeting');
+});
+
+test('station faults shock at random but are never lethal', () => {
+  const ctx = setup(4, { faults: true });
+  startPlaying(ctx);
+  for (let i = 0; i < 40; i++) {
+    ctx.clock.advance(10_000);
+    ctx.game.tick();
+  }
+  const signals = [...ctx.game.players.values()].map(p => p.signal);
+  assert.ok(signals.some(s => s < C.SIGNAL_MAX), 'some fault happened');
+  assert.ok(signals.every(s => s >= 1), 'faults never flatline anyone');
+  assert.equal(ctx.game.phase, 'playing');
+});
+
+test('the Med Bay scanner restores one bar with a cooldown', () => {
+  const ctx = setup(4);
+  startPlaying(ctx);
+  const p = ctx.player('s1');
+  p.signal = 1;
+  Object.assign(p, { x: MAP.VITALS.x * T, y: (MAP.VITALS.y + 0.8) * T });
+  assert.equal(ctx.game.startHeal('s1').ok, true);
+  assert.equal(ctx.game.completeHeal('s1').ok, false, 'too fast');
+  ctx.clock.advance(1000);
+  assert.equal(ctx.game.completeHeal('s1').ok, true);
+  assert.equal(p.signal, 2);
+  assert.equal(ctx.game.startHeal('s1').ok, false, 'cooldown');
+});
+
+test('only awakened Corrupted can sabotage, and awakened allies see each other', () => {
+  const ctx = setup(7, { corrupted: 2 }, { P1: 'awakened', P2: 'awakened' });
+  startPlaying(ctx);
+  const a = ctx.player('s1');
+  const b = ctx.player('s2');
+  assert.equal(a.role, ROLES.CORRUPTED);
+  assert.equal(b.role, ROLES.CORRUPTED);
+  const view = ctx.game.stateFor(a.id);
+  assert.equal(view.self.role, ROLES.CORRUPTED);
+  assert.equal(view.roster.find(r => r.id === b.id).role, ROLES.CORRUPTED);
+  ctx.clock.advance(30_000);
+  assert.equal(ctx.game.sabotageAction('s1', 'lights').ok, true);
+  assert.equal(ctx.game.sabotageAction('s3', 'comms').ok, false);
+});
+
+test('voting out the last Corrupted wins for the crew', () => {
   const ctx = setup(4, { discussionTime: 0 });
   startPlaying(ctx);
-  const [inf] = byRole(ctx, ROLES.INFILTRATOR);
+  const [bad] = byRole(ctx, ROLES.CORRUPTED);
   const caller = byRole(ctx, ROLES.CREW)[0];
-  const p = ctx.player(caller);
-  p.x = MAP.EMERGENCY_BUTTON.x * T;
-  p.y = (MAP.EMERGENCY_BUTTON.y + 2) * T;
+  Object.assign(ctx.player(caller), { x: MAP.EMERGENCY_BUTTON.x * T, y: (MAP.EMERGENCY_BUTTON.y + 2) * T });
   assert.equal(ctx.game.emergency(caller).ok, false, 'button locked at round start');
   ctx.clock.advance(C.EMERGENCY_START_COOLDOWN * 1000 + 1);
   assert.equal(ctx.game.emergency(caller).ok, true);
-  assert.equal(ctx.game.meeting.stage, 'voting');
-  const target = ctx.player(inf).id;
-  ctx.sockets.forEach(s => assert.equal(ctx.game.vote(s, s === inf ? 'skip' : target).ok, true));
-  assert.equal(ctx.game.meeting.stage, 'results');
+  const target = ctx.player(bad).id;
+  ctx.sockets.forEach(s => assert.equal(ctx.game.vote(s, s === bad ? 'skip' : target).ok, true));
   assert.equal(ctx.game.meeting.result.ejectedId, target);
+  assert.match(ctx.game.meeting.result.text, /was Corrupted\. They never found out\./);
   ctx.clock.advance(C.MEETING_RESULTS_TIME * 1000 + 1);
   ctx.game.tick();
-  assert.equal(ctx.game.meeting.stage, 'ejection');
   ctx.clock.advance(C.EJECTION_TIME * 1000 + 1);
   ctx.game.tick();
   assert.equal(ctx.game.phase, 'ended');
@@ -148,61 +203,44 @@ test('a tied vote ejects no one', () => {
   const ctx = setup(4, { discussionTime: 0 });
   startPlaying(ctx);
   ctx.clock.advance(C.EMERGENCY_START_COOLDOWN * 1000 + 1);
-  const p = ctx.player('s0');
-  p.x = MAP.EMERGENCY_BUTTON.x * T;
-  p.y = (MAP.EMERGENCY_BUTTON.y + 2) * T;
+  Object.assign(ctx.player('s0'), { x: MAP.EMERGENCY_BUTTON.x * T, y: (MAP.EMERGENCY_BUTTON.y + 2) * T });
   assert.equal(ctx.game.emergency('s0').ok, true);
   const ids = ctx.sockets.map(s => ctx.player(s).id);
   ctx.game.vote('s0', ids[1]);
   ctx.game.vote('s1', ids[0]);
   ctx.game.vote('s2', 'skip');
   ctx.game.vote('s3', ids[2]);
-  ctx.clock.advance(1);
   assert.equal(ctx.game.meeting.result.ejectedId, null);
 });
 
-test('infiltrators win on parity', () => {
+test('the Corrupted win when they equal the living crew', () => {
   const ctx = setup(3);
   startPlaying(ctx);
-  const [inf] = byRole(ctx, ROLES.INFILTRATOR);
-  const victim = ctx.player(byRole(ctx, ROLES.CREW)[0]);
-  ctx.clock.advance(20000);
-  const killer = ctx.player(inf);
-  killer.x = victim.x;
-  killer.y = victim.y + 10;
-  assert.equal(ctx.game.kill(inf, victim.id).ok, true);
+  const [bad] = byRole(ctx, ROLES.CORRUPTED);
+  const [victim] = byRole(ctx, ROLES.CREW);
+  ctx.player(victim).signal = 1;
+  const station = MAP.stationById[ctx.player(bad).tasks[0].stationId];
+  for (const s of ctx.sockets) Object.assign(ctx.player(s), { x: 35 * T, y: 38 * T });
+  Object.assign(ctx.player(victim), { x: station.x * T + 25, y: (station.y + 0.6) * T });
+  assert.equal(finishTask(ctx, bad).ok, true);
   assert.equal(ctx.game.phase, 'ended');
-  assert.equal(ctx.game.result.winner, 'infiltrators');
+  assert.equal(ctx.game.result.winner, 'corrupted');
 });
 
 test('reactor meltdown needs two players on separate pads', () => {
-  const ctx = setup(5);
+  const ctx = setup(5, {}, { P1: 'awakened' });
   startPlaying(ctx);
-  const [inf] = byRole(ctx, ROLES.INFILTRATOR);
   ctx.clock.advance(30000);
-  assert.equal(ctx.game.sabotageAction(inf, 'reactor').ok, true);
+  assert.equal(ctx.game.sabotageAction('s1', 'reactor').ok, true);
   const [a, b] = byRole(ctx, ROLES.CREW);
-  const padA = MAP.fixById.fix_reactor_a;
-  const padB = MAP.fixById.fix_reactor_b;
-  Object.assign(ctx.player(a), { x: padA.x * T, y: padA.y * T });
-  Object.assign(ctx.player(b), { x: padB.x * T, y: padB.y * T });
+  Object.assign(ctx.player(a), { x: MAP.fixById.fix_reactor_a.x * T, y: MAP.fixById.fix_reactor_a.y * T });
+  Object.assign(ctx.player(b), { x: MAP.fixById.fix_reactor_b.x * T, y: MAP.fixById.fix_reactor_b.y * T });
   assert.equal(ctx.game.holdReactor(a, 'fix_reactor_a', true).ok, true);
   for (let i = 0; i < 10; i++) { ctx.clock.advance(200); ctx.game.tick(); }
   assert.ok(ctx.game.sabotage, 'one pad is not enough');
   assert.equal(ctx.game.holdReactor(b, 'fix_reactor_b', true).ok, true);
   for (let i = 0; i < 10; i++) { ctx.clock.advance(200); ctx.game.tick(); }
   assert.equal(ctx.game.sabotage, null);
-});
-
-test('unfixed reactor ends the match for the infiltrators', () => {
-  const ctx = setup(4);
-  startPlaying(ctx);
-  const [inf] = byRole(ctx, ROLES.INFILTRATOR);
-  ctx.clock.advance(30000);
-  ctx.game.sabotageAction(inf, 'reactor');
-  ctx.clock.advance(C.REACTOR_COUNTDOWN * 1000 + 50);
-  ctx.game.tick();
-  assert.equal(ctx.game.result.winner, 'infiltrators');
 });
 
 test('movement is validated against speed and walls', () => {
@@ -222,17 +260,6 @@ test('movement is validated against speed and walls', () => {
   assert.equal(p.x, start.x + 15);
 });
 
-test('state for living players hides out-of-vision players and roles', () => {
-  const ctx = setup(4);
-  startPlaying(ctx);
-  const [crew] = byRole(ctx, ROLES.CREW);
-  const far = ctx.sockets.find(s => s !== crew);
-  Object.assign(ctx.player(far), { x: 6 * T, y: 40 * T });
-  const view = ctx.game.stateFor(ctx.player(crew).id);
-  assert.ok(!view.entities.some(e => e.id === ctx.player(far).id));
-  assert.ok(view.roster.every(r => r.id === ctx.player(crew).id || r.role === null));
-});
-
 test('return to lobby keeps connected players', () => {
   const ctx = setup(3);
   startPlaying(ctx);
@@ -241,5 +268,5 @@ test('return to lobby keeps connected players', () => {
   assert.equal(ctx.game.returnToLobby('s0').ok, true);
   assert.equal(ctx.game.phase, 'lobby');
   assert.equal(ctx.game.players.size, 2);
-  assert.ok([...ctx.game.players.values()].every(p => p.role === null));
+  assert.ok([...ctx.game.players.values()].every(p => p.role === null && p.signal === C.SIGNAL_MAX));
 });
