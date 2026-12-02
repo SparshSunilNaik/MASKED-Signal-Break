@@ -788,7 +788,9 @@ class Game {
     else if (!this.settings.confirmEjects) text = `${ejected.name} was ejected.`;
     else if (ejected.role === ROLES.INFILTRATOR) {
       const left = this.alivePlayers().filter(q => q.role === ROLES.INFILTRATOR && q !== ejected).length;
-      text = `${ejected.name} was an Infiltrator. ${left} remain${left === 1 ? 's' : ''}.`;
+      text = left === 0
+        ? `${ejected.name} was the last Infiltrator.`
+        : `${ejected.name} was an Infiltrator. ${left} remain${left === 1 ? 's' : ''}.`;
     } else if (ejected.role === ROLES.MASKED) text = `${ejected.name} was the Masked — and never knew it.`;
     else text = `${ejected.name} was not an Infiltrator.`;
 
