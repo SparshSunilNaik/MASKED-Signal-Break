@@ -504,7 +504,7 @@
       if (ejected) {
         const p = Math.min(1, el / 5.2);
         const x = -80 + p * (w + 160);
-        const y = h * 0.5 + Math.sin(el * 1.3) * 30;
+        const y = h * 0.34 + Math.sin(el * 1.3) * 24;
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(el * 2.2);
@@ -674,7 +674,20 @@
     hud.classList.toggle('hidden', !show);
   }
 
+  let splashTimer = null;
+  function splash(text, sub, kind) {
+    const el = $('splash');
+    $('splash-text').textContent = text;
+    $('splash-sub').textContent = sub || '';
+    el.className = `splash ${kind || ''}`;
+    // Restart the CSS animation.
+    void el.offsetWidth;
+    clearTimeout(splashTimer);
+    splashTimer = setTimeout(() => el.classList.add('hidden'), 1900);
+  }
+
   window.Hud = {
+    splash,
     updateHud, setActions, setRoom, showVentNav, showSabotageMenu, toggleMap, drawMap,
     showIntro, hideIntro, showMeeting, hideMeeting, setVoteHandler, showEjection, hideEjection,
     playKilled, showEnd, hideEnd, showHud,

@@ -103,6 +103,7 @@
     closeSabotageMenu();
     Hud.toggleMap(false);
     SFX.play(data.reason === 'body' ? 'body' : 'meeting');
+    Hud.splash(data.reason === 'body' ? 'BODY REPORTED' : 'EMERGENCY MEETING', `called by ${data.callerName}`, data.reason === 'body' ? 'body' : '');
   });
 
   Net.on('voteCast', () => SFX.play('voteOther'));
