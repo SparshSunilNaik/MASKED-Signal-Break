@@ -24,6 +24,7 @@
   let worldReady = false;
   let lastTime = performance.now();
   let interactions = {};
+  let lastAlarmAt = 0;
 
   window.Renderer.init(document.getElementById('game'));
   Input.bindJoystick(document.getElementById('joystick-zone'), document.getElementById('joystick'), document.getElementById('joystick-knob'));
@@ -254,6 +255,14 @@
       TaskUI.setReactorStatus(`${held}/2 stabilizers held · ${Math.ceil(state.sabotage.timeLeft)}s`);
     }
     if (!self.alive && !deathSeen && phase === 'playing') deathSeen = true;
+    // Klaxon every 1.2s while the reactor is melting down.
+    if (phase === 'playing' && state.sabotage && state.sabotage.type === 'reactor') {
+      const now = performance.now();
+      if (now - lastAlarmAt > 1200) {
+        lastAlarmAt = now;
+        SFX.play('alarm');
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------
