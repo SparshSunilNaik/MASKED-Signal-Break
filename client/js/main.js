@@ -99,7 +99,7 @@
     if (openPanel && openPanel.type === 'fix') TaskUI.close();
   });
 
-  let meetingSplashAt = 0;
+  let meetingSplashAt = -1e9;
   Net.on('meetingCalled', data => {
     meetingSplashAt = performance.now();
     TaskUI.close();
