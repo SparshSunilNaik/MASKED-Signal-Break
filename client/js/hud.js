@@ -409,7 +409,7 @@
   function chipFor(voter) {
     const chip = document.createElement('span');
     chip.className = 'chip';
-    chip.style.background = voter ? Art.palette(voter.color).dark : '#777';
+    chip.style.borderLeftColor = voter ? Art.palette(voter.color).hex : '#777';
     chip.textContent = voter ? initials(voter.name) : '?';
     chip.title = voter ? voter.name : '';
     return chip;

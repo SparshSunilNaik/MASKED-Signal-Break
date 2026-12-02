@@ -106,7 +106,9 @@
   // ---------------------------------------------------------------------------
   // Effects
 
+  const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   function shake(amount) {
+    if (reducedMotion.matches) return;
     shakeAmount = Math.max(shakeAmount, amount);
   }
 
