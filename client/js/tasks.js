@@ -284,7 +284,7 @@
   BUILDERS.calibrate_dial = function (ctx) {
     var STAGES = 3, HALF = 13, HOLD = 0.8, R_ARC = 79;
     ctx.hint('Turn the dial · hold the needle inside the lit arc');
-    var top = makeTopRow(ctx, 'TARGET 1/' + STAGES, STAGES);
+    var top = makeTopRow(ctx, 'Target 1/' + STAGES, STAGES);
 
     var g = svgEl('svg', {
       viewBox: '0 0 200 200', 'class': 'tk-dial', tabindex: '0',
@@ -383,12 +383,12 @@
         top.lights.set(stage);
         restartAnim(g, 'tk-flash');
         if (stage >= STAGES) {
-          top.readout.textContent = 'CALIBRATED';
+          top.readout.textContent = 'Calibrated';
           ctx.complete();
           return false;
         }
         sfx('click');
-        top.readout.textContent = 'TARGET ' + (stage + 1) + '/' + STAGES;
+        top.readout.textContent = 'Target ' + (stage + 1) + '/' + STAGES;
         g.classList.remove('tk-in');
         newTarget();
         pause = 0.3;
@@ -421,7 +421,7 @@
   BUILDERS.reroute_wires = function (ctx) {
     var N = WIRES.length;
     ctx.hint('Drag each wire to the terminal with the same colour and symbol');
-    var top = makeTopRow(ctx, 'LINKS 0/' + N, N);
+    var top = makeTopRow(ctx, 'Links 0/' + N, N);
     var g = svgEl('svg', { viewBox: '0 0 300 300', 'class': 'tk-wires' }, ctx.body);
 
     var leftOrder = shuffle(WIRES.slice());
@@ -519,7 +519,7 @@
       R.grp.classList.add('tk-linked');
       spark(R.x, R.y, L.w.color);
       linked++;
-      top.readout.textContent = 'LINKS ' + linked + '/' + N;
+      top.readout.textContent = 'Links ' + linked + '/' + N;
       top.lights.set(linked);
       if (linked >= N) ctx.complete();
       else sfx('click');
@@ -554,7 +554,7 @@
   BUILDERS.sequence_pad = function (ctx) {
     var LENGTHS = [3, 4, 5], STEP_MS = 560, ON_MS = 380;
     ctx.hint('Watch the pattern, then repeat it');
-    var top = makeTopRow(ctx, 'STANDBY', LENGTHS.length);
+    var top = makeTopRow(ctx, 'Standby', LENGTHS.length);
     var dotsRow = el('div', 'tk-seqdots', ctx.body);
     var grid = el('div', 'tk-pad tk-locked', ctx.body);
     var pads = [];
@@ -590,7 +590,7 @@
     function setAccepting(on) {
       accepting = on;
       grid.classList.toggle('tk-locked', !on);
-      top.readout.textContent = on ? 'REPEAT' : 'WATCH';
+      top.readout.textContent = on ? 'Repeat' : 'Watch';
     }
     /** Play the current sequence, then hand control to the player. */
     function play() {
@@ -619,10 +619,10 @@
           round++;
           top.lights.set(round);
           if (round >= LENGTHS.length) {
-            top.readout.textContent = 'UNLOCKED';
+            top.readout.textContent = 'Unlocked';
             ctx.complete();
           } else {
-            top.readout.textContent = 'ROUND ' + (round + 1);
+            top.readout.textContent = 'Round ' + (round + 1);
             ctx.later(startRound, 700);
           }
         }
@@ -632,7 +632,7 @@
         sfx('error');
         ctx.shake();
         setAccepting(false);
-        top.readout.textContent = 'ERROR';
+        top.readout.textContent = 'Error';
         ctx.later(play, 900);
       }
     }
@@ -648,7 +648,7 @@
     var scope = el('div', 'tk-scope', ctx.body);
     var cv = el('canvas', 'tk-scope-cv', scope);
     var c2 = cv.getContext('2d');
-    var tag = el('div', 'tk-scope-tag', scope, 'NO LOCK');
+    var tag = el('div', 'tk-scope-tag', scope, 'No lock');
     var meter = el('div', 'tk-meter', ctx.body);
     var meterFill = el('div', 'tk-meter-fill', meter);
     var ctrls = el('div', 'tk-ctrls', ctx.body);
@@ -659,8 +659,8 @@
     }
 
     var tF = rand(0.15, 0.85), tA = rand(0.2, 0.85);
-    var fS = makeSlider(ctx, ctrlRow('FREQ'), { value: farFrom(tF, 0.3, 0.04, 0.96), label: 'Frequency' });
-    var aS = makeSlider(ctx, ctrlRow('AMP'), { value: farFrom(tA, 0.3, 0.04, 0.96), label: 'Amplitude' });
+    var fS = makeSlider(ctx, ctrlRow('Freq'), { value: farFrom(tF, 0.3, 0.04, 0.96), label: 'Frequency' });
+    var aS = makeSlider(ctx, ctrlRow('Amp'), { value: farFrom(tA, 0.3, 0.04, 0.96), label: 'Amplitude' });
 
     var hold = 0, time = 0, wasOk = false;
     var GREEN = '#4dff9c', AMBER = '#ffb547', CYAN = 'rgba(62,240,255,0.75)';
@@ -714,11 +714,11 @@
       hold = ok ? hold + dt : Math.max(0, hold - dt * 1.5);
       meterFill.style.width = (clamp(hold / HOLD, 0, 1) * 100).toFixed(1) + '%';
       scope.classList.toggle('tk-ok', ok);
-      tag.textContent = ok ? 'LOCKING…' : (ef <= TOL || ea <= TOL ? 'PARTIAL' : 'NO LOCK');
+      tag.textContent = ok ? 'Locking…' : (ef <= TOL || ea <= TOL ? 'Partial' : 'No lock');
 
       if (hold >= HOLD && !ctx.isDone()) {
         fS.lock(); aS.lock();
-        tag.textContent = 'SIGNAL LOCKED';
+        tag.textContent = 'Signal locked';
         meterFill.style.width = '100%';
         ctx.complete();
         // keep drawing (no return false) so the locked wave stays animated
@@ -742,7 +742,7 @@
     var read = el('div', 'tk-readout tk-big', side, '0%');
     var btn = el('button', 'tk-purge-btn', side);
     btn.type = 'button';
-    el('span', null, btn, 'HOLD TO PURGE');
+    el('span', null, btn, 'Hold to purge');
     var msg = el('div', 'tk-purge-msg', side, 'Release in band');
 
     var lo = rand(0.4, 0.78);
@@ -832,7 +832,7 @@
   BUILDERS.swap_fuses = function (ctx) {
     ctx.hint('Tap each burnt fuse to pull and replace it');
     var n = randInt(3, 4);
-    var top = makeTopRow(ctx, 'REPLACED 0/' + n, n);
+    var top = makeTopRow(ctx, 'Replaced 0/' + n, n);
     var grid = el('div', 'tk-fuses', ctx.body);
     var burntIdx = shuffle([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, n);
     var fixedCount = 0;
@@ -865,7 +865,7 @@
               b.setAttribute('aria-label', 'Fuse F' + (i + 1) + ', replaced');
               state = 'ok';
               fixedCount++;
-              top.readout.textContent = 'REPLACED ' + fixedCount + '/' + n;
+              top.readout.textContent = 'Replaced ' + fixedCount + '/' + n;
               top.lights.set(fixedCount);
               if (fixedCount >= n) ctx.later(ctx.complete, 250);
               else sfx('tick');
@@ -884,7 +884,7 @@
   BUILDERS.align_array = function (ctx) {
     var TOL = 0.04, N = 3;
     ctx.hint('Slide each emitter onto its marker and let go');
-    var top = makeTopRow(ctx, 'ALIGNED 0/' + N, N);
+    var top = makeTopRow(ctx, 'Aligned 0/' + N, N);
     var cols = el('div', 'tk-array', ctx.body);
     var lockedCount = 0;
 
@@ -903,7 +903,7 @@
           slider.lock();
           col.classList.add('tk-locked');
           lockedCount++;
-          top.readout.textContent = 'ALIGNED ' + lockedCount + '/' + N;
+          top.readout.textContent = 'Aligned ' + lockedCount + '/' + N;
           top.lights.set(lockedCount);
           if (lockedCount >= N) ctx.complete();
           else sfx('click');
@@ -937,9 +937,9 @@
       var c = cols[i];
       c.btn.classList.toggle('tk-on', states[i]);
       c.btn.setAttribute('aria-checked', String(states[i]));
-      c.txt.textContent = states[i] ? 'ON' : 'OFF';
+      c.txt.textContent = states[i] ? 'ON' : 'Off';
     }
-    function renderCount() { top.readout.textContent = 'CIRCUITS ' + onCount() + '/' + N; }
+    function renderCount() { top.readout.textContent = 'Circuits ' + onCount() + '/' + N; }
 
     for (var i = 0; i < N; i++) {
       (function (i) {
@@ -994,7 +994,7 @@
     svgEl('rect', { x: 10, y: 52, width: 11, height: 34, rx: 5.5, transform: 'rotate(-32 15.5 69)' }, s);
     el('span', 'tk-handscan', pad);
 
-    var state = el('div', 'tk-reactor-state', ctx.body, 'PLACE HAND ON SCANNER');
+    var state = el('div', 'tk-reactor-state', ctx.body, 'Place hand on scanner');
     var pointers = new Set(), keyHeld = false, holding = false;
 
     function update() {
@@ -1004,7 +1004,7 @@
       pad.classList.toggle('tk-holding', now);
       pad.setAttribute('aria-pressed', String(now));
       state.classList.toggle('tk-active', now);
-      state.textContent = now ? 'HOLDING — WAITING FOR SECOND OPERATOR' : 'PLACE HAND ON SCANNER';
+      state.textContent = now ? 'HOLDING — WAITING FOR SECOND OPERATOR' : 'Place hand on scanner';
       sfx(now ? 'click' : 'tick');
       safeCall(ctx.opts.onHoldChange, now);
     }
@@ -1042,7 +1042,7 @@
     ses.done = true;
     ses.panel.classList.add('tk-is-done');
     var stamp = el('div', 'tk-stamp', ses.panel);
-    el('span', null, stamp, 'COMPLETE');
+    el('span', null, stamp, 'Done');
     sfx('success');
     safeCall(ses.opts.onComplete);
     // onComplete may itself have closed or replaced the panel.

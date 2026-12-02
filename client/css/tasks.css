@@ -8,18 +8,19 @@
 /* Overlay + console panel                                             */
 /* ------------------------------------------------------------------ */
 .tk-overlay {
-  --tk-bg: #070a12;
-  --tk-panel: #0f1522;
-  --tk-raised: #162033;
-  --tk-edge: #26344d;
-  --tk-cyan: #3ef0ff;
-  --tk-amber: #ffb547;
-  --tk-red: #ff3b5c;
-  --tk-green: #4dff9c;
-  --tk-text: #e6edf7;
-  --tk-muted: #7d8aa3;
-  --tk-font-head: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
-  --tk-font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  /* Blueprint palette shared with the main interface (see css/style.css). */
+  --tk-bg: #0a1e3b;
+  --tk-panel: #0f2a50;
+  --tk-raised: #1c4475;
+  --tk-edge: rgba(234, 241, 247, 0.55);
+  --tk-cyan: #eaf1f7;
+  --tk-amber: #ffd21f;
+  --tk-red: #ff5a4e;
+  --tk-green: #8be3b0;
+  --tk-text: #eaf1f7;
+  --tk-muted: #a9c0d9;
+  --tk-font-head: 'Big Shoulders Stencil Display', 'Arial Narrow', sans-serif;
+  --tk-font-body: 'Atkinson Hyperlegible', 'Segoe UI', sans-serif;
   /* Side of the square play area: fits desktop, phone portrait and phone landscape (~380px tall). */
   --tk-size: max(200px, min(460px, calc(100vw - 52px), calc(100vh - 122px)));
 
@@ -29,7 +30,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse at center, rgba(7, 10, 18, 0.7), rgba(7, 10, 18, 0.92));
+  background: rgba(10, 30, 59, 0.82);
   color: var(--tk-text);
   font-family: var(--tk-font-body);
   font-size: 14px;
@@ -128,8 +129,8 @@
   font-family: var(--tk-font-head);
   font-weight: 600;
   font-size: 15px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -138,8 +139,8 @@
 .tk-loc {
   margin-top: 2px;
   font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--tk-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -202,7 +203,7 @@
   margin-top: 6px;
   padding: 0 6px;
   font-size: 11px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   color: var(--tk-muted);
 }
 .tk-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -239,7 +240,7 @@
   background: rgba(7, 20, 14, 0.82);
   color: var(--tk-green);
   font: 700 clamp(22px, 7vmin, 34px)/1 var(--tk-font-head);
-  letter-spacing: 0.22em;
+  letter-spacing: 0.01em;
   text-shadow: 0 0 12px var(--tk-green);
   box-shadow: 0 0 24px rgba(77, 255, 156, 0.45), inset 0 0 14px rgba(77, 255, 156, 0.25);
   transform: rotate(-6deg);
@@ -263,7 +264,7 @@
   font-family: var(--tk-font-head);
   font-weight: 600;
   font-size: calc(var(--tk-size) * 0.042);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.01em;
   color: var(--tk-cyan);
   text-shadow: 0 0 8px rgba(62, 240, 255, 0.45);
   white-space: nowrap;
@@ -294,7 +295,7 @@
 .tk-array-tag {
   font-family: var(--tk-font-head);
   font-size: calc(var(--tk-size) * 0.032);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.01em;
   color: var(--tk-muted);
 }
 
@@ -476,7 +477,7 @@
   position: absolute;
   top: 6px; right: 8px;
   font: 600 calc(var(--tk-size) * 0.032) / 1 var(--tk-font-head);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.01em;
   color: var(--tk-muted);
 }
 .tk-scope.tk-ok .tk-scope-tag { color: var(--tk-green); text-shadow: 0 0 8px var(--tk-green); }
@@ -488,7 +489,7 @@
 .tk-ctrl-label {
   width: 3.6em;
   font: 600 calc(var(--tk-size) * 0.034) / 1 var(--tk-font-head);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.01em;
   color: var(--tk-muted);
 }
 
@@ -545,7 +546,7 @@
     0 14px 26px rgba(0, 0, 0, 0.6);
   color: #fff;
   font: 700 calc(var(--tk-size) * 0.036) / 1.15 var(--tk-font-head) !important;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.01em;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   cursor: pointer;
   touch-action: none;
@@ -560,7 +561,7 @@
     0 3px 0 8px #0a0f1a,
     0 0 34px rgba(255, 59, 92, 0.65);
 }
-.tk-purge-msg { font-size: calc(var(--tk-size) * 0.034); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tk-muted); text-align: center; }
+.tk-purge-msg { font-size: calc(var(--tk-size) * 0.034); letter-spacing: 0.08em; text-transform: none; color: var(--tk-muted); text-align: center; }
 .tk-purge-msg.tk-bad { color: var(--tk-red); }
 
 /* ------------------------------------------------------------------ */
@@ -706,8 +707,8 @@
   max-width: 100%;
   text-align: center;
   font: 600 calc(var(--tk-size) * 0.038) / 1.2 var(--tk-font-head);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: var(--tk-red);
   text-shadow: 0 0 10px rgba(255, 59, 92, 0.5);
 }
@@ -764,7 +765,7 @@
   flex: 0 0 auto;
   text-align: center;
   font: 600 calc(var(--tk-size) * 0.036) / 1.2 var(--tk-font-head);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.01em;
   color: var(--tk-muted);
 }
 .tk-reactor-state.tk-active { color: var(--tk-amber); text-shadow: 0 0 10px rgba(255, 181, 71, 0.5); animation: tk-pulse 1s ease-in-out infinite; }
