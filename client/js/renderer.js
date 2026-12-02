@@ -1,9 +1,11 @@
-// Canvas renderer: starfield, station, characters, line-of-sight lighting and effects.
+// Canvas renderer: blueprint sheet, characters, line-of-sight lighting, shocks.
 (function () {
   const { MAP } = window.SB;
   const T = MAP.TILE;
-  const { drawCharacter, drawBody, roundRect } = window.Art;
-  const hexToRgba = window.World.hexToRgba;
+  const { drawCharacter, drawBody } = window.Art;
+
+  const VOLTAGE = '#ffd21f';
+  const FAULT = '#ff5a4e';
 
   let canvas;
   let ctx;
@@ -16,17 +18,15 @@
   const camera = { x: 0, y: 0, ready: false };
   let shakeAmount = 0;
   const particles = [];
-  const stars = [];
   const ventPuffs = [];
+  const shocks = []; // { playerId, x, y, t }
+  const flashes = []; // { stationId, t }
 
   function init(el) {
     canvas = el;
     ctx = canvas.getContext('2d');
     fog = document.createElement('canvas');
     fctx = fog.getContext('2d');
-    for (let i = 0; i < 260; i++) {
-      stars.push({ x: Math.random(), y: Math.random(), z: 0.15 + Math.random() * 0.85, tw: Math.random() * Math.PI * 2 });
-    }
     resize();
     window.addEventListener('resize', resize);
   }
@@ -40,10 +40,8 @@
     canvas.height = Math.round(height * dpr);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
-    // Fog at reduced resolution — it's a soft gradient so this is invisible and much cheaper.
     fog.width = Math.ceil(width / 2);
     fog.height = Math.ceil(height / 2);
-    // Show roughly 14 tiles vertically on desktop, a little more on small phones.
     const short = Math.min(width, height);
     const long = Math.max(width, height);
     zoom = Math.max(0.42, Math.min(1.5, Math.min(height / (13.5 * T), width / (19 * T), long / (20 * T))));
@@ -61,7 +59,6 @@
   // ---------------------------------------------------------------------------
   // Line of sight
 
-  /** Distance a ray travels from (ox, oy) along angle before hitting a wall (pixels). */
   function castRay(ox, oy, angle, maxDist) {
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
@@ -84,10 +81,7 @@
         tMaxY += tDeltaY;
         ty += stepY;
       }
-      if (MAP.blocksSight(tx, ty)) {
-        // Let light spill a little onto the wall face so walls read clearly.
-        return Math.min(maxDist, travelled + 14);
-      }
+      if (MAP.blocksSight(tx, ty)) return Math.min(maxDist, travelled + 14);
     }
     return maxDist;
   }
@@ -120,19 +114,28 @@
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = speed * (0.3 + Math.random());
-      particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0, max: 0.5 + Math.random() * 0.6, color, size: 2 + Math.random() * 3 });
+      particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0, max: 0.4 + Math.random() * 0.5, color, size: 2 + Math.random() * 2 });
     }
+  }
+
+  function shock(playerId, x, y) {
+    shocks.push({ playerId, x, y, t: 0 });
+    burst(x, y - 30, VOLTAGE, 22, 200);
+  }
+
+  function flashStation(stationId) {
+    flashes.push({ stationId, t: 0 });
   }
 
   function ventPuff(x, y) {
     ventPuffs.push({ x, y, t: 0 });
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 12; i++) {
       const a = Math.random() * Math.PI * 2;
-      particles.push({ x, y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 40 - 30, life: 0, max: 0.8, color: 'rgba(180,190,210,0.7)', size: 5 + Math.random() * 5, smoke: true });
+      particles.push({ x, y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 40 - 30, life: 0, max: 0.7, color: 'rgba(234,241,247,0.5)', size: 4 + Math.random() * 4, smoke: true });
     }
   }
 
-  function updateParticles(dt) {
+  function updateEffects(dt) {
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life += dt;
@@ -145,182 +148,175 @@
       p.vx *= 1 - dt * 2.5;
       p.vy = p.vy * (1 - dt * 2.5) + (p.smoke ? -20 : 120) * dt;
     }
-    for (let i = ventPuffs.length - 1; i >= 0; i--) {
-      ventPuffs[i].t += dt;
-      if (ventPuffs[i].t > 0.6) ventPuffs.splice(i, 1);
+    for (const list of [ventPuffs, shocks, flashes]) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        list[i].t += dt;
+        if (list[i].t > 0.9) list.splice(i, 1);
+      }
     }
   }
 
   // ---------------------------------------------------------------------------
   // Drawing
 
-  function drawStars(time) {
-    const g = ctx.createRadialGradient(width * 0.3, height * 0.2, 0, width * 0.5, height * 0.5, Math.max(width, height));
-    g.addColorStop(0, '#111a33');
-    g.addColorStop(0.5, '#070a14');
-    g.addColorStop(1, '#03040a');
-    ctx.fillStyle = g;
+  function drawSheet() {
+    // Off-plan area: deep sheet with a drafting grid locked to world space.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = window.World.VOID;
     ctx.fillRect(0, 0, width, height);
-    const spanX = width + 200;
-    const spanY = height + 200;
-    for (const s of stars) {
-      const px = ((s.x * spanX - camera.x * s.z * 0.15) % spanX + spanX) % spanX - 100;
-      const py = ((s.y * spanY - camera.y * s.z * 0.15) % spanY + spanY) % spanY - 100;
-      const a = 0.35 + 0.4 * s.z + 0.25 * Math.sin(time * 1.5 + s.tw);
-      ctx.fillStyle = `rgba(210,225,255,${a})`;
-      const size = s.z > 0.85 ? 2 : 1;
-      ctx.fillRect(px, py, size, size);
+    const step = T * zoom;
+    const offX = ((width / 2 - camera.x * zoom) % step + step) % step;
+    const offY = ((height / 2 - camera.y * zoom) % step + step) % step;
+    ctx.strokeStyle = 'rgba(234,241,247,0.05)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = offX; x < width; x += step) { ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, height); }
+    for (let y = offY; y < height; y += step) { ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(width, Math.round(y) + 0.5); }
+    ctx.stroke();
+  }
+
+  function jaggedLine(x1, y1, x2, y2, jitter) {
+    ctx.moveTo(x1, y1);
+    const segs = 6;
+    for (let i = 1; i < segs; i++) {
+      const k = i / segs;
+      ctx.lineTo(x1 + (x2 - x1) * k + (Math.random() - 0.5) * jitter, y1 + (y2 - y1) * k + (Math.random() - 0.5) * jitter);
     }
+    ctx.lineTo(x2, y2);
   }
 
   function drawDynamicProps(view, time) {
-    // Reactor core glow
+    // Reactor core: a slow rotating dashed ring; red and fast when overheating.
     const core = MAP.BLOCKERS.find(b => b.type === 'core');
     const cx = (core.x + core.w / 2) * T;
     const cy = (core.y + core.h / 2) * T;
     const critical = view.sabotage && view.sabotage.type === 'reactor';
-    const pulse = 0.5 + 0.5 * Math.sin(time * (critical ? 9 : 2.2));
-    const coreColor = critical ? '255,60,80' : '255,138,61';
-    let g = ctx.createRadialGradient(cx, cy, 6, cx, cy, 70 + pulse * 14);
-    g.addColorStop(0, `rgba(255,240,220,${0.95})`);
-    g.addColorStop(0.3, `rgba(${coreColor},${0.75 + pulse * 0.2})`);
-    g.addColorStop(1, `rgba(${coreColor},0)`);
-    ctx.fillStyle = g;
+    ctx.save();
+    ctx.strokeStyle = critical ? FAULT : VOLTAGE;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 8]);
+    ctx.lineDashOffset = -time * (critical ? 120 : 20);
     ctx.beginPath();
-    ctx.arc(cx, cy, 90, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Engine exhaust glow
-    for (const b of MAP.BLOCKERS) {
-      if (b.type === 'engine') {
-        const ex = (b.x + b.w / 2) * T;
-        const ey = (b.y + b.h) * T;
-        g = ctx.createRadialGradient(ex, ey, 2, ex, ey, 40);
-        g.addColorStop(0, `rgba(120,220,255,${0.7 + 0.3 * Math.sin(time * 14 + b.x)})`);
-        g.addColorStop(1, 'rgba(120,220,255,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(ex - 40, ey - 40, 80, 80);
-      } else if (b.type === 'server') {
-        for (let i = 0; i < 10; i++) {
-          const on = Math.sin(time * 3 + i * 1.7 + b.y) > 0.2;
-          ctx.fillStyle = on ? (i % 3 ? '#4dff9c' : '#3ef0ff') : '#1f2a33';
-          ctx.fillRect(b.x * T + 14, b.y * T + 12 + i * 13, 4, 4);
-        }
-      }
-    }
+    ctx.arc(cx, cy, core.w * T / 2 - 18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
     // Emergency button
     const bx = MAP.EMERGENCY_BUTTON.x * T;
-    const by = MAP.EMERGENCY_BUTTON.y * T - 6;
-    g = ctx.createRadialGradient(bx, by, 4, bx, by, 46);
-    g.addColorStop(0, `rgba(255,77,94,${0.5 + 0.25 * Math.sin(time * 3)})`);
-    g.addColorStop(1, 'rgba(255,77,94,0)');
-    ctx.fillStyle = g;
+    const by = MAP.EMERGENCY_BUTTON.y * T;
+    ctx.fillStyle = FAULT;
     ctx.beginPath();
-    ctx.arc(bx, by, 46, 0, Math.PI * 2);
+    ctx.arc(bx, by, 13, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#2a3042';
+    ctx.strokeStyle = '#eaf1f7';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(bx, by + 6, 20, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const dome = ctx.createRadialGradient(bx - 5, by - 6, 2, bx, by, 16);
-    dome.addColorStop(0, '#ffb0ba');
-    dome.addColorStop(0.4, '#ff3b5c');
-    dome.addColorStop(1, '#8c1428');
-    ctx.fillStyle = dome;
-    ctx.beginPath();
-    ctx.ellipse(bx, by, 15, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(bx, by, 19, 0, Math.PI * 2);
+    ctx.stroke();
 
-    // My task markers: pulsing amber outline + bobbing arrow
+    // Your repairs: yellow brackets around the panel symbol.
     if (view.taskStations) {
+      ctx.strokeStyle = VOLTAGE;
+      ctx.lineWidth = 3;
+      const pulse = 3 + Math.sin(time * 4) * 2;
       for (const id of view.taskStations) {
         const s = MAP.stationById[id];
         if (!s) continue;
-        const sx = s.x * T;
-        const wallY = (Math.floor(s.y) - 1) * T;
-        const a = 0.55 + 0.45 * Math.sin(time * 4);
-        ctx.strokeStyle = `rgba(255,210,63,${a})`;
-        ctx.lineWidth = 3;
-        roundRect(ctx, sx - 21, wallY + 7, 42, 36, 6);
+        const x = s.x * T;
+        const y = Math.floor(s.y) * T - 4;
+        const r = 20 + pulse;
+        ctx.beginPath();
+        ctx.moveTo(x - r, y - r + 8); ctx.lineTo(x - r, y - r); ctx.lineTo(x - r + 8, y - r);
+        ctx.moveTo(x + r - 8, y - r); ctx.lineTo(x + r, y - r); ctx.lineTo(x + r, y - r + 8);
+        ctx.moveTo(x + r, y + r - 8); ctx.lineTo(x + r, y + r); ctx.lineTo(x + r - 8, y + r);
+        ctx.moveTo(x - r + 8, y + r); ctx.lineTo(x - r, y + r); ctx.lineTo(x - r, y + r - 8);
         ctx.stroke();
       }
     }
 
-    // Sabotage repair points flash red
+    // A panel just finished nearby: white flash on its symbol.
+    for (const f of flashes) {
+      const s = MAP.stationById[f.stationId];
+      if (!s) continue;
+      const k = 1 - f.t / 0.9;
+      ctx.fillStyle = `rgba(234,241,247,${k * 0.9})`;
+      ctx.fillRect(s.x * T - 14, Math.floor(s.y) * T - 14, 28, 20);
+      ctx.strokeStyle = `rgba(234,241,247,${k})`;
+      ctx.lineWidth = 2;
+      const grow = 14 + f.t * 40;
+      ctx.strokeRect(s.x * T - grow, Math.floor(s.y) * T - 4 - grow, grow * 2, grow * 2);
+    }
+
+    // Sabotage repair points
     if (view.sabotage) {
       for (const f of MAP.FIXES) {
         if (f.sabotage !== view.sabotage.type) continue;
-        const fx = f.x * T;
-        const fy = f.mount === 'pad' ? f.y * T : (Math.floor(f.y) - 0.5) * T;
         const held = view.sabotage.held && view.sabotage.held.includes(f.id);
-        const a = held ? 0.9 : 0.4 + 0.4 * Math.sin(time * 8);
-        g = ctx.createRadialGradient(fx, fy, 2, fx, fy, 50);
-        g.addColorStop(0, held ? `rgba(77,255,156,${a})` : `rgba(255,59,92,${a})`);
-        g.addColorStop(1, 'rgba(255,59,92,0)');
-        ctx.fillStyle = g;
+        const x = f.x * T;
+        const y = f.mount === 'pad' ? f.y * T : Math.floor(f.y) * T - 4;
+        ctx.strokeStyle = held ? VOLTAGE : FAULT;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(fx, fy, 50, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Vents highlighted for infiltrators
-    if (view.showVents) {
-      for (const v of MAP.VENTS) {
-        ctx.strokeStyle = `rgba(255,77,94,${0.25 + 0.2 * Math.sin(time * 3 + v.x)})`;
-        ctx.lineWidth = 2;
-        roundRect(ctx, v.x * T - 23, v.y * T - 17, 46, 34, 7);
+        ctx.arc(x, y, 26 + Math.sin(time * 8) * 4, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
+
+    if (view.showVents) {
+      ctx.strokeStyle = FAULT;
+      ctx.lineWidth = 2;
+      for (const v of MAP.VENTS) ctx.strokeRect(v.x * T - 22, v.y * T - 16, 44, 32);
+    }
     for (const puff of ventPuffs) {
-      const v = MAP.VENTS.find(q => Math.hypot(q.x * T - puff.x, q.y * T - puff.y) < 10);
-      if (!v) continue;
-      const lift = Math.sin(Math.min(1, puff.t / 0.6) * Math.PI) * 10;
-      ctx.fillStyle = '#4b566f';
-      roundRect(ctx, v.x * T - 20, v.y * T - 14 - lift, 40, 28, 5);
-      ctx.fill();
+      const lift = Math.sin(Math.min(1, puff.t / 0.6) * Math.PI) * 8;
+      ctx.strokeStyle = '#eaf1f7';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(puff.x - 18, puff.y - 12 - lift, 36, 24);
     }
   }
 
-  function drawTargetRing(x, y, color, time) {
+  function drawShockArcs(positions) {
     ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([6, 6]);
-    ctx.lineDashOffset = -time * 30;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 26, 10, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.lineCap = 'round';
+    for (const s of shocks) {
+      const p = positions.get(s.playerId) || s;
+      const k = 1 - s.t / 0.9;
+      ctx.strokeStyle = `rgba(255,210,31,${k})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 26 + Math.random() * 22;
+        jaggedLine(p.x, p.y - 30, p.x + Math.cos(a) * r, p.y - 30 + Math.sin(a) * r, 12);
+      }
+      ctx.stroke();
+      // A bolt from above the head
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      jaggedLine(p.x + (Math.random() - 0.5) * 20, p.y - 110, p.x, p.y - 45, 22);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
   function drawNameTag(p, sx, sy) {
-    const label = p.name;
-    ctx.font = `600 ${Math.round(13 * Math.max(0.85, zoom))}px 'Chakra Petch', sans-serif`;
+    const size = Math.round(14 * Math.max(0.85, zoom));
+    ctx.font = `700 ${size}px 'Atkinson Hyperlegible', sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const w = ctx.measureText(label).width + 14;
-    const h = 20 * Math.max(0.85, zoom);
-    ctx.fillStyle = 'rgba(5,8,15,0.6)';
-    roundRect(ctx, sx - w / 2, sy - h / 2, w, h, h / 2);
-    ctx.fill();
-    ctx.fillStyle = p.tagColor || '#e6edf7';
-    ctx.fillText(label, sx, sy + 1);
-    if (p.tagNote) {
-      ctx.font = `700 ${Math.round(9 * Math.max(0.85, zoom))}px 'Chakra Petch', sans-serif`;
-      ctx.fillStyle = p.tagColor || '#e6edf7';
-      ctx.fillText(p.tagNote, sx, sy - h * 0.9);
-    }
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(10,30,59,0.9)';
+    ctx.strokeText(p.name, sx, sy);
+    ctx.fillStyle = p.ally ? FAULT : p.ghost ? '#a9c0d9' : '#eaf1f7';
+    ctx.fillText(p.name, sx, sy);
   }
 
   function render(view) {
     if (!ctx) return;
     const { time, dt } = view;
-    updateParticles(dt);
+    updateEffects(dt);
 
-    // Camera follows the local player smoothly.
     if (!camera.ready || view.snapCamera) {
       camera.x = view.me.x;
       camera.y = view.me.y - 20;
@@ -334,10 +330,8 @@
     const sx = (Math.random() - 0.5) * shakeAmount;
     const sy = (Math.random() - 0.5) * shakeAmount;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawStars(time);
+    drawSheet();
 
-    // World space
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * (width / 2 - camera.x * zoom + sx), dpr * (height / 2 - camera.y * zoom + sy));
     const world = window.World.canvas;
     const viewW = width / zoom;
@@ -354,33 +348,34 @@
     const visionPx = view.me.vision * T;
     const canSee = (x, y) => ghostView || (Math.hypot(x - view.me.x, y - view.me.y) <= visionPx + 10 && hasLineOfSight(view.me.x, view.me.y - 10, x, y - 10));
 
-    // Bodies
     for (const b of view.bodies) {
       if (!canSee(b.x, b.y)) continue;
       drawBody(ctx, b.x, b.y, b.color, b.mask, { time, facing: b.facing });
-      if (view.reportTarget === b.id) drawTargetRing(b.x, b.y, 'rgba(255,181,71,0.9)', time);
+      if (view.reportTarget === b.id) {
+        ctx.strokeStyle = VOLTAGE;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.lineDashOffset = -time * 30;
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y, 34, 13, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
 
-    // Characters, back to front
     const visible = view.players.filter(p => p.isMe || canSee(p.x, p.y));
     visible.sort((a, b) => a.y - b.y);
+    const positions = new Map(view.players.map(p => [p.id, p]));
     for (const p of visible) {
       if (p.inVent) continue;
-      if (view.killTarget === p.id) drawTargetRing(p.x, p.y, 'rgba(255,59,92,0.95)', time);
       drawCharacter(ctx, p.x, p.y, p.color, p.mask, {
-        facing: p.facing,
-        walk: p.walk,
-        moving: p.moving,
-        ghost: p.ghost,
-        time: time + p.seed,
-        glow: p.glow,
+        facing: p.facing, walk: p.walk, moving: p.moving, ghost: p.ghost, time: time + p.seed, glow: p.glow,
       });
     }
+    drawShockArcs(positions);
 
-    // Particles
     for (const p of particles) {
-      const a = 1 - p.life / p.max;
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = 1 - p.life / p.max;
       ctx.fillStyle = p.color;
       if (p.smoke) {
         ctx.beginPath();
@@ -392,16 +387,14 @@
     }
     ctx.globalAlpha = 1;
 
-    // Fog of war / lighting
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawFog(view, sx, sy, time);
 
-    // Name tags on top of the fog, only for players we can see
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const p of visible) {
       if (p.inVent) continue;
       const s = worldToScreen(p.x + sx / zoom, p.y + sy / zoom);
-      drawNameTag(p, s.x, s.y - 68 * zoom);
+      drawNameTag(p, s.x, s.y - 70 * zoom);
     }
 
     drawScreenEffects(view, time);
@@ -410,61 +403,54 @@
   function drawFog(view, sx, sy, time) {
     const fw = fog.width;
     const fh = fog.height;
-    const fs = fw / width; // fog scale relative to CSS pixels
+    const fs = fw / width;
     fctx.setTransform(1, 0, 0, 1, 0, 0);
     fctx.globalCompositeOperation = 'source-over';
     fctx.clearRect(0, 0, fw, fh);
-    if (!view.me.alive) {
-      fctx.fillStyle = 'rgba(10,14,30,0.18)';
-      fctx.fillRect(0, 0, fw, fh);
-    } else {
-      const lightsOut = view.sabotage && view.sabotage.type === 'lights';
-      fctx.fillStyle = lightsOut ? 'rgba(2,3,8,0.96)' : 'rgba(4,6,14,0.8)';
-      fctx.fillRect(0, 0, fw, fh);
-      const radius = view.me.vision * T;
-      const flicker = lightsOut ? 1 + Math.sin(time * 23) * 0.03 : 1;
-      const ox = view.me.x;
-      const oy = view.me.y - 10;
-      const poly = visibilityPolygon(ox, oy, radius * flicker);
-      fctx.setTransform(fs * zoom, 0, 0, fs * zoom, fs * (width / 2 - camera.x * zoom + sx), fs * (height / 2 - camera.y * zoom + sy));
-      fctx.globalCompositeOperation = 'destination-out';
-      const g = fctx.createRadialGradient(ox, oy, radius * 0.15, ox, oy, radius * flicker);
-      g.addColorStop(0, 'rgba(0,0,0,1)');
-      g.addColorStop(0.7, 'rgba(0,0,0,0.92)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      fctx.fillStyle = g;
-      fctx.beginPath();
-      fctx.moveTo(poly[0], poly[1]);
-      for (let i = 2; i < poly.length; i += 2) fctx.lineTo(poly[i], poly[i + 1]);
-      fctx.closePath();
-      fctx.fill();
-    }
+    if (!view.me.alive) return;
+    const lightsOut = view.sabotage && view.sabotage.type === 'lights';
+    // Outside your sight the plan stays readable but people vanish.
+    fctx.fillStyle = lightsOut ? 'rgba(8,22,44,0.94)' : 'rgba(10,30,59,0.7)';
+    fctx.fillRect(0, 0, fw, fh);
+    const radius = view.me.vision * T * (lightsOut ? 1 + Math.sin(time * 23) * 0.03 : 1);
+    const ox = view.me.x;
+    const oy = view.me.y - 10;
+    const poly = visibilityPolygon(ox, oy, radius);
+    fctx.setTransform(fs * zoom, 0, 0, fs * zoom, fs * (width / 2 - camera.x * zoom + sx), fs * (height / 2 - camera.y * zoom + sy));
+    fctx.globalCompositeOperation = 'destination-out';
+    const g = fctx.createRadialGradient(ox, oy, radius * 0.2, ox, oy, radius);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.75, 'rgba(0,0,0,0.95)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    fctx.fillStyle = g;
+    fctx.beginPath();
+    fctx.moveTo(poly[0], poly[1]);
+    for (let i = 2; i < poly.length; i += 2) fctx.lineTo(poly[i], poly[i + 1]);
+    fctx.closePath();
+    fctx.fill();
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(fog, 0, 0, fw, fh, 0, 0, width * dpr, height * dpr);
   }
 
   function drawScreenEffects(view, time) {
-    if (view.sabotage) {
-      const critical = view.sabotage.type === 'reactor';
-      const pulse = 0.5 + 0.5 * Math.sin(time * (critical ? 6 : 3));
-      const a = critical ? 0.22 + pulse * 0.25 : 0.08 + pulse * 0.08;
-      const g = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.3, width / 2, height / 2, Math.max(width, height) * 0.75);
-      g.addColorStop(0, 'rgba(255,40,70,0)');
-      g.addColorStop(1, `rgba(255,40,70,${a})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, width, height);
+    if (view.sabotage && view.sabotage.type === 'reactor') {
+      // Hazard frame that pulses while the reactor overheats.
+      const a = 0.35 + 0.35 * Math.sin(time * 6);
+      ctx.strokeStyle = `rgba(255,90,78,${a})`;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, width - 10, height - 10);
     }
-    // Subtle vignette + scanlines for the CRT-console vibe
-    const v = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.45, width / 2, height / 2, Math.max(width, height) * 0.8);
-    v.addColorStop(0, 'rgba(0,0,0,0)');
-    v.addColorStop(1, 'rgba(0,0,0,0.45)');
-    ctx.fillStyle = v;
-    ctx.fillRect(0, 0, width, height);
     if (!view.me.alive) {
-      ctx.fillStyle = 'rgba(120,160,255,0.05)';
-      for (let y = (time * 40) % 4; y < height; y += 4) ctx.fillRect(0, y, width, 1);
+      ctx.strokeStyle = 'rgba(169,192,217,0.5)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 10]);
+      ctx.strokeRect(10, 10, width - 20, height - 20);
+      ctx.setLineDash([]);
     }
   }
 
-  window.Renderer = { init, render, resize, shake, burst, ventPuff, worldToScreen, screenToWorld, hasLineOfSight, get zoom() { return zoom; } };
+  window.Renderer = {
+    init, render, resize, shake, burst, shock, flashStation, ventPuff, worldToScreen, screenToWorld, hasLineOfSight,
+    get zoom() { return zoom; },
+  };
 })();
