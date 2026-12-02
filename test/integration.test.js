@@ -86,7 +86,7 @@ test('supports lobby, private state, reconnect, and return to lobby', async t =>
 
     const page = await fetch(`${baseUrl}/`);
     assert.equal(page.status, 200);
-    const font = await fetch(`${baseUrl}/fonts/chakra-petch/latin-600.css`);
+    const font = await fetch(`${baseUrl}/fonts/big-shoulders-stencil-display/latin-700.css`);
     assert.equal(font.status, 200, 'bundled fonts are served for offline play');
 
     const joined = [];
