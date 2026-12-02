@@ -446,7 +446,7 @@ body.touch-mode .joystick-zone { display: block; }
 /* Killed */
 .killed { background: #000; z-index: 29; padding: 0; overflow: hidden; }
 #killed-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.killed-text { position: relative; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 9vw, 96px); letter-spacing: 0.2em; color: var(--red); text-shadow: 3px 0 #3ef0ff, -3px 0 #ff3b5c; animation: glitch-text 0.3s infinite steps(2); }
+.killed-text { position: relative; margin-top: 64vh; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 9vw, 96px); letter-spacing: 0.2em; color: var(--red); text-shadow: 3px 0 #3ef0ff, -3px 0 #ff3b5c; animation: glitch-text 0.3s infinite steps(2); }
 
 /* End */
 .end { background: radial-gradient(ellipse at 50% 30%, rgba(20, 30, 60, 0.97), rgba(2, 3, 8, 0.99)); z-index: 26; overflow-y: auto; align-items: flex-start; }
