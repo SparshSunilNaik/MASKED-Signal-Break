@@ -76,6 +76,14 @@
       [392, 523, 659].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.6, vol: 0.08, delay: 0.5 + i * 0.12 }));
     },
     reveal: () => { tone({ freq: 70, type: 'sine', dur: 1.8, vol: 0.35, attack: 0.02 }); noise({ dur: 0.8, vol: 0.15, filter: 200, sweepTo: 80 }); },
+    // Arc of current through your own suit.
+    zap: () => {
+      noise({ dur: 0.35, vol: 0.45, filter: 3200, sweepTo: 900, q: 3 });
+      tone({ freq: 60, type: 'sawtooth', dur: 0.4, vol: 0.25 });
+      tone({ freq: 1800, to: 300, type: 'square', dur: 0.12, vol: 0.06 });
+    },
+    // Somebody else got hit nearby.
+    zapFar: () => noise({ dur: 0.25, vol: 0.16, filter: 2600, sweepTo: 1200, q: 4 }),
     kill: () => { noise({ dur: 0.35, vol: 0.4, filter: 2500, sweepTo: 300, q: 0.7 }); tone({ freq: 180, to: 40, type: 'sawtooth', dur: 0.4, vol: 0.25 }); },
     killed: () => {
       noise({ dur: 1.2, vol: 0.4, filter: 5000, sweepTo: 200, q: 0.4 });

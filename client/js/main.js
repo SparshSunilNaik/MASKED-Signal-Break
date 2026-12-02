@@ -67,35 +67,45 @@
     me.y = pos.y;
   });
 
-  Net.on('killed', data => {
+  // You were hit by a surge: from a Corrupted repair or a station fault — you can't tell which.
+  Net.on('shocked', data => {
+    window.Renderer.shake(12);
+    SFX.play('zap');
+    Hud.flashDamage(data.signal);
+  });
+
+  // Someone near you was hit. Everyone in view sees the arc, nobody sees its source.
+  Net.on('shockFx', data => {
+    window.Renderer.shock(data.playerId, data.x, data.y);
+    if (data.playerId !== playerId) SFX.play('zapFar');
+  });
+
+  // A repair panel nearby just finished — the only clue tying a shock to a person.
+  Net.on('panelFlash', data => window.Renderer.flashStation(data.stationId));
+
+  Net.on('flatlined', () => {
     TaskUI.close();
     const mine = rosterById[playerId];
-    Hud.playKilled(data.killerColor, data.killerMask, mine || { mask: 0 });
+    Hud.playFlatline(mine || { color: 'bone', mask: 0 });
     deathSeen = true;
   });
 
-  Net.on('killConfirmed', pos => {
-    window.Renderer.burst(pos.x, pos.y - 20, '#ff3b5c', 28, 220);
-    window.Renderer.shake(14);
-    SFX.play('kill');
-  });
-
-  Net.on('sfx', data => {
-    if (data.name === 'kill' && state && state.self && state.self.role !== 'infiltrator') {
-      window.Renderer.burst(data.x, data.y - 20, '#3ef0ff', 16, 160);
-    }
+  // The private moment: your own repair just hurt someone.
+  Net.on('awakened', data => {
+    SFX.play('reveal');
+    Hud.showAwakening(data.victimName, data.victimColor);
   });
 
   Net.on('sabotage', ({ type }) => {
     SFX.play('sabotage');
     window.Renderer.shake(6);
-    const text = { lights: 'Lights are out!', comms: 'Comms have been jammed!', reactor: 'REACTOR MELTDOWN IMMINENT' }[type];
+    const text = { lights: 'Lights out', comms: 'Comms jammed', reactor: 'Reactor overheating' }[type];
     toast(text, 'error big');
   });
 
   Net.on('sabotageFixed', ({ type }) => {
     SFX.play('fixed');
-    toast(`${{ lights: 'Lights', comms: 'Comms', reactor: 'Reactor' }[type]} restored`, 'good');
+    toast(`${{ lights: 'Lights', comms: 'Comms', reactor: 'Reactor' }[type]} restored.`, 'good');
     if (openPanel && openPanel.type === 'fix') TaskUI.close();
   });
 
@@ -106,7 +116,7 @@
     closeSabotageMenu();
     Hud.toggleMap(false);
     SFX.play(data.reason === 'body' ? 'body' : 'meeting');
-    Hud.splash(data.reason === 'body' ? 'BODY REPORTED' : 'EMERGENCY MEETING', `called by ${data.callerName}`, data.reason === 'body' ? 'body' : '');
+    Hud.splash(data.reason === 'body' ? 'Body reported' : 'Emergency meeting', `Called by ${data.callerName}`, data.reason === 'body' ? 'body' : '');
   });
 
   Net.on('voteCast', () => SFX.play('voteOther'));
@@ -180,6 +190,7 @@
 
   function hideMatchOverlays() {
     Hud.hideIntro();
+    Hud.hideAwakening();
     Hud.hideMeeting();
     Hud.hideEjection();
     Hud.hideEnd();
@@ -273,10 +284,10 @@
   }
 
   function computeInteractions() {
-    const res = { use: null, report: null, kill: null, vent: null };
+    const res = { use: null, report: null, vent: null };
     if (!state || !state.self || phase !== 'playing') return res;
     const self = state.self;
-    const isInf = self.role === 'infiltrator' && self.alive;
+    const awakened = self.role === 'corrupted' && self.alive;
     const range = C.USE_RANGE * T;
 
     if (!self.inVent) {
@@ -285,7 +296,7 @@
         for (const f of MAP.FIXES) {
           if (f.sabotage !== state.sabotage.type) continue;
           if (dist(me.x, me.y, f.x * T, f.y * T) <= range) {
-            res.use = { kind: 'fix', fix: f, label: f.sabotage === 'reactor' ? 'Hold' : 'Repair', icon: '🔧' };
+            res.use = { kind: 'fix', fix: f, label: f.sabotage === 'reactor' ? 'Hold' : 'Repair', icon: 'wrench' };
             break;
           }
         }
@@ -298,10 +309,14 @@
           const d = dist(me.x, me.y, s.x * T, s.y * T);
           if (d <= range && (!best || d < best.d)) best = { d, task: t, station: s };
         }
-        if (best) res.use = { kind: best.task.fake ? 'fake' : 'task', task: best.task, station: best.station, label: best.task.fake ? 'Pretend' : 'Use', icon: '✋' };
+        if (best) res.use = { kind: 'task', task: best.task, station: best.station, label: 'Repair', icon: 'hand' };
+      }
+      if (!res.use && self.alive && dist(me.x, me.y, MAP.VITALS.x * T, MAP.VITALS.y * T) <= range) {
+        const full = self.signal >= self.signalMax;
+        res.use = { kind: 'heal', label: 'Scan', icon: 'pulse', disabled: full || self.healCooldown > 0, cd: self.healCooldown };
       }
       if (!res.use && self.alive && dist(me.x, me.y, MAP.EMERGENCY_BUTTON.x * T, MAP.EMERGENCY_BUTTON.y * T) <= C.BUTTON_RANGE * T) {
-        res.use = { kind: 'button', label: 'Meeting', icon: '📢', disabled: self.emergencyLeft <= 0 || self.emergencyCooldown > 0, cd: self.emergencyCooldown };
+        res.use = { kind: 'button', label: 'Meeting', icon: 'siren', disabled: self.emergencyLeft <= 0 || self.emergencyCooldown > 0, cd: self.emergencyCooldown };
       }
       if (self.alive) {
         for (const b of state.bodies) {
@@ -311,15 +326,7 @@
           }
         }
       }
-      if (isInf) {
-        let best = null;
-        for (const o of others.values()) {
-          const r = rosterById[o.id];
-          if (!o.alive || !r || r.role === 'infiltrator' || r.role === 'masked') continue;
-          const d = dist(me.x, me.y, o.x, o.y);
-          if (d <= C.KILL_RANGE * T && window.Renderer.hasLineOfSight(me.x, me.y - 10, o.x, o.y - 10) && (!best || d < best.d)) best = { d, id: o.id };
-        }
-        res.kill = best ? best.id : null;
+      if (awakened) {
         for (const v of MAP.VENTS) {
           if (dist(me.x, me.y, v.x * T, v.y * T) <= C.VENT_RANGE * T) {
             res.vent = v;
@@ -342,9 +349,9 @@
         if (u.kind === 'task') {
           reply = await Net.call('startTask', { taskId: u.task.id });
           if (reply.ok) openTask(u.task, u.station);
-        } else if (u.kind === 'fake') {
-          toast('Decoy task — act busy for a few seconds.', '');
-          return;
+        } else if (u.kind === 'heal') {
+          reply = await Net.call('startHeal');
+          if (reply.ok) openHeal();
         } else if (u.kind === 'fix') {
           openFix(u.fix);
           return;
@@ -356,10 +363,6 @@
       case 'report':
         if (!interactions.report) return;
         reply = await Net.call('report', { bodyId: interactions.report.id });
-        break;
-      case 'kill':
-        if (!interactions.kill) return;
-        reply = await Net.call('kill', { targetId: interactions.kill });
         break;
       case 'vent':
         if (self.inVent) reply = await Net.call('vent', { action: 'exit' });
@@ -375,7 +378,7 @@
         }
         break;
       case 'sabotage':
-        if (self.role !== 'infiltrator' || !self.alive) return;
+        if (self.role !== 'corrupted' || !self.alive) return;
         sabotageMenuOpen = !sabotageMenuOpen;
         SFX.play('click');
         renderSabotageMenu();
@@ -415,8 +418,29 @@
       onComplete: async () => {
         const reply = await Net.call('completeTask', { taskId: task.id });
         if (reply.ok) {
-          window.Renderer.burst(me.x, me.y - 40, '#4dff9c', 20, 140);
           toast(`${task.name} complete`, 'good');
+        } else {
+          toast(reply.error, 'error');
+        }
+      },
+      onClose: () => {
+        openPanel = null;
+        Input.setEnabled(true);
+      },
+    });
+  }
+
+  function openHeal() {
+    openPanel = { type: 'heal' };
+    Input.setEnabled(false);
+    TaskUI.open(MAP.VITALS.kind, {
+      title: MAP.VITALS.name,
+      location: 'Med Bay',
+      onComplete: async () => {
+        const reply = await Net.call('completeHeal');
+        if (reply.ok) {
+          SFX.play('fixed');
+          toast(`Signal restored · ${reply.signal}/${state.self.signalMax}`, 'good');
         } else {
           toast(reply.error, 'error');
         }
@@ -461,7 +485,6 @@
 
   Input.on('use', () => act('use'));
   Input.on('report', () => act('report'));
-  Input.on('kill', () => act('kill'));
   Input.on('vent', () => act('vent'));
   Input.on('sabotage', () => act('sabotage'));
   Input.on('map', () => {
@@ -477,7 +500,7 @@
   document.getElementById('map-btn').addEventListener('click', () => Hud.toggleMap());
   document.getElementById('mute-btn').addEventListener('click', () => Menus.toggleMute());
   document.getElementById('abort-btn').addEventListener('click', async () => {
-    if (!window.confirm('End this match for everyone?')) return;
+    if (!window.confirm('End this match for everyone and show the results?')) return;
     const reply = await Net.call('abort');
     if (!reply.ok) toast(reply.error, 'error');
   });
@@ -546,27 +569,25 @@
     Hud.setRoom(room ? room.name : 'Corridor');
 
     // Assemble the render view
-    const iAmInf = self.role === 'infiltrator';
+    const iAmCorrupted = self.role === 'corrupted';
     const players = [];
     const myRoster = rosterById[playerId];
     if (myRoster) {
       players.push({
         id: playerId, isMe: true, x: me.x, y: me.y, facing: me.facing, moving: me.moving, walk: me.walk,
         color: myRoster.color, mask: myRoster.mask, name: myRoster.name, ghost: !self.alive, inVent: self.inVent, seed: 0,
-        tagColor: iAmInf ? '#ff6b80' : '#ffffff', glow: iAmInf ? '#ff8094' : undefined,
+        tagColor: null, glow: iAmCorrupted ? '#ff5a36' : undefined,
       });
     }
     for (const o of others.values()) {
       const r = rosterById[o.id];
       if (!r) continue;
-      const ally = iAmInf && r.role === 'infiltrator';
-      const masked = iAmInf && r.role === 'masked';
+      const ally = iAmCorrupted && r.role === 'corrupted';
       players.push({
         id: o.id, x: o.x, y: o.y, facing: o.facing, moving: o.moving, walk: o.walk, color: r.color, mask: r.mask, name: r.name,
         ghost: !o.alive, seed: o.seed,
-        tagColor: ally ? '#ff6b80' : masked ? '#c9a6ff' : !o.alive ? '#9fb6ff' : '#e6edf7',
-        tagNote: masked ? 'MASKED' : null,
-        glow: ally ? '#ff8094' : undefined,
+        ally,
+        glow: ally ? '#ff5a36' : undefined,
       });
     }
     window.Renderer.render({
@@ -576,9 +597,8 @@
       players,
       bodies: state.bodies,
       sabotage: state.sabotage,
-      taskStations: self.tasks.some(t => t.hidden) ? [] : self.tasks.filter(t => !t.done && !t.fake).map(t => t.stationId),
-      showVents: iAmInf && self.alive,
-      killTarget: interactions.kill,
+      taskStations: self.tasks.some(t => t.hidden) ? [] : self.tasks.filter(t => !t.done).map(t => t.stationId),
+      showVents: iAmCorrupted && self.alive,
       reportTarget: interactions.report ? interactions.report.id : null,
       snapCamera,
     });
@@ -589,7 +609,7 @@
 
   function updateActions() {
     const self = state.self;
-    const inf = self.role === 'infiltrator' && self.alive;
+    const awakened = self.role === 'corrupted' && self.alive;
     const u = interactions.use;
     const playing = phase === 'playing';
     Hud.setActions({
@@ -598,14 +618,13 @@
         enabled: playing && Boolean(u) && !u.disabled,
         highlight: Boolean(u),
         label: u ? u.label : 'Use',
-        icon: u ? u.icon : '✋',
-        cd: u && u.kind === 'button' ? u.cd : 0,
+        icon: u ? u.icon : 'hand',
+        cd: u && (u.kind === 'button' || u.kind === 'heal') ? u.cd : 0,
       },
       report: { show: self.alive, enabled: playing && Boolean(interactions.report), highlight: Boolean(interactions.report) },
-      kill: { show: inf, enabled: playing && Boolean(interactions.kill) && self.killCooldown <= 0, highlight: Boolean(interactions.kill) && self.killCooldown <= 0, cd: self.killCooldown },
-      sabotage: { show: inf, enabled: playing && !state.sabotage, cd: self.sabotageCooldown },
+      sabotage: { show: awakened, enabled: playing && !state.sabotage, cd: self.sabotageCooldown },
       vent: {
-        show: inf,
+        show: awakened,
         enabled: playing && (self.inVent || Boolean(interactions.vent)),
         highlight: Boolean(interactions.vent) && !self.inVent,
         label: self.inVent ? 'Exit' : 'Conduit',

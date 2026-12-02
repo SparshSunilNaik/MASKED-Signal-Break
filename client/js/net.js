@@ -17,10 +17,10 @@
   function call(type, payload = {}) {
     return new Promise(resolve => {
       if (!socket.connected) {
-        resolve({ ok: false, error: 'Not connected to the station.' });
+        resolve({ ok: false, error: "You're not connected to the station." });
         return;
       }
-      const timer = setTimeout(() => resolve({ ok: false, error: 'The station did not answer.' }), 4000);
+      const timer = setTimeout(() => resolve({ ok: false, error: "The station didn't answer. Check your Wi-Fi." }), 4000);
       socket.emit(type, payload, reply => {
         clearTimeout(timer);
         resolve(reply || { ok: false, error: 'No reply.' });
@@ -45,8 +45,8 @@
   socket.on('disconnect', () => emitLocal('connection', { connected: false }));
   socket.on('connect_error', () => emitLocal('connection', { connected: false, error: true }));
 
-  ['state', 'correction', 'killed', 'killConfirmed', 'sfx', 'sabotage', 'sabotageFixed', 'meetingCalled',
-    'voteCast', 'ventPuff', 'gameOver', 'kicked'].forEach(type => socket.on(type, data => emitLocal(type, data)));
+  ['state', 'correction', 'shocked', 'shockFx', 'panelFlash', 'flatlined', 'awakened', 'sabotage', 'sabotageFixed',
+    'meetingCalled', 'voteCast', 'ventPuff', 'gameOver', 'kicked'].forEach(type => socket.on(type, data => emitLocal(type, data)));
 
   function setToken(value) {
     token = value;
