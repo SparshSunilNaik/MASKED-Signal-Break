@@ -458,7 +458,7 @@
       if (r.dead) notes.push('Dead');
       else if (!r.connected) notes.push('Disconnected');
       if (ally) notes.push('Corrupted, like you');
-      card.querySelector('.sub').textContent = notes.join(', ');
+      card.querySelector('.sub').textContent = notes.map((n, i) => (i ? n.charAt(0).toLowerCase() + n.slice(1) : n)).join(', ');
       const hasVoted = m.voted.includes(id);
       let badge = card.querySelector('.voted-badge');
       if (hasVoted && !results && !badge) {
