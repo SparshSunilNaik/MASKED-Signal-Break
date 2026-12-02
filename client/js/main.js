@@ -617,7 +617,7 @@
         show: true,
         enabled: playing && Boolean(u) && !u.disabled,
         highlight: Boolean(u),
-        label: u ? u.label : 'Use',
+        label: u ? u.label : 'Repair',
         icon: u ? u.icon : 'hand',
         cd: u && (u.kind === 'button' || u.kind === 'heal') ? u.cd : 0,
       },
