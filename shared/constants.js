@@ -14,7 +14,6 @@
     BASE_SPEED: 230, // pixels per second at speed multiplier 1
 
     USE_RANGE: 1.6, // tiles
-    KILL_RANGE: 1.7, // tiles
     REPORT_RANGE: 3.2, // tiles
     VENT_RANGE: 1.3, // tiles
     BUTTON_RANGE: 2.6, // tiles
@@ -29,13 +28,18 @@
     ROLE_REVEAL_TIME: 5, // seconds the role intro is shown
     VENT_COOLDOWN: 0.6, // seconds between vent actions
     LIGHTS_VISION: 0.35, // crew vision multiplier while lights are sabotaged
+
+    SIGNAL_MAX: 3, // health bars; a shock removes one, zero means flatlined
+    HEAL_COOLDOWN: 20, // seconds between Med Bay vitals scans per player
+    FAULT_MIN_GAP: 35, // seconds between random station faults
+    FAULT_MAX_GAP: 60,
+    FIRST_FAULT_DELAY: 25, // seconds into a round before faults can start
   };
 
   // Host-tunable match settings: default value and allowed range.
   const SETTINGS_SCHEMA = {
-    infiltrators: { label: 'Infiltrators', min: 1, max: 3, step: 1, default: 1 },
-    masked: { label: 'Masked role', type: 'bool', default: true },
-    killCooldown: { label: 'Sever cooldown', min: 10, max: 60, step: 5, default: 25, unit: 's' },
+    corrupted: { label: 'Corrupted', min: 1, max: 3, step: 1, default: 1 },
+    faults: { label: 'Station faults', type: 'bool', default: true },
     tasksPerPlayer: { label: 'Tasks per player', min: 2, max: 8, step: 1, default: 5 },
     discussionTime: { label: 'Discussion time', min: 0, max: 120, step: 15, default: 30, unit: 's' },
     votingTime: { label: 'Voting time', min: 15, max: 180, step: 15, default: 60, unit: 's' },
@@ -45,10 +49,11 @@
     confirmEjects: { label: 'Confirm ejects', type: 'bool', default: true },
   };
 
+  // Everyone is told they are crew. The Corrupted only learn the truth when one
+  // of their repairs shocks somebody.
   const ROLES = {
     CREW: 'crew',
-    INFILTRATOR: 'infiltrator',
-    MASKED: 'masked', // believes they are crew; their tasks secretly do nothing
+    CORRUPTED: 'corrupted',
   };
 
   // Twelve original suit colours. `dark` is used for shading.
