@@ -1,42 +1,51 @@
-// In-match interface: HUD, role intro, meetings, ejection, death and end screens.
+// In-match interface: HUD, intro, Corrupted reveal, meetings, ejection, flatline and end screens.
 (function () {
-  const { MAP, SABOTAGES } = window.SB;
+  const { MAP } = window.SB;
   const $ = id => document.getElementById(id);
   const Art = window.Art;
   const T = MAP.TILE;
-
-  const ROLE_TEXT = {
-    crew: { title: 'CREW', desc: 'Complete your tasks and find the Infiltrators. Report bodies. Trust carefully.' },
-    infiltrator: { title: 'INFILTRATOR', desc: 'Sever the crew without being caught. Sabotage systems and slip through conduits.' },
-  };
 
   function esc(text) {
     return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function fmtTime(s) {
+  function secs(s) {
     return String(Math.max(0, Math.ceil(s)));
+  }
+
+  function initials(name) {
+    return name.slice(0, 2);
   }
 
   // ---------------------------------------------------------------------------
   // HUD
 
   const hud = $('hud');
-  const tasklist = $('tasklist');
-  $('tasklist-toggle').addEventListener('click', () => tasklist.classList.toggle('collapsed'));
-  if (window.innerHeight < 500) tasklist.classList.add('collapsed');
+  const hudBlock = document.querySelector('.hud-block');
+  const toggleBtn = $('tasklist-toggle');
+  toggleBtn.addEventListener('click', () => {
+    const collapsed = hudBlock.classList.toggle('collapsed');
+    toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+  });
+  if (window.innerHeight < 500) {
+    hudBlock.classList.add('collapsed');
+    toggleBtn.setAttribute('aria-expanded', 'false');
+  }
 
   let lastTaskKey = '';
-  function updateHud(state, view) {
+  let lastSignal = null;
+  function updateHud(state) {
     const self = state.self;
-    const rosterMe = state.roster.find(r => r.id === state.you);
-    // Task bar
     const bar = $('taskbar');
-    bar.classList.toggle('jammed', state.taskBar === null);
-    if (state.taskBar !== null) $('taskbar-fill').style.width = `${Math.round(state.taskBar * 100)}%`;
+    const jammed = state.taskBar === null;
+    bar.classList.toggle('jammed', jammed);
+    const pct = jammed ? null : Math.round(state.taskBar * 100);
+    if (!jammed) $('taskbar-fill').style.width = `${pct}%`;
+    $('taskbar-value').textContent = jammed ? '??' : `${pct}%`;
+    bar.setAttribute('aria-valuenow', jammed ? '0' : String(pct));
 
-    // Task list
     const sab = state.sabotage;
+    const corrupted = self.role === 'corrupted';
     const key = JSON.stringify([self.tasks.map(t => [t.id, t.done, t.hidden]), sab && sab.type, self.role, self.alive]);
     if (key !== lastTaskKey) {
       lastTaskKey = key;
@@ -45,52 +54,68 @@
       if (sab && self.alive) {
         const li = document.createElement('li');
         li.className = 'sab';
-        const where = { lights: 'Power Junction', comms: 'Comms', reactor: 'Reactor (2 people)' }[sab.type];
-        li.textContent = `⚠ ${SABOTAGES[sab.type].label.replace('Cut the lights', 'Lights out').replace('Jam comms', 'Comms jammed')} — fix at ${where}`;
+        li.textContent = {
+          lights: 'Lights are out. Restore them in Power Junction.',
+          comms: 'Comms are jammed. Reboot them in Comms.',
+          reactor: 'Reactor overheating. Two people must hold the pads in Reactor.',
+        }[sab.type];
         ul.appendChild(li);
       }
-      if (self.role === 'infiltrator') {
-        const note = document.createElement('li');
-        note.className = 'fake-note';
-        note.textContent = 'Decoy tasks — stand at them to blend in.';
-        ul.appendChild(note);
+      if (corrupted && self.alive) {
+        const li = document.createElement('li');
+        li.className = 'note';
+        li.textContent = 'Each repair you finish shocks whoever is closest.';
+        ul.appendChild(li);
       }
       if (self.tasks.some(t => t.hidden)) {
         const li = document.createElement('li');
         li.className = 'jam';
-        li.textContent = 'Comms jammed — task list unavailable.';
+        li.textContent = 'Comms are down, so your repair list is unavailable.';
         ul.appendChild(li);
       } else {
         for (const t of self.tasks) {
           const li = document.createElement('li');
-          li.className = `${t.done ? 'done' : ''} ${t.fake ? 'fake' : ''}`;
+          if (t.done) li.className = 'done';
           const room = window.World.roomById[t.room];
           li.innerHTML = `<span>${esc(t.name)}</span><span class="room">${esc(room ? room.name : '')}</span>`;
           ul.appendChild(li);
         }
       }
       const done = self.tasks.filter(t => t.done).length;
-      $('tasklist-title').textContent = self.role === 'infiltrator' ? 'Cover story' : `Tasks ${done}/${self.tasks.length}`;
+      $('tasklist-title').textContent = `Repairs ${done} of ${self.tasks.length}`;
     }
 
-    // Role chip
+    // Signal meter
+    if (self.signal !== lastSignal) {
+      const cells = $('signal-cells');
+      cells.innerHTML = '';
+      for (let i = 0; i < self.signalMax; i++) {
+        const c = document.createElement('span');
+        c.className = `signal-cell${i < self.signal ? ' on' : ''}`;
+        cells.appendChild(c);
+      }
+      const sig = $('signal');
+      sig.classList.toggle('low', self.signal <= 1);
+      sig.setAttribute('aria-label', `Your signal: ${self.signal} of ${self.signalMax}`);
+      lastSignal = self.signal;
+    }
+    $('signal').classList.toggle('hidden', !self.alive);
+
     const chip = $('role-chip');
-    const roleClass = !self.alive ? 'ghost' : self.role;
-    chip.className = `role-chip ${roleClass}`;
-    chip.textContent = !self.alive ? 'Ghost' : self.role === 'infiltrator' ? 'Infiltrator' : 'Crew';
+    chip.className = `role-chip ${!self.alive ? 'ghost' : corrupted ? 'corrupted' : ''}`;
+    chip.textContent = !self.alive ? 'Ghost' : corrupted ? 'Corrupted' : 'Crew';
 
     $('ghost-banner').classList.toggle('hidden', self.alive || state.phase !== 'playing');
 
-    // Sabotage banner
     const banner = $('alert-banner');
     if (sab && state.phase === 'playing') {
       banner.classList.remove('hidden');
       if (sab.type === 'reactor') {
-        banner.innerHTML = `Reactor meltdown <b>${fmtTime(sab.timeLeft)}</b><br><small>${sab.held.length}/2 stabilizers held</small>`;
+        banner.innerHTML = `Reactor overheating<b>${secs(sab.timeLeft)}</b><small>${sab.held.length} of 2 stabilizer pads held</small>`;
       } else if (sab.type === 'lights') {
-        banner.textContent = 'Lights sabotaged — Power Junction';
+        banner.textContent = 'Lights out. Restore them in Power Junction.';
       } else {
-        banner.textContent = 'Comms jammed — repair at Comms';
+        banner.textContent = 'Comms jammed. Reboot them in Comms.';
       }
     } else {
       banner.classList.add('hidden');
@@ -98,15 +123,24 @@
 
     const isHost = state.hostId === state.you;
     document.querySelectorAll('.host-only').forEach(el => el.classList.toggle('hidden', !isHost));
-    void rosterMe;
-    void view;
   }
 
-  /** Per-frame action-button state. `a` maps action -> {show, enabled, cd, label} */
+  function flashDamage(signal) {
+    const f = $('damage-flash');
+    f.classList.remove('on');
+    void f.offsetWidth;
+    f.classList.add('on');
+    const sig = $('signal');
+    sig.classList.remove('hit');
+    void sig.offsetWidth;
+    sig.classList.add('hit');
+    const text = signal <= 0 ? 'Your signal is gone.' : signal === 1 ? 'Shocked. One bar left. Get to Med Bay.' : `Shocked. Signal ${signal} of 3.`;
+    window.Menus.toast(text, 'error');
+  }
+
   const actionEls = {
     use: $('act-use'),
     report: $('act-report'),
-    kill: $('act-kill'),
     sabotage: $('act-sabotage'),
     vent: $('act-vent'),
   };
@@ -115,6 +149,7 @@
       const s = a[name] || { show: false };
       el.classList.toggle('hidden-role', !s.show);
       el.classList.toggle('disabled', !s.enabled);
+      el.setAttribute('aria-disabled', String(!s.enabled));
       el.classList.toggle('ready', Boolean(s.enabled && s.highlight));
       const cooling = s.cd > 0.05;
       el.classList.toggle('cooling', cooling);
@@ -125,8 +160,9 @@
         if (lbl.textContent !== s.label) lbl.textContent = s.label;
       }
       if (s.icon) {
-        const icon = el.querySelector('.action-icon');
-        if (icon.textContent !== s.icon) icon.textContent = s.icon;
+        const use = el.querySelector('.action-icon use');
+        const href = `#i-${s.icon}`;
+        if (use.getAttribute('href') !== href) use.setAttribute('href', href);
       }
     }
   }
@@ -138,15 +174,15 @@
     lastRoom = name;
     const el = $('room-label');
     el.textContent = name || '';
-    el.style.opacity = '1';
+    el.style.opacity = '0.85';
     clearTimeout(roomTimer);
-    roomTimer = setTimeout(() => { el.style.opacity = '0.35'; }, 2500);
+    roomTimer = setTimeout(() => { el.style.opacity = '0.4'; }, 2500);
   }
 
   // ---------------------------------------------------------------------------
-  // Vent navigation arrows (screen-space, pointing to linked conduits)
+  // Conduit arrows
 
-  function showVentNav(currentVentId, onPick, onExit) {
+  function showVentNav(currentVentId, onPick) {
     const nav = $('vent-nav');
     nav.innerHTML = '';
     if (!currentVentId) {
@@ -167,11 +203,12 @@
       b.style.left = `${w / 2 + Math.cos(angle) * r}px`;
       b.style.top = `${h / 2 + Math.sin(angle) * r}px`;
       const room = MAP.roomAtPx(v.x * T, v.y * T);
-      b.innerHTML = `<span style="transform:rotate(${angle}rad)">➜</span><small>${esc(room ? room.name : 'Corridor')}</small>`;
+      const where = room ? room.name : 'Corridor';
+      b.setAttribute('aria-label', `Crawl to ${where}`);
+      b.innerHTML = `<span style="transform:rotate(${angle}rad)" aria-hidden="true">➜</span><small>${esc(where)}</small>`;
       b.addEventListener('click', () => onPick(v.id));
       nav.appendChild(b);
     });
-    void onExit;
   }
 
   // ---------------------------------------------------------------------------
@@ -184,13 +221,12 @@
       return;
     }
     menu.classList.remove('hidden');
-    menu.innerHTML = `<div class="sm-title">SABOTAGE${cooldown > 0 ? ` · ${Math.ceil(cooldown)}s` : ''}</div>`;
-    const options = [
-      ['lights', 'Cut the lights', 'Crew vision drops to almost nothing.'],
-      ['comms', 'Jam comms', 'Hides task lists and the integrity bar.'],
-      ['reactor', 'Reactor meltdown', 'Two crew must hold the pads or you win.'],
-    ];
-    options.forEach(([type, label, desc]) => {
+    menu.innerHTML = `<div class="sm-title">${cooldown > 0 ? `Sabotage ready in ${Math.ceil(cooldown)}s` : 'Sabotage'}</div>`;
+    [
+      ['lights', 'Cut the lights', 'Crew can barely see.'],
+      ['comms', 'Jam comms', 'Hides repair lists and the station bar.'],
+      ['reactor', 'Overheat the reactor', 'Two crew must hold the pads, or the station is lost.'],
+    ].forEach(([type, label, desc]) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.innerHTML = `${label}<small>${desc}</small>`;
@@ -228,82 +264,57 @@
     ctx.drawImage(mapBase, 0, 0);
     const pulse = 0.5 + 0.5 * Math.sin(time * 5);
     if (state.self && !state.self.tasks.some(t => t.hidden)) {
+      ctx.fillStyle = '#ffd21f';
       for (const t of state.self.tasks) {
-        if (t.done || t.fake) continue;
+        if (t.done) continue;
         const s = MAP.stationById[t.stationId];
-        ctx.fillStyle = `rgba(255,181,71,${0.6 + pulse * 0.4})`;
-        ctx.beginPath();
-        ctx.arc(s.x * scale, s.y * scale, 5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(s.x * scale - 5, s.y * scale - 5, 10, 10);
       }
     }
+    ctx.strokeStyle = '#eaf1f7';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(MAP.VITALS.x * scale - 6, MAP.VITALS.y * scale - 6, 12, 12);
     if (state.sabotage) {
       for (const f of MAP.FIXES) {
         if (f.sabotage !== state.sabotage.type) continue;
-        ctx.strokeStyle = `rgba(255,59,92,${0.5 + pulse * 0.5})`;
+        ctx.strokeStyle = '#ff5a4e';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(f.x * scale, f.y * scale, 8 + pulse * 6, 0, Math.PI * 2);
+        ctx.arc(f.x * scale, f.y * scale, 8 + pulse * 5, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
-    if (state.self && state.self.role === 'infiltrator') {
-      ctx.fillStyle = 'rgba(255,59,92,0.7)';
-      for (const v of MAP.VENTS) ctx.fillRect(v.x * scale - 3, v.y * scale - 3, 6, 6);
+    if (state.self && state.self.role === 'corrupted') {
+      ctx.strokeStyle = '#ff5a4e';
+      ctx.lineWidth = 2;
+      for (const v of MAP.VENTS) ctx.strokeRect(v.x * scale - 4, v.y * scale - 3, 8, 6);
     }
-    ctx.fillStyle = '#fff';
-    ctx.shadowColor = '#fff';
-    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#eaf1f7';
     ctx.beginPath();
     ctx.arc((me.x / T) * scale, (me.y / T) * scale, 6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
   }
 
   // ---------------------------------------------------------------------------
-  // Role intro
+  // Intro: every player sees exactly this.
 
   function showIntro(state) {
-    const el = $('intro');
-    el.classList.remove('hidden');
-    const role = state.self.role;
-    const roleEl = $('intro-role');
-    roleEl.textContent = ROLE_TEXT[role].title;
-    roleEl.className = `intro-role ${role}`;
+    $('intro').classList.remove('hidden');
+    $('intro-role').textContent = 'You are crew.';
+    const n = Math.min(state.settings.corrupted, Math.max(1, Math.floor((state.roster.length - 1) / 2)));
+    $('intro-desc').textContent = `So is everyone else, as far as they know. ${n === 1 ? 'One of you is' : `${n} of you are`} Corrupted and won't find out until a repair goes wrong.`;
     const lineup = $('intro-lineup');
     lineup.innerHTML = '';
-    let shown;
-    if (role === 'infiltrator') {
-      shown = state.roster.filter(r => r.role === 'infiltrator' || r.role === 'masked');
-      const allies = shown.filter(r => r.role === 'infiltrator' && r.id !== state.you).length;
-      const masked = shown.find(r => r.role === 'masked');
-      let desc = ROLE_TEXT.infiltrator.desc;
-      if (allies) desc += ` Your partner${allies > 1 ? 's are' : ' is'} shown below.`;
-      if (masked) desc += ` ${masked.name} is the Masked — on your side, but they don't know it.`;
-      $('intro-desc').textContent = desc;
-    } else {
-      shown = state.roster.slice();
-      $('intro-desc').textContent = `${ROLE_TEXT.crew.desc} There ${state.settings.infiltrators === 1 ? 'is 1 Infiltrator' : `are up to ${state.settings.infiltrators} Infiltrators`} among you.`;
-    }
-    // Put yourself in the middle.
-    shown.sort((a, b) => (a.id === state.you ? -1 : b.id === state.you ? 1 : 0));
-    const ordered = [];
-    shown.forEach((r, i) => (i % 2 ? ordered.push(r) : ordered.unshift(r)));
-    ordered.forEach((r, i) => {
+    state.roster.forEach(r => {
       const slot = document.createElement('div');
       slot.className = 'slot';
-      slot.style.animationDelay = `${0.4 + i * 0.08}s`;
       const c = document.createElement('canvas');
       const lbl = document.createElement('div');
-      lbl.className = `lbl ${r.role === 'masked' ? 'masked' : ''}`;
-      lbl.textContent = r.role === 'masked' ? `${r.name} · MASKED` : r.name;
-      if (role === 'infiltrator' && r.role === 'infiltrator') lbl.style.color = '#ff3b5c';
+      lbl.className = 'lbl';
+      lbl.textContent = r.id === state.you ? `${r.name} (you)` : r.name;
       slot.append(c, lbl);
       lineup.appendChild(slot);
-      const scale = r.id === state.you ? 1 : 0.82;
-      c.style.transform = `scale(${scale})`;
-      c.style.transformOrigin = 'bottom center';
-      requestAnimationFrame(() => Art.drawPortrait(c, r.color, r.mask, { feet: 0.97, glow: role === 'infiltrator' ? '#ff6b80' : undefined }));
+      requestAnimationFrame(() => Art.drawPortrait(c, r.color, r.mask, { feet: 0.97 }));
     });
     window.SFX.play('reveal');
   }
@@ -313,13 +324,26 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Meeting
+  // The private reveal
+
+  function showAwakening(victimName) {
+    $('awaken-title').textContent = `Your repair just shocked ${victimName}.`;
+    $('awaken').classList.remove('hidden');
+    setTimeout(() => $('awaken-ok').focus(), 50);
+  }
+  $('awaken-ok').addEventListener('click', () => $('awaken').classList.add('hidden'));
+  function hideAwakening() {
+    $('awaken').classList.add('hidden');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Meeting: incident report sheet
 
   const meetingEl = $('meeting');
   let meetingKey = null;
   let pendingVote = null;
   let onVote = null;
-  const cardCanvases = new Map();
+  let lastState = null;
 
   function setVoteHandler(fn) {
     onVote = fn;
@@ -334,11 +358,11 @@
       meetingKey = key;
       pendingVote = null;
       const title = $('meeting-title');
-      title.textContent = m.reason === 'body' ? 'BODY REPORTED' : 'EMERGENCY MEETING';
+      title.textContent = m.reason === 'body' ? 'Body reported' : 'Emergency meeting';
       title.classList.toggle('body', m.reason === 'body');
       $('meeting-sub').textContent = m.reason === 'body'
-        ? `${caller ? caller.name : 'Someone'} found ${m.victimName || 'a body'}.`
-        : `${caller ? caller.name : 'Someone'} hit the emergency button.`;
+        ? `${caller ? caller.name : 'Someone'} found ${m.victimName || 'a body'}. Who was near them, and who just finished a repair?`
+        : `${caller ? caller.name : 'Someone'} pressed the emergency button.`;
       buildCards(state);
     }
     updateCards(state);
@@ -347,22 +371,26 @@
   function buildCards(state) {
     const grid = $('meeting-grid');
     grid.innerHTML = '';
-    cardCanvases.clear();
     const living = state.roster.filter(r => !r.dead);
     const dead = state.roster.filter(r => r.dead);
-    [...living, ...dead].forEach((r, i) => {
+    [...living, ...dead].forEach(r => {
       const card = document.createElement('div');
       card.className = 'vote-card';
       card.dataset.id = r.id;
-      card.style.animationDelay = `${i * 0.04}s`;
-      card.innerHTML = '<canvas></canvas><div class="who"><div class="nm"></div><div class="sub"></div><div class="chips"></div></div><div class="confirm hidden"><button type="button" class="yes" aria-label="Confirm vote">✓</button><button type="button" class="no" aria-label="Cancel">✕</button></div>';
+      card.innerHTML = '<canvas aria-hidden="true"></canvas><div class="who"><div class="nm"></div><div class="sub"></div><div class="chips"></div></div><div class="confirm hidden"><button type="button" class="yes">Vote</button><button type="button" class="no" aria-label="Cancel"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>';
       card.querySelector('.nm').textContent = r.name;
+      card.querySelector('.yes').setAttribute('aria-label', `Vote to eject ${r.name}`);
       card.addEventListener('click', e => {
-        if (e.target.closest('.confirm')) return;
-        if (!card.classList.contains('can-vote')) return;
+        if (e.target.closest('.confirm') || !card.classList.contains('can-vote')) return;
         pendingVote = r.id;
         window.SFX.play('click');
         updateCards(lastState);
+      });
+      card.addEventListener('keydown', e => {
+        if ((e.key === 'Enter' || e.key === ' ') && card.classList.contains('can-vote') && e.target === card) {
+          e.preventDefault();
+          card.click();
+        }
       });
       card.querySelector('.yes').addEventListener('click', () => {
         if (onVote) onVote(r.id);
@@ -374,26 +402,32 @@
       });
       grid.appendChild(card);
       const canvas = card.querySelector('canvas');
-      cardCanvases.set(r.id, canvas);
       requestAnimationFrame(() => Art.drawPortrait(canvas, r.color, r.mask, { dead: r.dead, feet: 0.98 }));
     });
   }
 
-  let lastState = null;
+  function chipFor(voter) {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.style.background = voter ? Art.palette(voter.color).dark : '#777';
+    chip.textContent = voter ? initials(voter.name) : '?';
+    chip.title = voter ? voter.name : '';
+    return chip;
+  }
+
   function updateCards(state) {
     lastState = state;
     const m = state.meeting;
-    const me = state.roster.find(r => r.id === state.you);
     const iAmAlive = state.self.alive;
     const myVote = state.self.votedFor;
     const voting = m.stage === 'voting';
     const results = m.result;
-    $('meeting-stage').textContent = { discussion: 'Discussion', voting: 'Voting', results: 'Results', ejection: 'Results' }[m.stage];
-    $('meeting-time').textContent = m.stage === 'results' || m.stage === 'ejection' ? '—' : fmtTime(m.timeLeft);
-    $('meeting-hint').textContent = !iAmAlive ? 'Ghosts can watch, but not vote.'
-      : m.stage === 'discussion' ? 'Talk it out — voting opens soon.'
-      : voting ? (myVote ? 'Vote locked in. Waiting for others…' : 'Tap a crewmate to vote, or skip.')
-      : results && results.ejectedId ? 'The station has decided.' : 'The vote is in.';
+    $('meeting-stage').textContent = { discussion: 'Discussion', voting: 'Voting', results: 'Result', ejection: 'Result' }[m.stage];
+    $('meeting-time').textContent = m.stage === 'results' || m.stage === 'ejection' ? '' : secs(m.timeLeft);
+    $('meeting-hint').textContent = !iAmAlive ? "You're a ghost. Watch, but you can't vote."
+      : m.stage === 'discussion' ? 'Talk it through. Voting opens when the timer runs out.'
+      : voting ? (myVote ? 'Vote cast. Waiting for the others.' : 'Pick someone to eject, or skip.')
+      : 'The votes are in.';
     const skipBtn = $('skip-btn');
     skipBtn.disabled = !(voting && iAmAlive && !myVote);
     skipBtn.classList.toggle('hidden', !iAmAlive);
@@ -401,30 +435,36 @@
     const votesFor = {};
     if (results) {
       for (const [voter, target] of Object.entries(results.votes)) {
-        const t = target || 'skip';
-        (votesFor[t] = votesFor[t] || []).push(voter);
+        (votesFor[target || 'skip'] = votesFor[target || 'skip'] || []).push(voter);
       }
     }
     for (const card of $('meeting-grid').children) {
       const id = card.dataset.id;
       const r = state.roster.find(q => q.id === id);
       if (!r) continue;
+      const ally = state.self.role === 'corrupted' && r.role === 'corrupted' && id !== state.you;
       card.classList.toggle('dead', r.dead);
-      card.classList.toggle('caller', id === m.callerId);
-      card.classList.toggle('ally', me && state.self.role === 'infiltrator' && r.role === 'infiltrator');
-      card.classList.toggle('masked-ally', r.role === 'masked');
+      card.classList.toggle('ally', ally);
       const canVote = voting && iAmAlive && !myVote && !r.dead;
       card.classList.toggle('can-vote', canVote);
+      card.tabIndex = canVote ? 0 : -1;
+      card.setAttribute('role', canVote ? 'button' : 'group');
+      card.setAttribute('aria-label', r.name);
       card.classList.toggle('picked', pendingVote === id || myVote === id);
       card.querySelector('.confirm').classList.toggle('hidden', !(canVote && pendingVote === id));
-      const sub = card.querySelector('.sub');
-      sub.textContent = r.dead ? 'Dead' : id === state.you ? 'You' : r.role === 'infiltrator' && state.self.role === 'infiltrator' ? 'Infiltrator' : r.role === 'masked' ? 'Masked' : !r.connected ? 'Disconnected' : '';
+      const notes = [];
+      if (id === state.you) notes.push('You');
+      if (id === m.callerId) notes.push(m.reason === 'body' ? 'Reported' : 'Called it');
+      if (r.dead) notes.push('Dead');
+      else if (!r.connected) notes.push('Disconnected');
+      if (ally) notes.push('Corrupted, like you');
+      card.querySelector('.sub').textContent = notes.join(', ');
       const hasVoted = m.voted.includes(id);
       let badge = card.querySelector('.voted-badge');
       if (hasVoted && !results && !badge) {
         badge = document.createElement('div');
         badge.className = 'voted-badge';
-        badge.textContent = 'VOTED';
+        badge.textContent = 'Voted';
         card.appendChild(badge);
       } else if ((!hasVoted || results) && badge) {
         badge.remove();
@@ -433,28 +473,14 @@
       const want = results ? (votesFor[id] || []) : [];
       if (chips.childElementCount !== want.length) {
         chips.innerHTML = '';
-        want.forEach((voterId, i) => {
-          const voter = state.roster.find(q => q.id === voterId);
-          const chip = document.createElement('span');
-          chip.className = 'chip';
-          chip.style.background = voter ? Art.palette(voter.color).hex : '#888';
-          chip.style.animationDelay = `${i * 0.15}s`;
-          chip.title = voter ? voter.name : '';
-          chips.appendChild(chip);
-        });
+        want.forEach(voterId => chips.appendChild(chipFor(state.roster.find(q => q.id === voterId))));
       }
     }
     const skipWrap = $('skip-votes');
     const skips = results ? (votesFor.skip || []) : [];
     if (skipWrap.childElementCount !== skips.length) {
       skipWrap.innerHTML = '';
-      skips.forEach(voterId => {
-        const voter = state.roster.find(q => q.id === voterId);
-        const chip = document.createElement('span');
-        chip.className = 'chip';
-        chip.style.background = voter ? Art.palette(voter.color).hex : '#888';
-        skipWrap.appendChild(chip);
-      });
+      skips.forEach(voterId => skipWrap.appendChild(chipFor(state.roster.find(q => q.id === voterId))));
     }
   }
 
@@ -468,7 +494,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Ejection scene
+  // Ejection
 
   const ejectEl = $('ejection');
   const ejectCanvas = $('eject-canvas');
@@ -478,9 +504,9 @@
     ejectEl.classList.remove('hidden');
     window.SFX.play('eject');
     const textEl = $('eject-text');
-    textEl.innerHTML = '';
+    textEl.textContent = '';
     const start = performance.now();
-    const stars = Array.from({ length: 200 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random() }));
+    const stars = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random() }));
     const typeDelay = 1600;
     const loop = t => {
       const el = (t - start) / 1000;
@@ -493,20 +519,17 @@
       }
       const ctx = ejectCanvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = '#02030a';
+      ctx.fillStyle = '#0a1e3b';
       ctx.fillRect(0, 0, w, h);
       for (const s of stars) {
-        const speed = 0.08 + s.z * 0.35;
-        const x = ((s.x - el * speed) % 1 + 1) % 1;
-        ctx.fillStyle = `rgba(220,230,255,${0.3 + s.z * 0.7})`;
-        ctx.fillRect(x * w, s.y * h, 1 + s.z * 14, 1 + (s.z > 0.9 ? 1 : 0));
+        const x = ((s.x - el * (0.06 + s.z * 0.3)) % 1 + 1) % 1;
+        ctx.fillStyle = `rgba(234,241,247,${0.25 + s.z * 0.6})`;
+        ctx.fillRect(x * w, s.y * h, 1 + s.z * 10, 1);
       }
       if (ejected) {
         const p = Math.min(1, el / 5.2);
-        const x = -80 + p * (w + 160);
-        const y = h * 0.34 + Math.sin(el * 1.3) * 24;
         ctx.save();
-        ctx.translate(x, y);
+        ctx.translate(-80 + p * (w + 160), h * 0.32 + Math.sin(el * 1.3) * 20);
         ctx.rotate(el * 2.2);
         Art.drawCharacter(ctx, 0, 30, ejected.color, ejected.mask, { scale: Math.min(2.2, Math.max(1.2, h / 380)), time: el, glow: '#557' });
         ctx.restore();
@@ -531,9 +554,9 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Death scene
+  // Flatline: your own signal trace dies.
 
-  function playKilled(killerColor, killerMask, me) {
+  function playFlatline(me) {
     const el = $('killed');
     const canvas = $('killed-canvas');
     el.classList.remove('hidden');
@@ -541,11 +564,10 @@
     const start = performance.now();
     const loop = t => {
       const e = (t - start) / 1000;
-      if (e > 2.4) {
+      if (e > 2.6) {
         el.classList.add('hidden');
         return;
       }
-      const dpr = 1;
       const w = window.innerWidth;
       const h = window.innerHeight;
       if (canvas.width !== w) {
@@ -553,39 +575,31 @@
         canvas.height = h;
       }
       const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = e < 0.12 ? '#fff' : '#05070d';
+      ctx.fillStyle = e < 0.1 ? '#ffd21f' : '#0a1e3b';
       ctx.fillRect(0, 0, w, h);
-      // Red slash
-      if (e > 0.1 && e < 0.9) {
-        ctx.save();
-        ctx.translate(w / 2, h / 2);
-        ctx.rotate(-0.5);
-        const k = Math.min(1, (e - 0.1) / 0.15);
-        ctx.fillStyle = 'rgba(255,59,92,0.9)';
-        ctx.fillRect(-w * k, -6, w * 2 * k, 12);
-        ctx.restore();
+      // Heartbeat trace that stutters, spikes, then goes flat.
+      ctx.strokeStyle = '#ffd21f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const mid = h * 0.4;
+      const head = Math.min(1, e / 1.6) * w;
+      for (let x = 0; x <= head; x += 4) {
+        const k = x / w;
+        let y = mid;
+        if (k < 0.55) {
+          const beat = (k * 5) % 1;
+          if (beat > 0.45 && beat < 0.5) y -= h * 0.12;
+          else if (beat > 0.5 && beat < 0.55) y += h * 0.06;
+          y += Math.sin(x * 0.7 + e * 30) * (k > 0.35 ? 10 : 2);
+        }
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
-      // Killer looms in
-      const s = Math.min(h / 120, 6) * (0.6 + Math.min(0.6, e * 0.8));
+      ctx.stroke();
       ctx.save();
-      ctx.globalAlpha = Math.min(1, e * 3);
-      Art.drawCharacter(ctx, w * 0.5 + Math.sin(e * 40) * (e < 0.6 ? 6 : 0), h * 0.5 + 40 * s, killerColor, killerMask, { scale: s, time: e, glow: '#ff3b5c' });
+      ctx.globalAlpha = Math.max(0, 1 - e);
+      Art.drawCharacter(ctx, w * 0.5, h * 0.9, me.color, me.mask, { scale: Math.min(4, h / 160), time: e, glow: '#ffd21f' });
       ctx.restore();
-      // Victim mask shatters off to the side
-      ctx.save();
-      ctx.translate(w * 0.2 + e * 60, h * 0.7 + e * e * 120);
-      ctx.rotate(e * 3);
-      ctx.scale(3, 3);
-      Art.drawMask(ctx, me.mask, '#445', true);
-      ctx.restore();
-      // Static
-      const img = ctx.getImageData(0, 0, w, Math.min(h, 4));
-      void img;
-      for (let i = 0; i < 160; i++) {
-        ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.25})`;
-        ctx.fillRect(Math.random() * w, Math.random() * h, Math.random() * 80, 2);
-      }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -595,11 +609,11 @@
   // End screen
 
   const REASONS = {
-    tasks: 'The crew restored the station.',
-    ejected: 'Every Infiltrator was ejected.',
-    parity: 'The Infiltrators took control of the station.',
+    tasks: 'The station is repaired. The crew made it.',
+    ejected: 'Every Corrupted crewmate was voted off.',
+    parity: 'The Corrupted outnumber the crew. Kestrel is theirs.',
     meltdown: 'The reactor melted down.',
-    aborted: 'The host ended the match.',
+    aborted: 'The host ended the match early.',
   };
 
   function showEnd(state) {
@@ -614,26 +628,25 @@
     const me = res.players.find(p => p.id === state.you);
     const title = $('end-title');
     if (res.winner === 'none') {
-      title.textContent = 'ABORTED';
-      title.className = 'end-title neutral';
+      title.textContent = 'Match ended';
+      title.className = 'end-title';
     } else {
       const won = me && me.won;
-      title.textContent = won ? 'VICTORY' : 'DEFEAT';
-      title.className = `end-title ${won ? 'win' : 'lose'}`;
+      const side = res.winner === 'crew' ? 'The crew' : 'The Corrupted';
+      title.textContent = won ? `${side} won. So did you.` : `${side} won.`;
+      title.className = `end-title ${won ? '' : 'lose'}`;
       window.SFX.play(won ? 'victory' : 'defeat');
     }
-    $('end-kicker').textContent = res.winner === 'crew' ? 'CREW WINS' : res.winner === 'infiltrators' ? 'INFILTRATORS WIN' : 'MATCH ENDED';
     let reason = REASONS[res.reason] || '';
-    if (me && me.role === 'masked') reason += ' Surprise — you were the Masked all along.';
+    if (me && me.role === 'corrupted') reason += me.awakened ? ' You were Corrupted.' : ' You were Corrupted all along and never found out.';
     $('end-reason').textContent = reason;
 
     const lineup = $('end-lineup');
     lineup.innerHTML = '';
-    const winners = res.players.filter(p => p.won);
-    (winners.length ? winners : res.players).forEach((p, i) => {
+    const shown = res.players.filter(p => p.won);
+    (shown.length ? shown : res.players).forEach(p => {
       const slot = document.createElement('div');
       slot.className = 'slot';
-      slot.style.animationDelay = `${0.3 + i * 0.1}s`;
       const c = document.createElement('canvas');
       const lbl = document.createElement('div');
       lbl.className = 'lbl';
@@ -648,9 +661,9 @@
     res.players.forEach(p => {
       const row = document.createElement('div');
       row.className = 'end-row';
-      const roleName = { crew: 'Crew', infiltrator: 'Infiltrator', masked: 'Masked' }[p.role] || '';
-      const stat = p.role === 'infiltrator' ? `${p.kills} severed` : `${p.tasksDone}/${p.tasksTotal} tasks${p.role === 'masked' ? ' (void)' : ''}`;
-      row.innerHTML = `<canvas></canvas><div><div class="nm">${esc(p.name)}</div><div class="rl ${p.role}">${roleName}${p.alive ? '' : ' · dead'}</div></div><div class="st">${stat}</div>`;
+      const role = p.role === 'corrupted' ? (p.awakened ? 'Corrupted, found out' : 'Corrupted, never knew') : 'Crew';
+      const stat = p.role === 'corrupted' ? `${p.shocksCaused} ${p.shocksCaused === 1 ? 'shock' : 'shocks'} caused` : `${p.tasksDone} of ${p.tasksTotal} repairs`;
+      row.innerHTML = `<canvas aria-hidden="true"></canvas><div><div class="nm">${esc(p.name)}</div><div class="rl ${p.role}">${role}${p.alive ? '' : ', dead'}</div></div><div class="st">${stat}</div>`;
       table.appendChild(row);
       const c = row.querySelector('canvas');
       requestAnimationFrame(() => Art.drawPortrait(c, p.color, p.mask, { dead: !p.alive, feet: 0.98 }));
@@ -680,17 +693,15 @@
     $('splash-text').textContent = text;
     $('splash-sub').textContent = sub || '';
     el.className = `splash ${kind || ''}`;
-    // Restart the CSS animation.
     void el.offsetWidth;
     clearTimeout(splashTimer);
     splashTimer = setTimeout(() => el.classList.add('hidden'), 1900);
   }
 
   window.Hud = {
-    splash,
-    updateHud, setActions, setRoom, showVentNav, showSabotageMenu, toggleMap, drawMap,
-    showIntro, hideIntro, showMeeting, hideMeeting, setVoteHandler, showEjection, hideEjection,
-    playKilled, showEnd, hideEnd, showHud,
+    splash, updateHud, setActions, setRoom, showVentNav, showSabotageMenu, toggleMap, drawMap,
+    showIntro, hideIntro, showAwakening, hideAwakening, showMeeting, hideMeeting, setVoteHandler,
+    showEjection, hideEjection, playFlatline, flashDamage, showEnd, hideEnd, showHud,
     get mapOpen() { return !mapOverlay.classList.contains('hidden'); },
   };
 })();
