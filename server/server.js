@@ -15,7 +15,19 @@ if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 16 * 1024, pingInterval: 5000, pingTimeout: 8000 });
-const game = new Game();
+// SB_DEBUG_ROLES="Alice=infiltrator,Bob=masked" forces roles for local testing only.
+function parseDebugRoles(value) {
+  if (!value) return null;
+  const roles = {};
+  value.split(',').forEach(pair => {
+    const [name, role] = pair.split('=').map(part => (part || '').trim());
+    if (name && role) roles[name] = role;
+  });
+  return Object.keys(roles).length ? roles : null;
+}
+const debugRoles = parseDebugRoles(process.env.SB_DEBUG_ROLES);
+if (debugRoles) console.warn('SB_DEBUG_ROLES is set — roles are not random. Do not use for real matches.');
+const game = new Game({ debugRoles });
 
 app.disable('x-powered-by');
 app.use((req, res, next) => {

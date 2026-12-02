@@ -28,8 +28,10 @@ function dist(a, b) {
 }
 
 class Game {
-  constructor({ clock = Date.now, random = Math.random } = {}) {
+  constructor({ clock = Date.now, random = Math.random, debugRoles = null } = {}) {
     this.clock = clock;
+    // Development aid: { playerName: role } forced at match start (see SB_DEBUG_ROLES).
+    this.debugRoles = debugRoles;
     this.random = random;
     this.players = new Map(); // playerId -> player
     this.sessions = new Map(); // token -> playerId
@@ -305,6 +307,16 @@ class Game {
     const order = shuffle(roster, this.random);
     const infiltrators = this.infiltratorCountFor(roster.length);
     const useMasked = this.settings.masked && roster.length >= 5;
+    if (this.debugRoles) {
+      // Move forced players to the front of the order so they take the forced role's slot.
+      const want = Object.entries(this.debugRoles);
+      order.sort((a, b) => {
+        const ra = want.find(([n]) => n.toLowerCase() === a.name.toLowerCase());
+        const rb = want.find(([n]) => n.toLowerCase() === b.name.toLowerCase());
+        const rank = r => (!r ? 2 : r[1] === ROLES.INFILTRATOR ? 0 : r[1] === ROLES.MASKED ? 1 : 3);
+        return rank(ra) - rank(rb);
+      });
+    }
     order.forEach((p, i) => {
       this.resetPlayerForLobby(p);
       if (i < infiltrators) p.role = ROLES.INFILTRATOR;
