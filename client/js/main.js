@@ -208,8 +208,9 @@
       me.y = self.y;
       me.ready = true;
     }
-    if (self.ventId !== lastVentId) {
-      lastVentId = self.inVent ? self.ventId : null;
+    const currentVent = self.inVent ? self.ventId : null;
+    if (currentVent !== lastVentId) {
+      lastVentId = currentVent;
       Hud.showVentNav(lastVentId, ventId => act('ventMove', ventId));
     }
     // Entities

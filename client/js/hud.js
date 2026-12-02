@@ -160,7 +160,7 @@
     const h = window.innerHeight;
     links.forEach(v => {
       const angle = Math.atan2(v.y - here.y, v.x - here.x);
-      const r = Math.min(w, h) * 0.28;
+      const r = Math.min(w, h) * 0.2 + 30;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'vent-arrow';
