@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "game", "runtimeExecutable": "node", "runtimeArgs": ["server/server.js"], "port": 3000 }
+    { "name": "game", "runtimeExecutable": "node", "runtimeArgs": ["server/server.js"], "port": 3000 },
+    { "name": "game-debug", "runtimeExecutable": "node", "runtimeArgs": ["server/server.js"], "port": 3001, "env": { "PORT": "3001", "SB_DEBUG_ROLES": "Sparsh=infiltrator" } }
   ]
 }
