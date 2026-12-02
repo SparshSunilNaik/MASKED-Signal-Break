@@ -91,6 +91,7 @@ class Game {
     this.phaseEndsAt = 0;
     this.matchStartedAt = 0;
     this.timeline = [];
+    this.nextFaultAt = 0;
   }
 
   log(text) {
@@ -279,10 +280,13 @@ class Game {
       activeTask: null,
       activeFix: null,
       reactorHold: null,
-      killReadyAt: 0,
+      awakened: false, // a Corrupted player who has learned the truth
+      signal: C.SIGNAL_MAX,
+      healReadyAt: 0,
+      activeHeal: null,
       emergencyLeft: 0,
       votedFor: undefined,
-      kills: 0,
+      shocksCaused: 0,
       tasksDone: 0,
     });
   }
@@ -290,9 +294,9 @@ class Game {
   // ---------------------------------------------------------------------------
   // Match flow
 
-  infiltratorCountFor(playerCount) {
+  corruptedCountFor(playerCount) {
     const maxAllowed = Math.max(1, Math.floor((playerCount - 1) / 2));
-    return Math.min(this.settings.infiltrators, maxAllowed);
+    return Math.min(this.settings.corrupted, maxAllowed);
   }
 
   start(socketId) {
@@ -305,33 +309,34 @@ class Game {
 
     this.resetMatch();
     const order = shuffle(roster, this.random);
-    const infiltrators = this.infiltratorCountFor(roster.length);
-    const useMasked = this.settings.masked && roster.length >= 5;
+    const corrupted = this.corruptedCountFor(roster.length);
     if (this.debugRoles) {
       // Move forced players to the front of the order so they take the forced role's slot.
       const want = Object.entries(this.debugRoles);
       order.sort((a, b) => {
         const ra = want.find(([n]) => n.toLowerCase() === a.name.toLowerCase());
         const rb = want.find(([n]) => n.toLowerCase() === b.name.toLowerCase());
-        const rank = r => (!r ? 2 : r[1] === ROLES.INFILTRATOR ? 0 : r[1] === ROLES.MASKED ? 1 : 3);
+        const rank = r => (!r ? 1 : r[1] === ROLES.CORRUPTED || r[1] === 'awakened' ? 0 : 2);
         return rank(ra) - rank(rb);
       });
     }
     order.forEach((p, i) => {
       this.resetPlayerForLobby(p);
-      if (i < infiltrators) p.role = ROLES.INFILTRATOR;
-      else if (useMasked && i === infiltrators) p.role = ROLES.MASKED;
-      else p.role = ROLES.CREW;
+      p.role = i < corrupted ? ROLES.CORRUPTED : ROLES.CREW;
+      // Debug only: "Name=awakened" starts a Corrupted player already aware.
+      if (this.debugRoles && p.role === ROLES.CORRUPTED) {
+        const forced = Object.entries(this.debugRoles).find(([n]) => n.toLowerCase() === p.name.toLowerCase());
+        if (forced && forced[1] === 'awakened') p.awakened = true;
+      }
     });
 
-    // Tasks: every player gets a list; infiltrator lists are decoys.
+    // Tasks: everyone gets an identical-looking list. Nobody can tell from it who is Corrupted.
     roster.forEach(p => {
       const stations = shuffle(MAP.STATIONS, this.random).slice(0, this.settings.tasksPerPlayer);
       p.tasks = stations.map((s, index) => ({
         id: `${p.id}-${index}`,
         stationId: s.id,
         done: false,
-        fake: p.role === ROLES.INFILTRATOR,
       }));
     });
 
@@ -339,9 +344,9 @@ class Game {
     const now = this.now();
     this.matchStartedAt = now;
     roster.forEach(p => {
-      p.killReadyAt = now + (C.ROLE_REVEAL_TIME + 10) * 1000;
       p.emergencyLeft = this.settings.emergencyMeetings;
     });
+    this.scheduleFault(now + (C.ROLE_REVEAL_TIME + C.FIRST_FAULT_DELAY) * 1000);
     this.sabotageReadyAt = now + (C.ROLE_REVEAL_TIME + 15) * 1000;
     this.phase = 'intro';
     this.phaseEndsAt = now + C.ROLE_REVEAL_TIME * 1000;
@@ -361,6 +366,7 @@ class Game {
       p.ventId = null;
       p.activeTask = null;
       p.activeFix = null;
+      p.activeHeal = null;
       p.reactorHold = null;
       p.lastMoveAt = 0;
     });
@@ -396,7 +402,10 @@ class Game {
       this.phase = 'playing';
       this.roundStartedAt = now;
     }
-    if (this.phase === 'playing') this.tickSabotage(now);
+    if (this.phase === 'playing') {
+      this.tickSabotage(now);
+      this.tickFaults(now);
+    }
     if (this.phase === 'meeting') this.tickMeeting(now);
   }
 
@@ -450,7 +459,6 @@ class Game {
     const task = p.tasks.find(t => t.id === taskId);
     if (!task) return this.fail('Unknown task.');
     if (task.done) return this.fail('Already done.');
-    if (task.fake) return this.fail('This is a decoy task — you can only pretend.');
     const station = MAP.stationById[task.stationId];
     if (!this.withinTiles(p, station, C.USE_RANGE + 0.3)) return this.fail('Move closer to the panel.');
     p.activeTask = { taskId, startedAt: this.now() };
@@ -461,7 +469,7 @@ class Game {
     const p = this.playerBySocket(socketId);
     if (!p || this.phase !== 'playing') return this.fail('No active match.');
     const task = p.tasks.find(t => t.id === taskId);
-    if (!task || task.done || task.fake) return this.fail('Task cannot be completed.');
+    if (!task || task.done) return this.fail('Task cannot be completed.');
     if (!p.activeTask || p.activeTask.taskId !== taskId) return this.fail('Open the panel first.');
     if (this.now() - p.activeTask.startedAt < C.MIN_TASK_DURATION) return this.fail('Too fast — finish the panel properly.');
     const station = MAP.stationById[task.stationId];
@@ -469,15 +477,100 @@ class Game {
     task.done = true;
     p.tasksDone += 1;
     p.activeTask = null;
+    // Everyone nearby sees the panel flash, whoever finished it and whatever it did.
+    this.emit('panelFlash', { stationId: station.id }, this.nearbyIds({ x: station.x * T, y: station.y * T }, 8));
+    if (p.role === ROLES.CORRUPTED && p.alive) {
+      // The repair backfires: a surge leaps to the nearest other living player.
+      const victim = this.nearestVictim(p);
+      if (victim) {
+        p.shocksCaused += 1;
+        this.shock(victim, p);
+        if (!p.awakened) {
+          p.awakened = true;
+          this.emit('awakened', { victimName: victim.name, victimColor: victim.color }, [p.id]);
+          this.log(`${p.name} realised they were Corrupted`);
+        }
+      }
+    }
     this.checkWin();
     return this.ok();
+  }
+
+  nearestVictim(source) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const q of this.players.values()) {
+      if (q === source || !q.alive || q.inVent) continue;
+      const d = dist(source, q);
+      if (d < bestDist) {
+        best = q;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  /** Remove one signal bar. `source` is the Corrupted player, or null for a station fault. */
+  shock(victim, source) {
+    // Faults never finish anyone off, so every death traces back to a Corrupted repair.
+    victim.signal = Math.max(source ? 0 : 1, victim.signal - 1);
+    this.emit('shocked', { signal: victim.signal }, [victim.id]);
+    this.emit('shockFx', { x: victim.x, y: victim.y, playerId: victim.id }, this.nearbyIds(victim, 8));
+    this.log(source ? `${victim.name} was shocked` : `A fault shocked ${victim.name}`);
+    if (victim.signal <= 0) this.flatline(victim);
+  }
+
+  flatline(victim) {
+    victim.alive = false;
+    victim.activeTask = null;
+    victim.activeHeal = null;
+    if (victim.reactorHold) this.releaseReactor(victim);
+    this.bodies.push({ id: crypto.randomBytes(4).toString('hex'), victimId: victim.id, x: victim.x, y: victim.y, color: victim.color, mask: victim.mask, facing: victim.facing });
+    this.emit('flatlined', {}, [victim.id]);
+    this.log(`${victim.name} flatlined`);
+  }
+
+  scheduleFault(from) {
+    const gap = C.FAULT_MIN_GAP + this.random() * (C.FAULT_MAX_GAP - C.FAULT_MIN_GAP);
+    this.nextFaultAt = from + gap * 1000;
+  }
+
+  /** The station is failing on its own too, which muddies who caused which shock. */
+  tickFaults(now) {
+    if (!this.settings.faults || !this.nextFaultAt || now < this.nextFaultAt) return;
+    this.scheduleFault(now);
+    const candidates = this.alivePlayers().filter(q => !q.inVent && q.signal > 1);
+    if (!candidates.length) return;
+    this.shock(candidates[Math.floor(this.random() * candidates.length)], null);
+  }
+
+  startHeal(socketId) {
+    const p = this.playerBySocket(socketId);
+    if (!p || this.phase !== 'playing' || !p.alive || p.inVent) return this.fail('You cannot do that.');
+    if (p.signal >= C.SIGNAL_MAX) return this.fail('Your signal is already full.');
+    const now = this.now();
+    if (now < p.healReadyAt) return this.fail(`Scanner recharging (${Math.ceil((p.healReadyAt - now) / 1000)}s).`);
+    if (!this.withinTiles(p, MAP.VITALS, C.USE_RANGE + 0.3)) return this.fail('Move closer to the scanner.');
+    p.activeHeal = { startedAt: now };
+    return this.ok();
+  }
+
+  completeHeal(socketId) {
+    const p = this.playerBySocket(socketId);
+    if (!p || this.phase !== 'playing' || !p.alive) return this.fail('You cannot do that.');
+    if (!p.activeHeal || this.now() - p.activeHeal.startedAt < 900) return this.fail('Finish the scan.');
+    if (!this.withinTiles(p, MAP.VITALS, C.USE_RANGE + 0.6)) return this.fail('You walked away from the scanner.');
+    p.activeHeal = null;
+    p.signal = Math.min(C.SIGNAL_MAX, p.signal + 1);
+    p.healReadyAt = this.now() + C.HEAL_COOLDOWN * 1000;
+    return this.ok({ signal: p.signal });
   }
 
   taskProgress() {
     let total = 0;
     let done = 0;
     for (const p of this.players.values()) {
-      if (p.role !== ROLES.CREW) continue; // decoys and the Masked's corrupted work never count
+      if (p.role !== ROLES.CREW) continue; // Corrupted repairs never fill the bar
       total += p.tasks.length;
       done += p.tasks.filter(t => t.done).length;
     }
@@ -487,36 +580,9 @@ class Game {
   // ---------------------------------------------------------------------------
   // Infiltrator actions
 
-  kill(socketId, targetId) {
-    const p = this.playerBySocket(socketId);
-    if (!p || this.phase !== 'playing') return this.fail('No active match.');
-    if (p.role !== ROLES.INFILTRATOR || !p.alive) return this.fail('You cannot do that.');
-    if (p.inVent) return this.fail('Leave the conduit first.');
-    const now = this.now();
-    if (now < p.killReadyAt) return this.fail('Sever is recharging.');
-    const target = this.players.get(targetId);
-    if (!target || !target.alive || target === p) return this.fail('No target.');
-    if (target.role === ROLES.INFILTRATOR) return this.fail('That is your ally.');
-    if (target.role === ROLES.MASKED) return this.fail('The Masked is on your side.');
-    if (target.inVent) return this.fail('No target.');
-    if (dist(p, target) > C.KILL_RANGE * T) return this.fail('Get closer.');
-
-    target.alive = false;
-    target.activeTask = null;
-    if (target.reactorHold) this.releaseReactor(target);
-    p.kills += 1;
-    p.killReadyAt = now + this.settings.killCooldown * 1000;
-    this.bodies.push({ id: crypto.randomBytes(4).toString('hex'), victimId: target.id, x: target.x, y: target.y, color: target.color, mask: target.mask, facing: target.facing });
-    // The infiltrator lunges onto the victim's position.
-    p.x = target.x;
-    p.y = target.y;
-    p.facing = target.facing;
-    this.emit('killed', { killerColor: p.color, killerMask: p.mask }, [target.id]);
-    this.emit('killConfirmed', { x: target.x, y: target.y }, [p.id]);
-    this.emit('sfx', { name: 'kill', x: target.x, y: target.y }, this.nearbyIds(target, 7));
-    this.log(`${p.name} severed ${target.name}`);
-    this.checkWin();
-    return this.ok();
+  /** Only a Corrupted player who has seen their own repair hurt someone gets the extra kit. */
+  isAwakened(p) {
+    return p.role === ROLES.CORRUPTED && p.awakened && p.alive;
   }
 
   nearbyIds(point, rangeTiles) {
@@ -526,7 +592,7 @@ class Game {
   sabotageAction(socketId, type) {
     const p = this.playerBySocket(socketId);
     if (!p || this.phase !== 'playing') return this.fail('No active match.');
-    if (p.role !== ROLES.INFILTRATOR) return this.fail('You cannot do that.');
+    if (!this.isAwakened(p)) return this.fail('You cannot do that.');
     if (!SABOTAGES[type]) return this.fail('Unknown sabotage.');
     if (this.sabotage) return this.fail('A sabotage is already active.');
     const now = this.now();
@@ -635,7 +701,7 @@ class Game {
   vent(socketId, action, ventId) {
     const p = this.playerBySocket(socketId);
     if (!p || this.phase !== 'playing') return this.fail('No active match.');
-    if (p.role !== ROLES.INFILTRATOR || !p.alive) return this.fail('You cannot do that.');
+    if (!this.isAwakened(p)) return this.fail('You cannot do that.');
     const now = this.now();
     if (now - p.lastVentAt < C.VENT_COOLDOWN * 1000) return this.fail('Too fast.');
     if (action === 'enter') {
@@ -786,13 +852,13 @@ class Game {
     let text;
     if (!ejected) text = tie ? 'Tied vote. No one was ejected.' : 'No one was ejected. (Skipped)';
     else if (!this.settings.confirmEjects) text = `${ejected.name} was ejected.`;
-    else if (ejected.role === ROLES.INFILTRATOR) {
-      const left = this.alivePlayers().filter(q => q.role === ROLES.INFILTRATOR && q !== ejected).length;
+    else if (ejected.role === ROLES.CORRUPTED) {
+      const left = this.alivePlayers().filter(q => q.role === ROLES.CORRUPTED && q !== ejected).length;
+      const knew = ejected.awakened ? '' : ' They never found out.';
       text = left === 0
-        ? `${ejected.name} was the last Infiltrator.`
-        : `${ejected.name} was an Infiltrator. ${left} remain${left === 1 ? 's' : ''}.`;
-    } else if (ejected.role === ROLES.MASKED) text = `${ejected.name} was the Masked — and never knew it.`;
-    else text = `${ejected.name} was not an Infiltrator.`;
+        ? `${ejected.name} was Corrupted.${knew} The station is clean.`
+        : `${ejected.name} was Corrupted.${knew} ${left} still aboard.`;
+    } else text = `${ejected.name} was not Corrupted.`;
 
     m.result = {
       ejectedId,
@@ -812,10 +878,8 @@ class Game {
     const now = this.now();
     this.roundStartedAt = now;
     this.placeAtSpawn();
-    for (const p of this.players.values()) {
-      p.killReadyAt = now + this.settings.killCooldown * 1000;
-      p.votedFor = undefined;
-    }
+    for (const p of this.players.values()) p.votedFor = undefined;
+    this.scheduleFault(now + C.FIRST_FAULT_DELAY * 1000);
     this.sabotageReadyAt = Math.max(this.sabotageReadyAt, now + 10000);
     this.checkWin();
   }
@@ -829,10 +893,10 @@ class Game {
     const progress = this.taskProgress();
     if (progress.total > 0 && progress.done >= progress.total) return this.endMatch('crew', 'tasks');
     const alive = this.alivePlayers();
-    const inf = alive.filter(p => p.role === ROLES.INFILTRATOR).length;
-    const others = alive.length - inf;
-    if (inf === 0) return this.endMatch('crew', 'ejected');
-    if (inf >= others) return this.endMatch('infiltrators', 'parity');
+    const corrupted = alive.filter(p => p.role === ROLES.CORRUPTED).length;
+    const others = alive.length - corrupted;
+    if (corrupted === 0) return this.endMatch('crew', 'ejected');
+    if (corrupted >= others) return this.endMatch('corrupted', 'parity');
   }
 
   endMatch(winner, reason) {
@@ -849,10 +913,11 @@ class Game {
         mask: p.mask,
         role: p.role,
         alive: p.alive,
-        kills: p.kills,
+        awakened: p.awakened,
+        shocksCaused: p.shocksCaused,
         tasksDone: p.tasksDone,
         tasksTotal: p.tasks.length,
-        won: winner === 'crew' ? p.role === ROLES.CREW : winner === 'infiltrators' ? p.role !== ROLES.CREW : false,
+        won: winner === 'crew' ? p.role === ROLES.CREW : winner === 'corrupted' ? p.role === ROLES.CORRUPTED : false,
       })),
       timeline: this.timeline.slice(),
     };
@@ -864,15 +929,17 @@ class Game {
 
   visionTiles(p) {
     if (!p.alive) return Infinity;
-    if (p.role === ROLES.INFILTRATOR) return BASE_VISION_TILES * 1.35;
+    if (this.isAwakened(p)) return BASE_VISION_TILES * 1.25;
     const lights = this.sabotage && this.sabotage.type === 'lights' ? C.LIGHTS_VISION : 1;
     return BASE_VISION_TILES * this.settings.crewVision * lights;
   }
 
   publicRole(viewer, p) {
     if (this.phase === 'ended') return p.role;
-    if (p === viewer) return p.role === ROLES.MASKED ? ROLES.CREW : p.role;
-    if (viewer.role === ROLES.INFILTRATOR && (p.role === ROLES.INFILTRATOR || p.role === ROLES.MASKED)) return p.role;
+    // Until it happens to them, a Corrupted player is told — and believes — they are crew.
+    if (p === viewer) return p.role === ROLES.CORRUPTED && p.awakened ? ROLES.CORRUPTED : ROLES.CREW;
+    // Awakened Corrupted recognise each other, but only those who have also awakened.
+    if (viewer.role === ROLES.CORRUPTED && viewer.awakened && p.role === ROLES.CORRUPTED && p.awakened) return ROLES.CORRUPTED;
     return null;
   }
 
@@ -918,7 +985,7 @@ class Game {
 
     const tasks = me.tasks.map(t => {
       const s = MAP.stationById[t.stationId];
-      return { id: t.id, stationId: t.stationId, kind: s.kind, name: s.name, room: s.room, done: t.done, fake: t.fake };
+      return { id: t.id, stationId: t.stationId, kind: s.kind, name: s.name, room: s.room, done: t.done };
     });
     const commsDown = this.sabotage && this.sabotage.type === 'comms' && me.alive;
     const progress = this.taskProgress();
@@ -932,8 +999,10 @@ class Game {
         inVent: me.inVent,
         ventId: me.ventId,
         tasks: commsDown ? tasks.map(t => ({ ...t, hidden: true })) : tasks,
-        killCooldown: Math.max(0, (me.killReadyAt - now) / 1000),
-        sabotageCooldown: me.role === ROLES.INFILTRATOR ? Math.max(0, (this.sabotageReadyAt - now) / 1000) : 0,
+        signal: me.signal,
+        signalMax: C.SIGNAL_MAX,
+        healCooldown: Math.max(0, (me.healReadyAt - now) / 1000),
+        sabotageCooldown: this.isAwakened(me) ? Math.max(0, (this.sabotageReadyAt - now) / 1000) : 0,
         emergencyLeft: me.emergencyLeft,
         emergencyCooldown: this.phase === 'playing' ? Math.max(0, (this.roundStartedAt + C.EMERGENCY_START_COOLDOWN * 1000 - now) / 1000) : 0,
         vision: viewRange === Infinity ? 99 : viewRange,

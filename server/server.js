@@ -15,7 +15,8 @@ if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 16 * 1024, pingInterval: 5000, pingTimeout: 8000 });
-// SB_DEBUG_ROLES="Alice=infiltrator,Bob=masked" forces roles for local testing only.
+// SB_DEBUG_ROLES="Alice=corrupted,Bob=awakened" forces roles for local testing only.
+// "awakened" means Corrupted and already aware of it.
 function parseDebugRoles(value) {
   if (!value) return null;
   const roles = {};
@@ -130,7 +131,8 @@ io.on('connection', socket => {
 
   command(socket, 'startTask', data => game.startTask(socket.id, data.taskId));
   command(socket, 'completeTask', data => game.completeTask(socket.id, data.taskId));
-  command(socket, 'kill', data => game.kill(socket.id, data.targetId));
+  command(socket, 'startHeal', () => game.startHeal(socket.id));
+  command(socket, 'completeHeal', () => game.completeHeal(socket.id));
   command(socket, 'report', data => game.report(socket.id, data.bodyId));
   command(socket, 'emergency', () => game.emergency(socket.id));
   command(socket, 'vote', data => game.vote(socket.id, data.targetId));
