@@ -98,7 +98,9 @@
     if (openPanel && openPanel.type === 'fix') TaskUI.close();
   });
 
+  let meetingSplashAt = 0;
   Net.on('meetingCalled', data => {
+    meetingSplashAt = performance.now();
     TaskUI.close();
     closeSabotageMenu();
     Hud.toggleMap(false);
@@ -240,6 +242,8 @@
         const ej = state.meeting.result.ejectedId ? rosterById[state.meeting.result.ejectedId] : null;
         Hud.showEjection(state.meeting.result.text || '', ej);
       } else {
+        // Skip the entrance delay when we joined a meeting already in progress (e.g. after a reload).
+        document.getElementById('meeting').classList.toggle('resumed', performance.now() - meetingSplashAt > 3000);
         Hud.showMeeting(state);
       }
     }
