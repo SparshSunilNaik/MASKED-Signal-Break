@@ -1,6 +1,6 @@
-// Title screen, lobby, and the animated menu backdrop.
+// Title screen, lobby, and the blueprint backdrop behind them.
 (function () {
-  const { COLORS, MASKS, SETTINGS_SCHEMA } = window.SB;
+  const { COLORS, MASKS, SETTINGS_SCHEMA, MAP } = window.SB;
   const $ = id => document.getElementById(id);
 
   const titleScreen = $('screen-title');
@@ -12,11 +12,8 @@
 
   let state = null;
   let myId = null;
-  let localColor = null;
-  let localMask = null;
-  const portraitCanvases = new Map();
 
-  try { nameInput.value = localStorage.getItem('sb-name') || ''; } catch (e) { /* ignore */ }
+  try { nameInput.value = localStorage.getItem('sb-name') || ''; } catch (e) { /* storage unavailable */ }
 
   function toast(text, kind = '') {
     const el = document.createElement('div');
@@ -33,7 +30,7 @@
     e.preventDefault();
     const name = nameInput.value.trim();
     if (!name) {
-      setStatus('Pick a callsign first.', true);
+      setStatus('Write a callsign in the "Drawn by" box first.', true);
       nameInput.focus();
       return;
     }
@@ -59,16 +56,17 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Lobby: locker (colour + mask)
+  // Lobby: suit and mask
 
   const swatches = $('swatches');
   COLORS.forEach(c => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'swatch';
-    b.style.background = `linear-gradient(160deg, ${c.hex}, ${c.dark})`;
+    b.style.background = c.hex;
     b.title = c.name;
     b.setAttribute('aria-label', c.name);
+    b.setAttribute('aria-pressed', 'false');
     b.dataset.color = c.id;
     b.addEventListener('click', () => pickProfile({ color: c.id }));
     swatches.appendChild(b);
@@ -81,9 +79,9 @@
     b.className = 'mask-opt';
     b.title = name;
     b.setAttribute('aria-label', `${name} mask`);
+    b.setAttribute('aria-pressed', 'false');
     b.dataset.mask = String(i);
-    const c = document.createElement('canvas');
-    b.appendChild(c);
+    b.appendChild(document.createElement('canvas'));
     b.addEventListener('click', () => pickProfile({ mask: i }));
     masks.appendChild(b);
   });
@@ -100,7 +98,7 @@
       ctx.translate(w / 2, h / 2 + 1);
       const s = Math.min(w, h) / 30;
       ctx.scale(s, s);
-      window.Art.drawMask(ctx, i, '#7ff4ff', false);
+      window.Art.drawMask(ctx, i, '#ffd21f', false);
     });
   }
 
@@ -112,8 +110,6 @@
       window.SFX.play('error');
       return;
     }
-    if (change.color) localColor = change.color;
-    if (change.mask !== undefined) localMask = change.mask;
     try {
       const prefs = JSON.parse(localStorage.getItem('sb-look') || '{}');
       localStorage.setItem('sb-look', JSON.stringify(Object.assign(prefs, change)));
@@ -121,7 +117,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Lobby: settings
+  // Lobby: match settings (a spec table)
 
   const settingsEl = $('settings');
   const settingRows = {};
@@ -131,12 +127,14 @@
     const lbl = document.createElement('span');
     lbl.className = 'lbl';
     lbl.textContent = spec.label;
+    lbl.id = `setting-${key}`;
     row.appendChild(lbl);
     if (spec.type === 'bool') {
       const t = document.createElement('button');
       t.type = 'button';
       t.className = 'toggle';
-      t.setAttribute('aria-label', spec.label);
+      t.setAttribute('aria-labelledby', lbl.id);
+      t.setAttribute('aria-pressed', 'false');
       t.addEventListener('click', () => changeSetting(key, !state.settings[key]));
       row.appendChild(t);
       settingRows[key] = { toggle: t };
@@ -146,13 +144,14 @@
       const minus = document.createElement('button');
       minus.type = 'button';
       minus.textContent = '−';
-      minus.setAttribute('aria-label', `Decrease ${spec.label}`);
-      const val = document.createElement('span');
+      minus.setAttribute('aria-label', `Less ${spec.label.toLowerCase()}`);
+      const val = document.createElement('output');
       val.className = 'val';
+      val.setAttribute('aria-labelledby', lbl.id);
       const plus = document.createElement('button');
       plus.type = 'button';
       plus.textContent = '+';
-      plus.setAttribute('aria-label', `Increase ${spec.label}`);
+      plus.setAttribute('aria-label', `More ${spec.label.toLowerCase()}`);
       minus.addEventListener('click', () => changeSetting(key, +(state.settings[key] - spec.step).toFixed(2)));
       plus.addEventListener('click', () => changeSetting(key, +(state.settings[key] + spec.step).toFixed(2)));
       wrap.append(minus, val, plus);
@@ -170,12 +169,14 @@
 
   function renderSettings(isHost) {
     settingsEl.classList.toggle('locked', !isHost);
-    $('settings-lock').textContent = isHost ? 'You are host' : 'Host only';
+    const lock = $('settings-lock');
+    lock.textContent = isHost ? "You're the host" : 'Host only';
+    lock.classList.toggle('mine', isHost);
     for (const [key, spec] of Object.entries(SETTINGS_SCHEMA)) {
       const row = settingRows[key];
       const value = state.settings[key];
       if (row.toggle) {
-        row.toggle.classList.toggle('on', Boolean(value));
+        row.toggle.setAttribute('aria-pressed', String(Boolean(value)));
       } else {
         row.val.textContent = `${value}${spec.unit || ''}`;
         row.minus.disabled = value <= spec.min;
@@ -190,9 +191,8 @@
   const crewList = $('crew-list');
   function renderCrew(isHost) {
     const roster = state.roster;
-    $('crew-count').textContent = `${roster.length}/12`;
+    $('crew-count').textContent = `${roster.length} of 12`;
     const ids = roster.map(r => r.id);
-    // Remove departed
     for (const el of [...crewList.children]) {
       if (!ids.includes(el.dataset.id)) el.remove();
     }
@@ -202,12 +202,12 @@
         el = document.createElement('li');
         el.className = 'crew-item';
         el.dataset.id = r.id;
-        el.innerHTML = '<canvas></canvas><div class="who"><div class="nm"></div><div class="tag"></div></div>';
+        el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="who"><div class="nm"></div><div class="tag"></div></div>';
         const kick = document.createElement('button');
         kick.type = 'button';
         kick.className = 'kick';
-        kick.textContent = '✕';
-        kick.title = `Remove ${r.name}`;
+        kick.innerHTML = '<svg aria-hidden="true"><use href="#i-close"/></svg>';
+        kick.setAttribute('aria-label', `Remove ${r.name}`);
         kick.addEventListener('click', async () => {
           const reply = await window.Net.call('kick', { playerId: r.id });
           if (!reply.ok) toast(reply.error, 'error');
@@ -220,21 +220,20 @@
       el.classList.toggle('offline', !r.connected);
       el.querySelector('.nm').textContent = r.name;
       const tag = el.querySelector('.tag');
-      tag.textContent = r.id === state.hostId ? 'Host' : r.connected ? (r.id === myId ? 'You' : 'Ready') : 'Reconnecting';
+      tag.textContent = r.id === state.hostId ? 'Host' : r.connected ? 'Aboard' : 'Reconnecting';
       tag.classList.toggle('host', r.id === state.hostId);
       el.querySelector('.kick').classList.toggle('hidden', !isHost || r.id === myId);
       const canvas = el.querySelector('canvas');
       const key = `${r.color}|${r.mask}`;
       if (canvas.dataset.key !== key) {
         canvas.dataset.key = key;
-        portraitCanvases.set(r.id, canvas);
         window.Art.drawPortrait(canvas, r.color, r.mask, { feet: 0.95 });
       }
     });
   }
 
   // ---------------------------------------------------------------------------
-  // Lobby: preview animation
+  // Lobby: animated preview
 
   const preview = $('preview-canvas');
   let previewRaf = null;
@@ -247,13 +246,8 @@
     if (me) {
       const time = t / 1000;
       const walking = Math.sin(time * 0.6) > 0.3;
-      window.Art.drawPortrait(preview, localColor || me.color, localMask !== null ? localMask : me.mask, {
-        time,
-        zoom: 0.62,
-        feet: 0.88,
-        moving: walking,
-        walk: time * 9,
-        facing: Math.sin(time * 0.3) > 0 ? 1 : -1,
+      window.Art.drawPortrait(preview, me.color, me.mask, {
+        time, zoom: 0.62, feet: 0.9, moving: walking, walk: time * 9, facing: Math.sin(time * 0.3) > 0 ? 1 : -1,
       });
     }
     previewRaf = requestAnimationFrame(animatePreview);
@@ -272,120 +266,140 @@
     }
   });
 
-  $('lobby-mute').addEventListener('click', toggleMute);
+  function syncMuteButtons() {
+    document.querySelectorAll('#lobby-mute, #mute-btn').forEach(b => b.setAttribute('aria-pressed', String(window.SFX.muted)));
+  }
   function toggleMute() {
     window.SFX.setMuted(!window.SFX.muted);
-    document.querySelectorAll('#lobby-mute, #mute-btn').forEach(b => b.classList.toggle('off', window.SFX.muted));
+    syncMuteButtons();
   }
-  document.querySelectorAll('#lobby-mute, #mute-btn').forEach(b => b.classList.toggle('off', window.SFX.muted));
+  $('lobby-mute').addEventListener('click', toggleMute);
+  syncMuteButtons();
 
   function renderLobby(newState, playerId) {
     state = newState;
     myId = playerId;
     const me = state.roster.find(r => r.id === myId);
     if (!me) return;
-    if (localColor !== me.color) localColor = me.color;
-    if (localMask !== me.mask) localMask = me.mask;
     const isHost = state.hostId === myId;
     $('preview-name').textContent = me.name;
     const taken = new Set(state.roster.filter(r => r.id !== myId).map(r => r.color));
     swatches.querySelectorAll('.swatch').forEach(s => {
-      s.classList.toggle('selected', s.dataset.color === me.color);
-      s.classList.toggle('taken', taken.has(s.dataset.color));
+      s.setAttribute('aria-pressed', String(s.dataset.color === me.color));
+      s.disabled = taken.has(s.dataset.color);
     });
-    masks.querySelectorAll('.mask-opt').forEach(m => m.classList.toggle('selected', Number(m.dataset.mask) === me.mask));
+    masks.querySelectorAll('.mask-opt').forEach(m => m.setAttribute('aria-pressed', String(Number(m.dataset.mask) === me.mask)));
     renderCrew(isHost);
     renderSettings(isHost);
     const url = state.joinUrls && state.joinUrls[0];
-    $('join-url').innerHTML = url ? `Join on the same Wi-Fi: <b>${url.replace(/[<>&]/g, '')}</b>` : '';
+    const urlEl = $('join-url');
+    urlEl.textContent = url ? 'Others on your Wi-Fi join at' : '';
+    if (url) {
+      const b = document.createElement('b');
+      b.textContent = url;
+      urlEl.appendChild(b);
+    }
     const startBtn = $('start-btn');
     const enough = state.roster.length >= state.minPlayers;
     startBtn.classList.toggle('hidden', !isHost);
     startBtn.disabled = !enough;
-    const hint = $('lobby-hint');
-    if (!enough) hint.textContent = `Waiting for crew — need ${state.minPlayers - state.roster.length} more to launch.`;
-    else if (isHost) hint.textContent = state.roster.length < 5 && state.settings.masked ? 'Tip: the Masked joins at 5+ players.' : 'Everyone aboard? Launch when ready.';
-    else hint.textContent = 'Waiting for the host to launch…';
+    const missing = state.minPlayers - state.roster.length;
+    $('lobby-hint').textContent = !enough
+      ? `${missing} more ${missing === 1 ? 'player' : 'players'} needed to launch.`
+      : isHost ? 'Launch when everyone is aboard.' : 'Waiting for the host to launch.';
   }
 
   // ---------------------------------------------------------------------------
-  // Animated backdrop for menus: drifting stars and floating operatives
+  // Backdrop: the deck plan draws itself once, then holds still.
 
   const bg = $('menu-bg');
   const bctx = bg.getContext('2d');
-  const bgStars = Array.from({ length: 220 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random() }));
-  const floaters = Array.from({ length: 5 }, (_, i) => ({
-    color: COLORS[(i * 5) % COLORS.length].id,
-    mask: i % MASKS.length,
-    x: Math.random(),
-    y: Math.random(),
-    vx: (Math.random() - 0.5) * 0.012,
-    vy: (Math.random() - 0.5) * 0.008,
-    rot: Math.random() * 6,
-    vr: (Math.random() - 0.5) * 0.4,
-    scale: 0.7 + Math.random() * 0.8,
-  }));
   let bgVisible = true;
-  let last = performance.now();
-  function drawBg(t) {
-    const dt = Math.min(0.05, (t - last) / 1000);
-    last = t;
+  let drawStart = null;
+  let lastSize = '';
+  let edges = null;
+
+  function wallEdges() {
+    // Every boundary segment between floor and wall, as one ink stroke each.
+    const list = [];
+    for (let y = 0; y <= MAP.HEIGHT; y++) {
+      for (let x = 0; x <= MAP.WIDTH; x++) {
+        const here = MAP.isFloorTile(x, y);
+        if (here !== MAP.isFloorTile(x, y - 1)) list.push([x, y, x + 1, y]);
+        if (here !== MAP.isFloorTile(x - 1, y)) list.push([x, y, x, y + 1]);
+      }
+    }
+    // Draw roughly left to right like a pen sweeping the sheet.
+    return list.sort((a, b) => (a[0] + a[1] * 0.3) - (b[0] + b[1] * 0.3));
+  }
+
+  function drawBackdrop(t) {
     if (bgVisible) {
+      if (drawStart === null) drawStart = t;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = window.innerWidth;
       const h = window.innerHeight;
-      if (bg.width !== Math.round(w * dpr)) {
+      const size = `${w}x${h}`;
+      if (size !== lastSize) {
+        lastSize = size;
         bg.width = Math.round(w * dpr);
         bg.height = Math.round(h * dpr);
       }
+      if (!edges) edges = wallEdges();
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const progress = reduce ? 1 : Math.min(1, (t - drawStart) / 2600);
       bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const g = bctx.createRadialGradient(w * 0.7, h * 0.2, 0, w * 0.5, h * 0.6, Math.max(w, h));
-      g.addColorStop(0, '#1a1440');
-      g.addColorStop(0.35, '#0b1430');
-      g.addColorStop(1, '#03050b');
-      bctx.fillStyle = g;
+      bctx.fillStyle = '#173a6b';
       bctx.fillRect(0, 0, w, h);
-      // nebula wisps
-      const n = bctx.createRadialGradient(w * 0.15, h * 0.85, 0, w * 0.15, h * 0.85, w * 0.5);
-      n.addColorStop(0, 'rgba(255,59,92,0.12)');
-      n.addColorStop(1, 'rgba(255,59,92,0)');
-      bctx.fillStyle = n;
-      bctx.fillRect(0, 0, w, h);
-      for (const s of bgStars) {
-        s.x -= dt * 0.004 * (0.3 + s.z);
-        if (s.x < 0) s.x += 1;
-        const a = 0.3 + s.z * 0.7;
-        bctx.fillStyle = `rgba(220,230,255,${a})`;
-        bctx.fillRect(s.x * w, s.y * h, s.z > 0.9 ? 2 : 1, s.z > 0.9 ? 2 : 1);
+      // Drafting grid
+      bctx.strokeStyle = 'rgba(234,241,247,0.07)';
+      bctx.lineWidth = 1;
+      bctx.beginPath();
+      for (let x = 0; x < w; x += 24) { bctx.moveTo(x + 0.5, 0); bctx.lineTo(x + 0.5, h); }
+      for (let y = 0; y < h; y += 24) { bctx.moveTo(0, y + 0.5); bctx.lineTo(w, y + 0.5); }
+      bctx.stroke();
+      // Plan, fitted to the upper right of the sheet
+      const scale = Math.min((w * 0.9) / MAP.WIDTH, (h * 0.78) / MAP.HEIGHT);
+      const ox = w - MAP.WIDTH * scale - w * 0.03;
+      const oy = h * 0.04;
+      const count = Math.floor(edges.length * progress);
+      bctx.strokeStyle = 'rgba(234,241,247,0.34)';
+      bctx.lineWidth = 1.5;
+      bctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const [x1, y1, x2, y2] = edges[i];
+        bctx.moveTo(ox + x1 * scale, oy + y1 * scale);
+        bctx.lineTo(ox + x2 * scale, oy + y2 * scale);
       }
-      const time = t / 1000;
-      for (const f of floaters) {
-        f.x += f.vx * dt;
-        f.y += f.vy * dt;
-        f.rot += f.vr * dt;
-        if (f.x < -0.15) f.x = 1.15;
-        if (f.x > 1.15) f.x = -0.15;
-        if (f.y < -0.15) f.y = 1.15;
-        if (f.y > 1.15) f.y = -0.15;
-        bctx.save();
-        bctx.globalAlpha = 0.35;
-        bctx.translate(f.x * w, f.y * h);
-        bctx.rotate(f.rot);
-        window.Art.drawCharacter(bctx, 0, 30 * f.scale, f.color, f.mask, { scale: f.scale, time, ghost: false });
-        bctx.restore();
+      bctx.stroke();
+      if (progress >= 1) {
+        bctx.fillStyle = 'rgba(234,241,247,0.38)';
+        bctx.font = `700 ${Math.max(11, scale * 0.9)}px 'Big Shoulders Stencil Display', sans-serif`;
+        bctx.textAlign = 'center';
+        for (const room of MAP.ROOMS) bctx.fillText(room.name, ox + (room.x + room.w / 2) * scale, oy + (room.y + room.h / 2) * scale);
       }
+      if (progress < 1 || size !== lastSize) requestAnimationFrame(drawBackdrop);
     }
-    requestAnimationFrame(drawBg);
   }
-  requestAnimationFrame(drawBg);
+
+  function startBackdrop() {
+    requestAnimationFrame(drawBackdrop);
+  }
+  window.addEventListener('resize', () => {
+    if (bgVisible) startBackdrop();
+    if (!lobbyScreen.classList.contains('hidden')) drawMaskIcons();
+  });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(startBackdrop);
 
   // ---------------------------------------------------------------------------
 
   function show(which, newState, playerId) {
     titleScreen.classList.toggle('hidden', which !== 'title');
     lobbyScreen.classList.toggle('hidden', which !== 'lobby');
+    const wasVisible = bgVisible;
     bgVisible = which === 'title' || which === 'lobby';
     bg.classList.toggle('hidden', !bgVisible);
+    if (bgVisible && !wasVisible) startBackdrop();
     if (which === 'lobby') {
       renderLobby(newState, playerId);
       if (!previewRaf) previewRaf = requestAnimationFrame(animatePreview);
@@ -394,9 +408,5 @@
     if (which === 'title') setTimeout(() => nameInput.focus(), 50);
   }
 
-  window.addEventListener('resize', () => {
-    if (!lobbyScreen.classList.contains('hidden')) drawMaskIcons();
-  });
-
-  window.Menus = { show, toast, toggleMute, setStatus };
+  window.Menus = { show, toast, toggleMute, setStatus, syncMuteButtons };
 })();
