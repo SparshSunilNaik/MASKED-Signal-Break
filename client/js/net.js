@@ -46,7 +46,7 @@
   socket.on('connect_error', () => emitLocal('connection', { connected: false, error: true }));
 
   ['state', 'correction', 'shocked', 'shockFx', 'panelFlash', 'flatlined', 'awakened', 'sabotage', 'sabotageFixed',
-    'meetingCalled', 'voteCast', 'ventPuff', 'gameOver', 'kicked'].forEach(type => socket.on(type, data => emitLocal(type, data)));
+    'meetingCalled', 'voteCast', 'ventPuff', 'gameOver', 'kicked', 'doorsSealed', 'doorsOpened'].forEach(type => socket.on(type, data => emitLocal(type, data)));
 
   function setToken(value) {
     token = value;

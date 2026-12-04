@@ -217,14 +217,55 @@
   // ---------------------------------------------------------------------------
   // Sabotage menu
 
-  function showSabotageMenu(show, cooldown, onPick) {
+  let pickingRoom = false;
+  let sabotageKey = '';
+  function showSabotageMenu(show, cooldown, onPick, doorsCooldown = 0) {
     const menu = $('sabotage-menu');
     if (!show) {
       menu.classList.add('hidden');
+      pickingRoom = false;
+      sabotageKey = '';
       return;
     }
     menu.classList.remove('hidden');
+    // Rebuild only when something visible changes, so clicks never land on a replaced button.
+    const key = `${pickingRoom}|${Math.ceil(cooldown)}|${Math.ceil(doorsCooldown)}`;
+    if (key === sabotageKey) return;
+    sabotageKey = key;
+    if (pickingRoom) {
+      menu.innerHTML = '<div class="sm-title">Seal which room?</div>';
+      MAP.ROOMS.forEach(room => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = room.name;
+        b.addEventListener('click', () => {
+          pickingRoom = false;
+          onPick('doors', room.id);
+        });
+        menu.appendChild(b);
+      });
+      const back = document.createElement('button');
+      back.type = 'button';
+      back.textContent = 'Back';
+      back.addEventListener('click', () => {
+        pickingRoom = false;
+        sabotageKey = '';
+        showSabotageMenu(true, cooldown, onPick, doorsCooldown);
+      });
+      menu.appendChild(back);
+      return;
+    }
     menu.innerHTML = `<div class="sm-title">${cooldown > 0 ? `Sabotage ready in ${Math.ceil(cooldown)}s` : 'Sabotage'}</div>`;
+    const doors = document.createElement('button');
+    doors.type = 'button';
+    doors.innerHTML = `Seal a room<small>${doorsCooldown > 0 ? `Ready in ${Math.ceil(doorsCooldown)}s` : 'Locks every door to one room for 10 seconds.'}</small>`;
+    doors.disabled = doorsCooldown > 0;
+    doors.addEventListener('click', () => {
+      pickingRoom = true;
+      sabotageKey = '';
+      showSabotageMenu(true, cooldown, onPick, doorsCooldown);
+    });
+    menu.appendChild(doors);
     [
       ['lights', 'Cut the lights', 'Crew can barely see.'],
       ['comms', 'Jam comms', 'Hides repair lists and the station bar.'],

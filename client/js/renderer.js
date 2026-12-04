@@ -280,6 +280,32 @@
       }
     }
 
+    // Sealed doors: hatched blast shutters across the doorway.
+    if (view.sealedDoors) {
+      for (const [tx, ty] of view.sealedDoors.tiles) {
+        const x = tx * T;
+        const y = ty * T;
+        ctx.fillStyle = '#0a1e3b';
+        ctx.fillRect(x, y, T, T);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, T, T);
+        ctx.clip();
+        ctx.strokeStyle = FAULT;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let d = -T; d < T * 2; d += 10) {
+          ctx.moveTo(x + d, y);
+          ctx.lineTo(x + d - T, y + T);
+        }
+        ctx.stroke();
+        ctx.restore();
+        ctx.strokeStyle = FAULT;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3);
+      }
+    }
+
     if (view.showVents) {
       ctx.strokeStyle = FAULT;
       ctx.lineWidth = 2;

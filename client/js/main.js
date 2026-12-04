@@ -122,6 +122,12 @@
 
   Net.on('voteCast', () => SFX.play('voteOther'));
 
+  Net.on('doorsSealed', data => {
+    SFX.play('sabotage');
+    toast(`Doors sealed: ${data.roomName}`, 'error');
+  });
+  Net.on('doorsOpened', () => SFX.play('fixed'));
+
   Net.on('ventPuff', pos => {
     window.Renderer.ventPuff(pos.x, pos.y);
     SFX.play('vent');
@@ -151,6 +157,7 @@
       return;
     }
     if (next === 'lobby') {
+      MAP.setSealed([]);
       TaskUI.close();
       hideMatchOverlays();
       Hud.showHud(false);
@@ -219,7 +226,9 @@
     }
     if (!state.self) return;
     const self = state.self;
-    // Server-driven teleports (vent hops, kill lunge, meeting respawn) override prediction.
+    // Sealed doors are walls for prediction and line of sight too.
+    MAP.setSealed(state.sealedDoors ? state.sealedDoors.tiles : []);
+    // Server-driven teleports (vent hops, meeting respawn) override prediction.
     if (!me.ready || Math.hypot(self.x - me.x, self.y - me.y) > T * 3 || self.inVent) {
       me.x = self.x;
       me.y = self.y;
@@ -404,14 +413,15 @@
   }
 
   function renderSabotageMenu() {
-    Hud.showSabotageMenu(sabotageMenuOpen, state && state.self ? state.self.sabotageCooldown : 0, async type => {
-      const reply = await Net.call('sabotage', { type });
+    const self = state && state.self;
+    Hud.showSabotageMenu(sabotageMenuOpen, self ? self.sabotageCooldown : 0, async (type, room) => {
+      const reply = await Net.call('sabotage', { type, room });
       if (!reply.ok) {
         toast(reply.error, 'error');
         SFX.play('error');
       }
       closeSabotageMenu();
-    });
+    }, self ? self.doorsCooldown : 0);
   }
 
   function closeSabotageMenu() {
@@ -609,6 +619,7 @@
       players,
       bodies: state.bodies,
       sabotage: state.sabotage,
+      sealedDoors: state.sealedDoors,
       taskStations: self.tasks.some(t => t.hidden) ? [] : self.tasks.filter(t => !t.done).map(t => t.stationId),
       showVents: iAmCorrupted && self.alive,
       charges: self.charges || [],
