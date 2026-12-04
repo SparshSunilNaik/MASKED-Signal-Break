@@ -115,6 +115,7 @@
     TaskUI.close();
     closeSabotageMenu();
     Hud.toggleMap(false);
+    Hud.hideLog();
     SFX.play(data.reason === 'body' ? 'body' : 'meeting');
     Hud.splash(data.reason === 'body' ? 'Body reported' : 'Emergency meeting', `Called by ${data.callerName}`, data.reason === 'body' ? 'body' : '');
   });
@@ -315,6 +316,9 @@
         const full = self.signal >= self.signalMax;
         res.use = { kind: 'heal', label: 'Scan', icon: 'pulse', disabled: full || self.healCooldown > 0, cd: self.healCooldown };
       }
+      if (!res.use && dist(me.x, me.y, MAP.LOG_CONSOLE.x * T, MAP.LOG_CONSOLE.y * T) <= range) {
+        res.use = { kind: 'log', label: 'Read log', icon: 'log', disabled: Boolean(state.sabotage && state.sabotage.type === 'comms') };
+      }
       if (!res.use && self.alive && dist(me.x, me.y, MAP.EMERGENCY_BUTTON.x * T, MAP.EMERGENCY_BUTTON.y * T) <= C.BUTTON_RANGE * T) {
         res.use = { kind: 'button', label: 'Meeting', icon: 'siren', disabled: self.emergencyLeft <= 0 || self.emergencyCooldown > 0, cd: self.emergencyCooldown };
       }
@@ -349,6 +353,9 @@
         if (u.kind === 'task') {
           reply = await Net.call('startTask', { taskId: u.task.id });
           if (reply.ok) openTask(u.task, u.station);
+        } else if (u.kind === 'log') {
+          reply = await Net.call('readLog');
+          if (reply.ok) Hud.showLog(reply.entries);
         } else if (u.kind === 'heal') {
           reply = await Net.call('startHeal');
           if (reply.ok) openHeal();
@@ -491,6 +498,7 @@
     if (phase === 'playing' && !TaskUI.isOpen()) Hud.toggleMap();
   });
   Input.on('escape', () => {
+    if (Hud.logOpen) Hud.hideLog();
     if (Hud.mapOpen) Hud.toggleMap(false);
     if (sabotageMenuOpen) closeSabotageMenu();
   });
@@ -526,7 +534,7 @@
     const time = now / 1000;
 
     // Local movement prediction
-    const canMove = phase === 'playing' && !self.inVent && !TaskUI.isOpen() && !Hud.mapOpen;
+    const canMove = phase === 'playing' && !self.inVent && !TaskUI.isOpen() && !Hud.mapOpen && !Hud.logOpen;
     const v = canMove ? Input.vector() : { x: 0, y: 0 };
     const speed = C.BASE_SPEED * state.settings.playerSpeed;
     const moving = Math.hypot(v.x, v.y) > 0.05;

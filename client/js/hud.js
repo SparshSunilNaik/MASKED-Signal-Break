@@ -716,6 +716,38 @@
     hud.classList.toggle('hidden', !show);
   }
 
+  // Comms signal log: anonymous evidence.
+  const logOverlay = $('log-overlay');
+  function showLog(entries) {
+    const list = $('log-list');
+    list.innerHTML = '';
+    if (!entries.length) {
+      const li = document.createElement('li');
+      li.className = 'truth-empty';
+      li.textContent = 'Nothing logged yet.';
+      list.appendChild(li);
+    }
+    entries.slice().reverse().forEach(e => {
+      const li = document.createElement('li');
+      li.className = e.kind === 'shock' ? 'truth-shock' : 'truth-repair';
+      const time = document.createElement('time');
+      time.textContent = `${Math.floor(e.t / 60)}:${String(e.t % 60).padStart(2, '0')}`;
+      const text = document.createElement('span');
+      text.textContent = e.kind === 'shock' ? `Shock registered in ${e.room}` : `Repair finished in ${e.room}`;
+      li.append(time, text);
+      list.appendChild(li);
+    });
+    logOverlay.classList.remove('hidden');
+    $('log-close').focus();
+  }
+  function hideLog() {
+    logOverlay.classList.add('hidden');
+  }
+  $('log-close').addEventListener('click', hideLog);
+  logOverlay.addEventListener('click', e => {
+    if (e.target === logOverlay) hideLog();
+  });
+
   let splashTimer = null;
   function splash(text, sub, kind) {
     const el = $('splash');
@@ -730,7 +762,8 @@
   window.Hud = {
     splash, updateHud, setActions, setRoom, showVentNav, showSabotageMenu, toggleMap, drawMap,
     showIntro, hideIntro, showAwakening, hideAwakening, showMeeting, hideMeeting, setVoteHandler,
-    showEjection, hideEjection, playFlatline, flashDamage, showEnd, hideEnd, showHud,
+    showEjection, hideEjection, playFlatline, flashDamage, showEnd, hideEnd, showHud, showLog, hideLog,
+    get logOpen() { return !logOverlay.classList.contains('hidden'); },
     get mapOpen() { return !mapOverlay.classList.contains('hidden'); },
   };
 })();

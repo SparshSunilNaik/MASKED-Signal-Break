@@ -325,6 +325,26 @@
     label(ctx, 'Vitals scanner', x, y + 34, 12, 0.7);
   }
 
+  function drawLogConsole(ctx) {
+    const x = MAP.LOG_CONSOLE.x * T;
+    const y = MAP.LOG_CONSOLE.y * T;
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = VOID;
+    ctx.lineWidth = 2;
+    ctx.fillRect(x - 22, y - 16, 44, 32);
+    ctx.strokeRect(x - 22, y - 16, 44, 32);
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x - 14, y - 8 + i * 6);
+      ctx.lineTo(x + (i === 3 ? 2 : 14), y - 8 + i * 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+    label(ctx, 'Signal log', x, y + 28, 12, 0.7);
+  }
+
   /** Room name and a dimension line across the top of each room. */
   function drawAnnotations(ctx) {
     for (const room of MAP.ROOMS) {
@@ -374,6 +394,7 @@
     });
     MAP.VENTS.forEach(v => drawVent(ctx, v));
     drawVitals(ctx);
+    drawLogConsole(ctx);
     cache = canvas;
     return canvas;
   }

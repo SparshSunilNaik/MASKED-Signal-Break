@@ -29,6 +29,7 @@
       <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
       <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+      <symbol id="i-log" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
       <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4h6v16h-6"/><path d="M4 12h11M10 7l-5 5 5 5"/></symbol>
     </defs>
   </svg>
@@ -157,6 +158,15 @@
       <p class="qr-url" id="qr-url"></p>
       <p class="qr-hint">Phones must be on the same Wi-Fi as this computer.</p>
       <button class="btn btn-ink" id="qr-close" type="button">Done</button>
+    </div>
+  </div>
+
+  <div class="overlay log-overlay hidden" id="log-overlay" role="dialog" aria-labelledby="log-title">
+    <div class="log-sheet">
+      <h2 id="log-title">Signal log</h2>
+      <p class="log-hint">Every finished repair and every shock, with times and places. No names.</p>
+      <ol class="truth-log" id="log-list"></ol>
+      <button class="btn btn-ink" id="log-close" type="button">Done</button>
     </div>
   </div>
 
