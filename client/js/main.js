@@ -93,7 +93,7 @@
   // The private moment: your own repair just hurt someone.
   Net.on('awakened', data => {
     SFX.play('reveal');
-    Hud.showAwakening(data.victimName, data.victimColor);
+    Hud.showAwakening(data.victimName, data.stationName, data.delayed);
   });
 
   Net.on('sabotage', ({ type }) => {
@@ -599,6 +599,7 @@
       sabotage: state.sabotage,
       taskStations: self.tasks.some(t => t.hidden) ? [] : self.tasks.filter(t => !t.done).map(t => t.stationId),
       showVents: iAmCorrupted && self.alive,
+      charges: self.charges || [],
       reportTarget: interactions.report ? interactions.report.id : null,
       snapCamera,
     });

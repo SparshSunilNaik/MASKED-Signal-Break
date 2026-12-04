@@ -264,6 +264,22 @@
       }
     }
 
+    // Panels you charged (only you can see these): a red zigzag over the symbol.
+    if (view.charges && view.charges.length) {
+      ctx.strokeStyle = FAULT;
+      ctx.lineWidth = 2.5;
+      for (const id of view.charges) {
+        const s = MAP.stationById[id];
+        if (!s) continue;
+        const x = s.x * T;
+        const y = Math.floor(s.y) * T - 4;
+        ctx.strokeRect(x - 22, y - 18, 44, 30);
+        ctx.beginPath();
+        jaggedLine(x - 16, y - 4, x + 16, y - 4, 10);
+        ctx.stroke();
+      }
+    }
+
     if (view.showVents) {
       ctx.strokeStyle = FAULT;
       ctx.lineWidth = 2;

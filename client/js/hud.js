@@ -64,7 +64,7 @@
       if (corrupted && self.alive) {
         const li = document.createElement('li');
         li.className = 'note';
-        li.textContent = 'Each repair you finish shocks whoever is closest.';
+        li.textContent = 'Your repairs shock whoever is within a few steps. With nobody near, the panel stays charged until someone touches it.';
         ul.appendChild(li);
       }
       if (self.tasks.some(t => t.hidden)) {
@@ -326,8 +326,10 @@
   // ---------------------------------------------------------------------------
   // The private reveal
 
-  function showAwakening(victimName) {
-    $('awaken-title').textContent = `Your repair just shocked ${victimName}.`;
+  function showAwakening(victimName, stationName, delayed) {
+    $('awaken-title').textContent = delayed
+      ? `${victimName} just touched ${stationName}, the panel you repaired, and got shocked.`
+      : `Your repair just shocked ${victimName}.`;
     $('awaken').classList.remove('hidden');
     setTimeout(() => $('awaken-ok').focus(), 50);
   }
