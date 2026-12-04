@@ -1,93 +1,161 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173a6b">
-  <meta name="description" content="Masked: Signal Break is a party game for 3 to 12 people on one Wi-Fi. Everyone is told they're crew. Some of you are Corrupted, and you won't know until one of your repairs hurts someone.">
-  <title>Masked: Signal Break</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Stencil+Display:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=blueprint-1">
-  <script>
-    let savedTheme = null;
-    try {
-      savedTheme = localStorage.getItem('masked-theme');
-    } catch (error) {
-      console.warn('Theme preference could not be read.', error);
-    }
-    const systemTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    document.documentElement.dataset.theme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : systemTheme;
-  </script>
-</head>
-<body>
-  <a class="skip" href="#how">Skip to how it plays</a>
-  <header class="top">
-    <a class="mark" href="#">Masked <span>Signal break</span></a>
-    <nav aria-label="Main">
-      <a href="#how">How it plays</a>
-      <a href="#roles">Who's aboard</a>
-      <a href="#host">Host a game</a>
-    </nav>
-    <button class="theme-toggle" type="button" aria-pressed="false">Whiteprint</button>
-  </header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#173a6b" />
+    <meta
+      name="description"
+      content="Masked: Signal Break is a party game for 3 to 12 people on one Wi-Fi. Everyone is told they're crew. Some of you are Corrupted, and you won't know until one of your repairs hurts someone."
+    />
+    <title>Masked: Signal Break</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Stencil+Display:wght@700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css?v=blueprint-1" />
+    <script>
+      let savedTheme = null;
+      try {
+        savedTheme = localStorage.getItem('masked-theme');
+      } catch (error) {
+        console.warn('Theme preference could not be read.', error);
+      }
+      const systemTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : systemTheme;
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#how">Skip to how it plays</a>
+    <header class="top">
+      <a class="mark" href="#">Masked <span>Signal break</span></a>
+      <nav aria-label="Main">
+        <a href="#how">How it plays</a>
+        <a href="#roles">Who's aboard</a>
+        <a href="#host">Host a game</a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-pressed="false">Whiteprint</button>
+    </header>
 
-  <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title">Masked<span>Signal break</span></h1>
-        <p class="lede">A party game for one room and one Wi-Fi. Everyone is told they're crew. Some of you are Corrupted, and you won't find out until one of your repairs shocks the person standing next to you.</p>
-        <div class="actions">
-          <a class="button primary" href="https://github.com/SparshSunilNaik/MASKED-Signal-Break" target="_blank" rel="noreferrer">Get the game on GitHub</a>
-          <a class="button" href="#how">See how a round goes</a>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">Masked<span>Signal break</span></h1>
+          <p class="lede">
+            A party game for one room and one Wi-Fi. Everyone is told they're crew. Some of you are Corrupted, and you won't find out until
+            one of your repairs shocks the person standing next to you.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/SparshSunilNaik/MASKED-Signal-Break" target="_blank" rel="noreferrer"
+              >Get the game on GitHub</a
+            >
+            <a class="button" href="#how">See how a round goes</a>
+          </div>
+          <dl class="specs">
+            <div>
+              <dt>Players</dt>
+              <dd>3 to 12</dd>
+            </div>
+            <div>
+              <dt>Plays on</dt>
+              <dd>Phones and laptops</dd>
+            </div>
+            <div>
+              <dt>Needs</dt>
+              <dd>One Wi-Fi, no internet</dd>
+            </div>
+          </dl>
         </div>
-        <dl class="specs">
-          <div><dt>Players</dt><dd>3 to 12</dd></div>
-          <div><dt>Plays on</dt><dd>Phones and laptops</dd></div>
-          <div><dt>Needs</dt><dd>One Wi-Fi, no internet</dd></div>
-        </dl>
-      </div>
-      <figure class="sheet-figure">
-        <svg class="plan" viewBox="0 0 700 470" role="img" aria-label="Deck plan of Relay Station Kestrel"><path pathLength="1" d="M290 20h10M290 20v10M300 20h10M310 20h10M320 20h10M330 20h10M340 20h10M350 20h10M360 20h10M370 20h10M380 20h10M390 20h10M400 20h10M410 20v10M50 30h10M50 30v10M60 30h10M70 30h10M80 30h10M90 30h10M100 30h10M110 30h10M120 30h10M130 30h10M140 30h10M150 30h10M160 30h10M170 30v10M290 30v10M410 30v10M530 30h10M530 30v10M540 30h10M550 30h10M560 30h10M570 30h10M580 30h10M590 30h10M600 30h10M610 30h10M620 30h10M630 30h10M640 30v10M50 40v10M170 40v10M290 40v10M410 40v10M530 40v10M640 40v10M50 50v10M170 50h10M180 50h10M190 50h10M200 50h10M210 50h10M220 50h10M230 50h10M240 50h10M250 50h10M260 50h10M270 50h10M280 50h10M410 50h10M420 50h10M430 50h10M440 50h10M450 50h10M460 50h10M470 50h10M480 50h10M490 50h10M500 50h10M510 50h10M520 50h10M640 50v10M50 60v10M640 60v10M50 70v10M640 70v10M50 80v10M170 80h10M170 80v10M180 80h10M190 80h10M200 80h10M210 80h10M220 80h10M230 80h10M240 80h10M250 80h10M260 80h10M270 80h10M280 80h10M290 80v10M410 80h10M410 80v10M420 80h10M430 80h10M440 80h10M450 80h10M460 80h10M470 80h10M480 80h10M490 80h10M500 80h10M510 80h10M520 80h10M530 80v10M640 80v10M50 90v10M170 90v10M290 90v10M410 90v10M530 90v10M640 90v10M50 100v10M170 100v10M290 100h10M300 100h10M310 100h10M320 100h10M330 100v10M370 100h10M370 100v10M380 100h10M390 100h10M400 100h10M530 100v10M640 100v10M50 110v10M170 110v10M330 110v10M370 110v10M530 110v10M640 110v10M50 120h10M60 120h10M70 120h10M80 120v10M120 120h10M120 120v10M130 120h10M140 120h10M150 120h10M160 120h10M330 120v10M370 120v10M530 120h10M540 120h10M550 120h10M560 120h10M570 120v10M610 120h10M610 120v10M620 120h10M630 120h10M80 130v10M120 130v10M330 130v10M370 130v10M570 130v10M610 130v10M80 140v10M120 140v10M330 140v10M370 140v10M570 140v10M610 140v10M30 150h10M30 150v10M40 150h10M50 150h10M60 150h10M70 150h10M120 150h10M130 150h10M140 150h10M150 150v10M270 150h10M270 150v10M280 150h10M290 150h10M300 150h10M310 150h10M320 150h10M370 150h10M380 150h10M390 150h10M400 150h10M410 150h10M420 150h10M430 150v10M570 150v10M610 150v10M30 160v10M150 160v10M270 160v10M430 160v10M550 160h10M550 160v10M560 160h10M610 160h10M620 160h10M630 160h10M640 160h10M650 160h10M660 160v10M30 170v10M150 170v10M270 170v10M430 170v10M550 170v10M660 170v10M30 180v10M150 180v10M270 180v10M430 180v10M550 180v10M660 180v10M30 190v10M150 190v10M270 190v10M430 190v10M550 190v10M660 190v10M30 200v10M150 200h10M160 200h10M170 200h10M180 200h10M190 200h10M200 200h10M210 200h10M220 200h10M230 200h10M240 200h10M250 200h10M260 200h10M430 200h10M440 200h10M450 200h10M460 200h10M470 200h10M480 200h10M490 200h10M500 200h10M510 200h10M520 200h10M530 200h10M540 200h10M660 200v10M30 210v10M660 210v10M30 220v10M660 220v10M30 230v10M660 230v10M30 240v10M150 240h10M150 240v10M160 240h10M170 240h10M180 240h10M190 240v10M220 240h10M220 240v10M230 240h10M240 240h10M250 240h10M260 240h10M270 240v10M430 240h10M430 240v10M440 240h10M450 240h10M460 240h10M470 240h10M480 240h10M490 240h10M500 240h10M510 240h10M520 240h10M530 240h10M540 240h10M550 240v10M660 240v10M30 250v10M150 250v10M190 250v10M220 250v10M270 250v10M430 250v10M550 250v10M660 250v10M30 260v10M150 260v10M190 260v10M220 260v10M270 260v10M430 260v10M550 260v10M660 260v10M30 270v10M150 270v10M170 270h10M170 270v10M180 270h10M220 270h10M230 270h10M240 270v10M270 270v10M430 270v10M550 270h10M560 270h10M570 270h10M580 270v10M620 270h10M620 270v10M630 270h10M640 270h10M650 270h10M30 280v10M150 280v10M170 280v10M240 280v10M270 280h10M280 280h10M290 280h10M300 280h10M310 280h10M320 280h10M330 280v10M370 280h10M370 280v10M380 280h10M390 280h10M400 280h10M410 280h10M420 280h10M580 280v10M620 280v10M30 290h10M40 290h10M50 290h10M60 290h10M70 290h10M80 290v10M120 290h10M120 290v10M130 290h10M140 290h10M170 290v10M240 290v10M330 290v10M370 290v10M580 290v10M620 290v10M80 300v10M120 300v10M170 300v10M240 300v10M330 300v10M370 300v10M580 300v10M620 300v10M80 310v10M120 310v10M170 310v10M240 310v10M330 310v10M370 310v10M580 310v10M620 310v10M80 320v10M120 320v10M170 320v10M240 320v10M330 320v10M370 320v10M580 320v10M620 320v10M80 330v10M120 330v10M170 330h10M180 330h10M190 330h10M200 330h10M210 330h10M220 330h10M230 330h10M260 330h10M260 330v10M270 330h10M280 330h10M290 330h10M300 330h10M310 330h10M320 330h10M370 330h10M380 330h10M390 330h10M400 330h10M410 330h10M420 330h10M430 330h10M440 330v10M500 330h10M500 330v10M510 330h10M520 330h10M530 330h10M540 330h10M550 330h10M560 330h10M570 330h10M620 330h10M630 330v10M50 340h10M50 340v10M60 340h10M70 340h10M120 340h10M130 340h10M140 340h10M150 340h10M160 340h10M170 340h10M180 340h10M190 340v10M260 340v10M440 340v10M500 340v10M630 340v10M50 350v10M190 350v10M260 350v10M440 350v10M500 350v10M630 350v10M50 360v10M190 360v10M260 360v10M440 360v10M500 360v10M630 360v10M50 370v10M190 370h10M200 370h10M210 370h10M220 370h10M230 370h10M240 370h10M250 370h10M440 370h10M450 370h10M460 370h10M470 370h10M480 370h10M490 370h10M630 370v10M50 380v10M630 380v10M50 390v10M630 390v10M50 400v10M190 400h10M190 400v10M200 400h10M210 400h10M220 400h10M230 400h10M240 400h10M250 400h10M260 400v10M440 400h10M440 400v10M450 400h10M460 400h10M470 400h10M480 400h10M490 400h10M500 400v10M630 400v10M50 410v10M190 410v10M260 410v10M440 410v10M500 410v10M630 410v10M50 420v10M190 420v10M260 420v10M440 420v10M500 420v10M630 420v10M50 430v10M190 430v10M260 430v10M440 430v10M500 430h10M510 430h10M520 430h10M530 430h10M540 430h10M550 430h10M560 430h10M570 430h10M580 430h10M590 430h10M600 430h10M610 430h10M620 430h10M50 440h10M60 440h10M70 440h10M80 440h10M90 440h10M100 440h10M110 440h10M120 440h10M130 440h10M140 440h10M150 440h10M160 440h10M170 440h10M180 440h10M260 440h10M270 440h10M280 440h10M290 440h10M300 440h10M310 440h10M320 440h10M330 440h10M340 440h10M350 440h10M360 440h10M370 440h10M380 440h10M390 440h10M400 440h10M410 440h10M420 440h10M430 440h10"/><text x="110" y="79">Engine Room</text><text x="350" y="64">Signal Array</text><text x="585" y="79">Comms</text><text x="90" y="224">Reactor</text><text x="350" y="219">Command Deck</text><text x="605" y="219">Med Bay</text><text x="205" y="304">Power Junction</text><text x="120" y="394">Hydroponics</text><text x="350" y="389">Cargo Hold</text><text x="565" y="384">Crew Quarters</text><circle class="shock" cx="350" cy="185" r="6"/></svg>
-        <figcaption>Relay Station Kestrel, deck plan. Ten rooms, nine conduits, one emergency button.</figcaption>
-      </figure>
-    </section>
+        <figure class="sheet-figure">
+          <svg class="plan" viewBox="0 0 700 470" role="img" aria-label="Deck plan of Relay Station Kestrel">
+            <path
+              pathLength="1"
+              d="M290 20h10M290 20v10M300 20h10M310 20h10M320 20h10M330 20h10M340 20h10M350 20h10M360 20h10M370 20h10M380 20h10M390 20h10M400 20h10M410 20v10M50 30h10M50 30v10M60 30h10M70 30h10M80 30h10M90 30h10M100 30h10M110 30h10M120 30h10M130 30h10M140 30h10M150 30h10M160 30h10M170 30v10M290 30v10M410 30v10M530 30h10M530 30v10M540 30h10M550 30h10M560 30h10M570 30h10M580 30h10M590 30h10M600 30h10M610 30h10M620 30h10M630 30h10M640 30v10M50 40v10M170 40v10M290 40v10M410 40v10M530 40v10M640 40v10M50 50v10M170 50h10M180 50h10M190 50h10M200 50h10M210 50h10M220 50h10M230 50h10M240 50h10M250 50h10M260 50h10M270 50h10M280 50h10M410 50h10M420 50h10M430 50h10M440 50h10M450 50h10M460 50h10M470 50h10M480 50h10M490 50h10M500 50h10M510 50h10M520 50h10M640 50v10M50 60v10M640 60v10M50 70v10M640 70v10M50 80v10M170 80h10M170 80v10M180 80h10M190 80h10M200 80h10M210 80h10M220 80h10M230 80h10M240 80h10M250 80h10M260 80h10M270 80h10M280 80h10M290 80v10M410 80h10M410 80v10M420 80h10M430 80h10M440 80h10M450 80h10M460 80h10M470 80h10M480 80h10M490 80h10M500 80h10M510 80h10M520 80h10M530 80v10M640 80v10M50 90v10M170 90v10M290 90v10M410 90v10M530 90v10M640 90v10M50 100v10M170 100v10M290 100h10M300 100h10M310 100h10M320 100h10M330 100v10M370 100h10M370 100v10M380 100h10M390 100h10M400 100h10M530 100v10M640 100v10M50 110v10M170 110v10M330 110v10M370 110v10M530 110v10M640 110v10M50 120h10M60 120h10M70 120h10M80 120v10M120 120h10M120 120v10M130 120h10M140 120h10M150 120h10M160 120h10M330 120v10M370 120v10M530 120h10M540 120h10M550 120h10M560 120h10M570 120v10M610 120h10M610 120v10M620 120h10M630 120h10M80 130v10M120 130v10M330 130v10M370 130v10M570 130v10M610 130v10M80 140v10M120 140v10M330 140v10M370 140v10M570 140v10M610 140v10M30 150h10M30 150v10M40 150h10M50 150h10M60 150h10M70 150h10M120 150h10M130 150h10M140 150h10M150 150v10M270 150h10M270 150v10M280 150h10M290 150h10M300 150h10M310 150h10M320 150h10M370 150h10M380 150h10M390 150h10M400 150h10M410 150h10M420 150h10M430 150v10M570 150v10M610 150v10M30 160v10M150 160v10M270 160v10M430 160v10M550 160h10M550 160v10M560 160h10M610 160h10M620 160h10M630 160h10M640 160h10M650 160h10M660 160v10M30 170v10M150 170v10M270 170v10M430 170v10M550 170v10M660 170v10M30 180v10M150 180v10M270 180v10M430 180v10M550 180v10M660 180v10M30 190v10M150 190v10M270 190v10M430 190v10M550 190v10M660 190v10M30 200v10M150 200h10M160 200h10M170 200h10M180 200h10M190 200h10M200 200h10M210 200h10M220 200h10M230 200h10M240 200h10M250 200h10M260 200h10M430 200h10M440 200h10M450 200h10M460 200h10M470 200h10M480 200h10M490 200h10M500 200h10M510 200h10M520 200h10M530 200h10M540 200h10M660 200v10M30 210v10M660 210v10M30 220v10M660 220v10M30 230v10M660 230v10M30 240v10M150 240h10M150 240v10M160 240h10M170 240h10M180 240h10M190 240v10M220 240h10M220 240v10M230 240h10M240 240h10M250 240h10M260 240h10M270 240v10M430 240h10M430 240v10M440 240h10M450 240h10M460 240h10M470 240h10M480 240h10M490 240h10M500 240h10M510 240h10M520 240h10M530 240h10M540 240h10M550 240v10M660 240v10M30 250v10M150 250v10M190 250v10M220 250v10M270 250v10M430 250v10M550 250v10M660 250v10M30 260v10M150 260v10M190 260v10M220 260v10M270 260v10M430 260v10M550 260v10M660 260v10M30 270v10M150 270v10M170 270h10M170 270v10M180 270h10M220 270h10M230 270h10M240 270v10M270 270v10M430 270v10M550 270h10M560 270h10M570 270h10M580 270v10M620 270h10M620 270v10M630 270h10M640 270h10M650 270h10M30 280v10M150 280v10M170 280v10M240 280v10M270 280h10M280 280h10M290 280h10M300 280h10M310 280h10M320 280h10M330 280v10M370 280h10M370 280v10M380 280h10M390 280h10M400 280h10M410 280h10M420 280h10M580 280v10M620 280v10M30 290h10M40 290h10M50 290h10M60 290h10M70 290h10M80 290v10M120 290h10M120 290v10M130 290h10M140 290h10M170 290v10M240 290v10M330 290v10M370 290v10M580 290v10M620 290v10M80 300v10M120 300v10M170 300v10M240 300v10M330 300v10M370 300v10M580 300v10M620 300v10M80 310v10M120 310v10M170 310v10M240 310v10M330 310v10M370 310v10M580 310v10M620 310v10M80 320v10M120 320v10M170 320v10M240 320v10M330 320v10M370 320v10M580 320v10M620 320v10M80 330v10M120 330v10M170 330h10M180 330h10M190 330h10M200 330h10M210 330h10M220 330h10M230 330h10M260 330h10M260 330v10M270 330h10M280 330h10M290 330h10M300 330h10M310 330h10M320 330h10M370 330h10M380 330h10M390 330h10M400 330h10M410 330h10M420 330h10M430 330h10M440 330v10M500 330h10M500 330v10M510 330h10M520 330h10M530 330h10M540 330h10M550 330h10M560 330h10M570 330h10M620 330h10M630 330v10M50 340h10M50 340v10M60 340h10M70 340h10M120 340h10M130 340h10M140 340h10M150 340h10M160 340h10M170 340h10M180 340h10M190 340v10M260 340v10M440 340v10M500 340v10M630 340v10M50 350v10M190 350v10M260 350v10M440 350v10M500 350v10M630 350v10M50 360v10M190 360v10M260 360v10M440 360v10M500 360v10M630 360v10M50 370v10M190 370h10M200 370h10M210 370h10M220 370h10M230 370h10M240 370h10M250 370h10M440 370h10M450 370h10M460 370h10M470 370h10M480 370h10M490 370h10M630 370v10M50 380v10M630 380v10M50 390v10M630 390v10M50 400v10M190 400h10M190 400v10M200 400h10M210 400h10M220 400h10M230 400h10M240 400h10M250 400h10M260 400v10M440 400h10M440 400v10M450 400h10M460 400h10M470 400h10M480 400h10M490 400h10M500 400v10M630 400v10M50 410v10M190 410v10M260 410v10M440 410v10M500 410v10M630 410v10M50 420v10M190 420v10M260 420v10M440 420v10M500 420v10M630 420v10M50 430v10M190 430v10M260 430v10M440 430v10M500 430h10M510 430h10M520 430h10M530 430h10M540 430h10M550 430h10M560 430h10M570 430h10M580 430h10M590 430h10M600 430h10M610 430h10M620 430h10M50 440h10M60 440h10M70 440h10M80 440h10M90 440h10M100 440h10M110 440h10M120 440h10M130 440h10M140 440h10M150 440h10M160 440h10M170 440h10M180 440h10M260 440h10M270 440h10M280 440h10M290 440h10M300 440h10M310 440h10M320 440h10M330 440h10M340 440h10M350 440h10M360 440h10M370 440h10M380 440h10M390 440h10M400 440h10M410 440h10M420 440h10M430 440h10"
+            />
+            <text x="110" y="79">Engine Room</text>
+            <text x="350" y="64">Signal Array</text>
+            <text x="585" y="79">Comms</text>
+            <text x="90" y="224">Reactor</text>
+            <text x="350" y="219">Command Deck</text>
+            <text x="605" y="219">Med Bay</text>
+            <text x="205" y="304">Power Junction</text>
+            <text x="120" y="394">Hydroponics</text>
+            <text x="350" y="389">Cargo Hold</text>
+            <text x="565" y="384">Crew Quarters</text>
+            <circle class="shock" cx="350" cy="185" r="6" />
+          </svg>
+          <figcaption>Relay Station Kestrel, deck plan. Ten rooms, nine conduits, one emergency button.</figcaption>
+        </figure>
+      </section>
 
-    <section class="how" id="how" aria-labelledby="how-title">
-      <h2 id="how-title">How a round goes</h2>
-      <ol class="steps">
-        <li><h3>Everyone is crew</h3><p>The launch screen tells every player the same thing. One to three of you are Corrupted. None of you know who, including them.</p></li>
-        <li><h3>Repair the station</h3><p>Walk to a panel and finish a quick task: rewire, tune, swap fuses. Each one is built for a thumb or a mouse.</p></li>
-        <li><h3>A repair goes wrong</h3><p>When a Corrupted player finishes one, a surge hits whoever is closest. Three shocks and you flatline. That's also how they find out what they are.</p></li>
-        <li><h3>Argue, then vote</h3><p>Report a body or slam the button. Who was nearby? Whose panel just flashed? Vote someone off the station.</p></li>
-      </ol>
-    </section>
+      <section class="how" id="how" aria-labelledby="how-title">
+        <h2 id="how-title">How a round goes</h2>
+        <ol class="steps">
+          <li>
+            <h3>Everyone is crew</h3>
+            <p>
+              The launch screen tells every player the same thing. One to three of you are Corrupted. None of you know who, including them.
+            </p>
+          </li>
+          <li>
+            <h3>Repair the station</h3>
+            <p>Walk to a panel and finish a quick task: rewire, tune, swap fuses. Each one is built for a thumb or a mouse.</p>
+          </li>
+          <li>
+            <h3>A repair goes wrong</h3>
+            <p>
+              When a Corrupted player finishes one, a surge hits whoever is closest. Three shocks and you flatline. That's also how they
+              find out what they are.
+            </p>
+          </li>
+          <li>
+            <h3>Argue, then vote</h3>
+            <p>Report a body or slam the button. Who was nearby? Whose panel just flashed? Vote someone off the station.</p>
+          </li>
+        </ol>
+      </section>
 
-    <section class="roles" id="roles" aria-labelledby="roles-title">
-      <h2 id="roles-title">Who's aboard</h2>
-      <div class="role-table" role="table" aria-label="Roles">
-        <div class="row head" role="row"><span role="columnheader">Role</span><span role="columnheader">Knows it?</span><span role="columnheader">Wins when</span></div>
-        <div class="row" role="row"><span role="cell"><b>Crew</b></span><span role="cell">Yes, and so does everyone else</span><span role="cell">The station is fully repaired, or every Corrupted player is voted off</span></div>
-        <div class="row corrupt" role="row"><span role="cell"><b>Corrupted</b></span><span role="cell">Not until one of their repairs shocks someone. Then they can sabotage and crawl through conduits.</span><span role="cell">They equal the living crew, or the reactor melts down</span></div>
-        <div class="row" role="row"><span role="cell"><b>Ghost</b></span><span role="cell">Yes. You flatlined.</span><span role="cell">Your side wins. Your repairs still count.</span></div>
-      </div>
-      <p class="note">The station also faults on its own now and then. Not every shock is somebody's fault.</p>
-    </section>
+      <section class="roles" id="roles" aria-labelledby="roles-title">
+        <h2 id="roles-title">Who's aboard</h2>
+        <div class="role-table" role="table" aria-label="Roles">
+          <div class="row head" role="row">
+            <span role="columnheader">Role</span><span role="columnheader">Knows it?</span><span role="columnheader">Wins when</span>
+          </div>
+          <div class="row" role="row">
+            <span role="cell"><b>Crew</b></span
+            ><span role="cell">Yes, and so does everyone else</span
+            ><span role="cell">The station is fully repaired, or every Corrupted player is voted off</span>
+          </div>
+          <div class="row corrupt" role="row">
+            <span role="cell"><b>Corrupted</b></span
+            ><span role="cell">Not until one of their repairs shocks someone. Then they can sabotage and crawl through conduits.</span
+            ><span role="cell">They equal the living crew, or the reactor melts down</span>
+          </div>
+          <div class="row" role="row">
+            <span role="cell"><b>Ghost</b></span
+            ><span role="cell">Yes. You flatlined.</span><span role="cell">Your side wins. Your repairs still count.</span>
+          </div>
+        </div>
+        <p class="note">The station also faults on its own now and then. Not every shock is somebody's fault.</p>
+      </section>
 
-    <section class="host" id="host" aria-labelledby="host-title">
-      <h2 id="host-title">Host a game</h2>
-      <p>One laptop runs the station. Everyone else opens the address it prints, on the same Wi-Fi.</p>
-      <pre><code>npm install
+      <section class="host" id="host" aria-labelledby="host-title">
+        <h2 id="host-title">Host a game</h2>
+        <p>One laptop runs the station. Everyone else opens the address it prints, on the same Wi-Fi.</p>
+        <pre><code>npm install
 npm start</code></pre>
-      <a class="button primary" href="https://github.com/SparshSunilNaik/MASKED-Signal-Break" target="_blank" rel="noreferrer">Get the game on GitHub</a>
-    </section>
-  </main>
+        <a class="button primary" href="https://github.com/SparshSunilNaik/MASKED-Signal-Break" target="_blank" rel="noreferrer"
+          >Get the game on GitHub</a
+        >
+      </section>
+    </main>
 
-  <footer class="foot">
-    <span>Masked: Signal Break</span>
-    <a href="https://github.com/SparshSunilNaik/MASKED-Signal-Break" target="_blank" rel="noreferrer">Source on GitHub</a>
-  </footer>
-  <script src="script.js?v=blueprint-1"></script>
-</body>
+    <footer class="foot">
+      <span>Masked: Signal Break</span>
+      <a href="https://github.com/SparshSunilNaik/MASKED-Signal-Break" target="_blank" rel="noreferrer">Source on GitHub</a>
+    </footer>
+    <script src="script.js?v=blueprint-1"></script>
+  </body>
 </html>

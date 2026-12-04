@@ -94,28 +94,42 @@
       case 1: // Oni: slanted eyes, teeth
         ctx.fillStyle = INK;
         ctx.beginPath();
-        ctx.moveTo(-7, -5); ctx.lineTo(-2, -2.5); ctx.lineTo(-7, -1.5); ctx.closePath();
-        ctx.moveTo(7, -5); ctx.lineTo(2, -2.5); ctx.lineTo(7, -1.5); ctx.closePath();
+        ctx.moveTo(-7, -5);
+        ctx.lineTo(-2, -2.5);
+        ctx.lineTo(-7, -1.5);
+        ctx.closePath();
+        ctx.moveTo(7, -5);
+        ctx.lineTo(2, -2.5);
+        ctx.lineTo(7, -1.5);
+        ctx.closePath();
         ctx.fill();
         ctx.fillRect(-5, 3, 10, 2.4);
         ctx.fillStyle = PLATE;
         ctx.beginPath();
-        ctx.moveTo(-4, 3); ctx.lineTo(-3, 5.4); ctx.lineTo(-2, 3);
-        ctx.moveTo(4, 3); ctx.lineTo(3, 5.4); ctx.lineTo(2, 3);
+        ctx.moveTo(-4, 3);
+        ctx.lineTo(-3, 5.4);
+        ctx.lineTo(-2, 3);
+        ctx.moveTo(4, 3);
+        ctx.lineTo(3, 5.4);
+        ctx.lineTo(2, 3);
         ctx.fill();
         break;
       case 2: // Fox: narrow eyes and cheek marks
         ctx.strokeStyle = INK;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(-7, -3); ctx.lineTo(-2.5, -1.5);
-        ctx.moveTo(7, -3); ctx.lineTo(2.5, -1.5);
+        ctx.moveTo(-7, -3);
+        ctx.lineTo(-2.5, -1.5);
+        ctx.moveTo(7, -3);
+        ctx.lineTo(2.5, -1.5);
         ctx.stroke();
         ctx.strokeStyle = ANTENNA_TIP;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(-7, 1); ctx.lineTo(-4.5, 2);
-        ctx.moveTo(7, 1); ctx.lineTo(4.5, 2);
+        ctx.moveTo(-7, 1);
+        ctx.lineTo(-4.5, 2);
+        ctx.moveTo(7, 1);
+        ctx.lineTo(4.5, 2);
         ctx.stroke();
         break;
       case 3: // Ghost: round eyes and mouth
@@ -135,8 +149,11 @@
         ctx.strokeStyle = INK;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(0, -9); ctx.lineTo(0, 6);
-        ctx.moveTo(-3, 3); ctx.lineTo(0, 6); ctx.lineTo(3, 3);
+        ctx.moveTo(0, -9);
+        ctx.lineTo(0, 6);
+        ctx.moveTo(-3, 3);
+        ctx.lineTo(0, 6);
+        ctx.lineTo(3, 3);
         ctx.stroke();
         break;
       case 5: // Cyclops: one lens
@@ -155,8 +172,13 @@
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(-2, -11); ctx.lineTo(1, -4); ctx.lineTo(-2, 0); ctx.lineTo(2, 6); ctx.lineTo(0, 10);
-      ctx.moveTo(1, -4); ctx.lineTo(6, -6);
+      ctx.moveTo(-2, -11);
+      ctx.lineTo(1, -4);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(2, 6);
+      ctx.lineTo(0, 10);
+      ctx.moveTo(1, -4);
+      ctx.lineTo(6, -6);
       ctx.stroke();
     }
     ctx.restore();
@@ -222,7 +244,10 @@
       const swing = moving ? Math.sin(walk) * 5 : 0;
       ctx.lineWidth = 2;
       ctx.strokeStyle = INK;
-      for (const [lx, s] of [[-9, swing], [2, -swing]]) {
+      for (const [lx, s] of [
+        [-9, swing],
+        [2, -swing],
+      ]) {
         ctx.fillStyle = pal.dark;
         ctx.fillRect(lx + s, -10, 7, 9);
         ctx.strokeRect(lx + s, -10, 7, 9);

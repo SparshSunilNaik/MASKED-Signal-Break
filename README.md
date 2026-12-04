@@ -23,42 +23,43 @@ Use `PORT=8080 npm start` to pick another port.
 
 1. **Everyone is crew.** Every player sees the same launch screen.
 2. **Repair the station.** Walk to a panel and finish a short mini-game: rewiring, tuning a signal, swapping fuses, and so on. Crew repairs fill the station bar.
-3. **A repair goes wrong.** A Corrupted player's repair shocks the nearest person within a few steps of the panel instead. If nobody is close, the panel holds the charge and shocks the next person who walks up to it, so a trap can go off long after the Corrupted player has left. Everyone gets **3 signal bars**, and at 0 you flatline and leave a body. The Corrupted player gets a private message, *"Your repair just shocked Charlie."*, and unlocks sabotage and conduits.
+3. **A repair goes wrong.** A Corrupted player's repair shocks the nearest person within a few steps of the panel instead. If nobody is close, the panel holds the charge and shocks the next person who walks up to it, so a trap can go off long after the Corrupted player has left. Everyone gets **3 signal bars**, and at 0 you flatline and leave a body. The Corrupted player gets a private message, _"Your repair just shocked Charlie."_, and unlocks sabotage and conduits.
 4. **Argue, then vote.** Report a body or press the emergency button. Who was nearby? Whose panel just flashed? Vote someone off the station.
 
 At the end of every round, **What really happened** lists who charged which panel, who shocked whom and when, and the moment each Corrupted player found out.
 
 The station also **faults on its own** now and then, and a fault shock looks exactly like a Corrupted one. Faults never kill, so every death traces back to a Corrupted repair, but a single shock is evidence, not proof. The **Vitals Scanner** in Med Bay restores one bar, with a cooldown.
 
-| | Crew | Corrupted |
-|---|---|---|
-| **Knows it?** | Yes | Not until one of their repairs shocks someone |
-| **Wins when** | The station is fully repaired, or every Corrupted player is voted off | They equal the living crew, or the reactor melts down |
-| **After finding out** | — | Sabotage (lights, comms, reactor) and conduit travel. Awakened Corrupted can see each other and the panels they've left charged. |
+|                       | Crew                                                                  | Corrupted                                                                                                                        |
+| --------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Knows it?**         | Yes                                                                   | Not until one of their repairs shocks someone                                                                                    |
+| **Wins when**         | The station is fully repaired, or every Corrupted player is voted off | They equal the living crew, or the reactor melts down                                                                            |
+| **After finding out** | —                                                                     | Sabotage (lights, comms, reactor) and conduit travel. Awakened Corrupted can see each other and the panels they've left charged. |
 
 - **Ghosts:** flatlined players drift through walls, see everything, and keep repairing for their side. They can't vote.
 - **Meetings:** discussion, then voting, then the result and ejection. A tie or a majority skip ejects no one.
 - **Sabotage fixes:**
-  - *Lights*: Power Junction.
-  - *Comms*: Comms room.
-  - *Reactor*: two players hold the two stabilizer pads at the same time before the countdown runs out.
+  - _Lights_: Power Junction.
+  - _Comms_: Comms room.
+  - _Reactor_: two players hold the two stabilizer pads at the same time before the countdown runs out.
 
 ### Controls
 
-| Action | Keyboard | Phone |
-|---|---|---|
-| Move | WASD or arrow keys | Drag anywhere on the left half of the screen |
-| Repair, scan, meeting button | E or Space | **Repair** button |
-| Report a body | R | **Report** |
-| Sabotage menu (Corrupted only) | F | **Sabotage** |
-| Conduit (Corrupted only) | V | **Conduit** |
-| Deck plan | M or Tab | Map button |
+| Action                         | Keyboard           | Phone                                        |
+| ------------------------------ | ------------------ | -------------------------------------------- |
+| Move                           | WASD or arrow keys | Drag anywhere on the left half of the screen |
+| Repair, scan, meeting button   | E or Space         | **Repair** button                            |
+| Report a body                  | R                  | **Report**                                   |
+| Sabotage menu (Corrupted only) | F                  | **Sabotage**                                 |
+| Conduit (Corrupted only)       | V                  | **Conduit**                                  |
+| Deck plan                      | M or Tab           | Map button                                   |
 
 Phones play in landscape.
 
 ### Host settings
 
 The host can set:
+
 - number of Corrupted
 - station faults on or off
 - repairs per player
@@ -75,10 +76,11 @@ The host can also remove players in the lobby, end a match early, and bring ever
 The interface is drawn as an engineering blueprint. The station renders as a deck plan with hatched cut walls, outlined fixtures and dimension lines. HUD panels are drawing title blocks, the crew list is a parts list, and meetings happen on an incident-report sheet.
 
 Colour carries meaning:
+
 - **Yellow** means live voltage: your next action, or a shock.
 - **Red** is reserved for corruption and death.
 
-Type is *Big Shoulders Stencil* for signage and *Atkinson Hyperlegible* for everything you read in play. Text colours meet WCAG AA contrast. Controls are at least 44px, keyboard focus is visible, and reduced-motion preferences turn off animation and screen shake.
+Type is _Big Shoulders Stencil_ for signage and _Atkinson Hyperlegible_ for everything you read in play. Text colours meet WCAG AA contrast. Controls are at least 44px, keyboard focus is visible, and reduced-motion preferences turn off animation and screen shake.
 
 ## Technical notes
 

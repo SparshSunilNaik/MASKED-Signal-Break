@@ -19,8 +19,8 @@
   'use strict';
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  var BUILDERS = {};   // kind -> function (ctx) that builds the game into ctx.body
-  var cur = null;      // the active session, or null
+  var BUILDERS = {}; // kind -> function (ctx) that builds the game into ctx.body
+  var cur = null; // the active session, or null
 
   var DEFAULT_TITLES = {
     calibrate_dial: 'Calibrate dial',
@@ -31,7 +31,7 @@
     swap_fuses: 'Swap fuses',
     align_array: 'Align array',
     fix_lights: 'Restore lights',
-    stabilize_reactor: 'Stabilize reactor'
+    stabilize_reactor: 'Stabilize reactor',
   };
 
   /* ------------------------------------------------------------------ */
@@ -41,7 +41,11 @@
   /** Optional sound hook provided by the host app. */
   function sfx(name) {
     if (window.SFX && typeof window.SFX.play === 'function') {
-      try { window.SFX.play(name); } catch (e) { /* sound must never break a task */ }
+      try {
+        window.SFX.play(name);
+      } catch (e) {
+        /* sound must never break a task */
+      }
     }
   }
 
@@ -62,28 +66,53 @@
     return e;
   }
 
-  function rand(a, b) { return a + Math.random() * (b - a); }
-  function randInt(a, b) { return Math.floor(rand(a, b + 1)); }
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rand(a, b) {
+    return a + Math.random() * (b - a);
+  }
+  function randInt(a, b) {
+    return Math.floor(rand(a, b + 1));
+  }
+  function clamp(v, a, b) {
+    return v < a ? a : v > b ? b : v;
+  }
   function shuffle(arr) {
     for (var i = arr.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
-      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+      var t = arr[i];
+      arr[i] = arr[j];
+      arr[j] = t;
     }
     return arr;
   }
   /** Signed smallest difference a-b in degrees, in [-180, 180). */
-  function angDiff(a, b) { return ((a - b) % 360 + 540) % 360 - 180; }
+  function angDiff(a, b) {
+    return ((((a - b) % 360) + 540) % 360) - 180;
+  }
   /** Point on a circle; 0deg = up, clockwise. */
   function polar(cx, cy, r, deg) {
-    var rad = deg * Math.PI / 180;
+    var rad = (deg * Math.PI) / 180;
     return [cx + r * Math.sin(rad), cy - r * Math.cos(rad)];
   }
   function arcPath(cx, cy, r, a0, a1) {
-    var p0 = polar(cx, cy, r, a0), p1 = polar(cx, cy, r, a1);
-    var large = (a1 - a0) > 180 ? 1 : 0;
-    return 'M' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) +
-      ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2);
+    var p0 = polar(cx, cy, r, a0),
+      p1 = polar(cx, cy, r, a1);
+    var large = a1 - a0 > 180 ? 1 : 0;
+    return (
+      'M' +
+      p0[0].toFixed(2) +
+      ' ' +
+      p0[1].toFixed(2) +
+      ' A' +
+      r +
+      ' ' +
+      r +
+      ' 0 ' +
+      large +
+      ' 1 ' +
+      p1[0].toFixed(2) +
+      ' ' +
+      p1[1].toFixed(2)
+    );
   }
   /** Random value in [lo, hi] that is at least `min` away from `v`. */
   function farFrom(v, min, lo, hi) {
@@ -96,7 +125,11 @@
   /** Call a host callback without letting its errors break our cleanup. */
   function safeCall(fn, arg) {
     if (typeof fn !== 'function') return;
-    try { fn(arg); } catch (e) { console.error('[TaskUI] callback error:', e); }
+    try {
+      fn(arg);
+    } catch (e) {
+      console.error('[TaskUI] callback error:', e);
+    }
   }
   /** Re-trigger a one-shot CSS animation class (works for HTML and SVG). */
   function restartAnim(node, cls) {
@@ -105,7 +138,11 @@
     node.classList.add(cls);
   }
   function capture(node, e) {
-    try { node.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ }
+    try {
+      node.setPointerCapture(e.pointerId);
+    } catch (_) {
+      /* pointer already gone */
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -120,7 +157,9 @@
       /** addEventListener that is removed automatically on close. */
       on: function (target, type, fn, o) {
         target.addEventListener(type, fn, o);
-        ses.cleanups.push(function () { target.removeEventListener(type, fn, o); });
+        ses.cleanups.push(function () {
+          target.removeEventListener(type, fn, o);
+        });
       },
       /** setTimeout that is cleared on close and never fires afterwards. */
       later: function (fn, ms) {
@@ -139,18 +178,31 @@
           if (!ses.alive) return;
           var dt = Math.min(0.05, Math.max(0, (t - last) / 1000));
           last = t;
-          if (fn(dt) === false) { ses.loops.delete(handle); return; }
+          if (fn(dt) === false) {
+            ses.loops.delete(handle);
+            return;
+          }
           handle.id = requestAnimationFrame(step);
         }
         handle.id = requestAnimationFrame(step);
         ses.loops.add(handle);
         return handle;
       },
-      cleanup: function (fn) { ses.cleanups.push(fn); },
-      hint: function (text) { ses.hintEl.textContent = text; },
-      shake: function () { restartAnim(ses.panel, 'tk-shake'); },
-      complete: function () { complete(ses); },
-      isDone: function () { return ses.done; }
+      cleanup: function (fn) {
+        ses.cleanups.push(fn);
+      },
+      hint: function (text) {
+        ses.hintEl.textContent = text;
+      },
+      shake: function () {
+        restartAnim(ses.panel, 'tk-shake');
+      },
+      complete: function () {
+        complete(ses);
+      },
+      isDone: function () {
+        return ses.done;
+      },
     };
   }
 
@@ -161,8 +213,10 @@
     for (var i = 0; i < n; i++) lights.push(el('span', 'tk-light', row));
     return {
       set: function (k) {
-        lights.forEach(function (l, j) { l.classList.toggle('tk-on', j < k); });
-      }
+        lights.forEach(function (l, j) {
+          l.classList.toggle('tk-on', j < k);
+        });
+      },
     };
   }
 
@@ -193,7 +247,9 @@
     var thumb = el('span', 'tk-slider-thumb', track);
 
     var value = clamp(o.value || 0, 0, 1);
-    var locked = false, pid = null, grab = 0;
+    var locked = false,
+      pid = null,
+      grab = 0;
 
     function render() {
       track.style.setProperty('--p', value.toFixed(4));
@@ -211,7 +267,7 @@
       var ts = vert ? thumb.offsetHeight : thumb.offsetWidth;
       var span = (vert ? r.height : r.width) - ts;
       if (span <= 0) return value;
-      var pos = vert ? (r.bottom - e.clientY) : (e.clientX - r.left);
+      var pos = vert ? r.bottom - e.clientY : e.clientX - r.left;
       return clamp((pos - ts / 2 - grab) / span, 0, 1);
     }
 
@@ -223,7 +279,7 @@
       grab = 0;
       if (e.target === thumb) {
         var tr = thumb.getBoundingClientRect();
-        grab = vert ? (tr.top + tr.height / 2 - e.clientY) : (e.clientX - (tr.left + tr.width / 2));
+        grab = vert ? tr.top + tr.height / 2 - e.clientY : e.clientX - (tr.left + tr.width / 2);
       }
       track.classList.add('tk-dragging');
       sfx('click');
@@ -244,7 +300,8 @@
     ctx.on(track, 'lostpointercapture', end);
     ctx.on(track, 'keydown', function (e) {
       if (locked) return;
-      var step = e.shiftKey ? 0.05 : 0.01, d;
+      var step = e.shiftKey ? 0.05 : 0.01,
+        d;
       if (e.key === 'ArrowUp' || e.key === 'ArrowRight') d = step;
       else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -step;
       else return;
@@ -257,14 +314,19 @@
     return {
       el: track,
       thumb: thumb,
-      get: function () { return value; },
-      set: function (v) { set(v, false); },
+      get: function () {
+        return value;
+      },
+      set: function (v) {
+        set(v, false);
+      },
       lock: function () {
-        locked = true; pid = null;
+        locked = true;
+        pid = null;
         track.classList.remove('tk-dragging');
         track.classList.add('tk-locked');
         track.setAttribute('aria-disabled', 'true');
-      }
+      },
     };
   }
 
@@ -275,44 +337,65 @@
       e.preventDefault();
       fn(e);
     });
-    ctx.on(node, 'click', function (e) { if (e.detail === 0) fn(e); });
+    ctx.on(node, 'click', function (e) {
+      if (e.detail === 0) fn(e);
+    });
   }
 
   /* ------------------------------------------------------------------ */
   /* 1. calibrate_dial — rotate a dial; hold the needle in 3 target arcs */
   /* ------------------------------------------------------------------ */
   BUILDERS.calibrate_dial = function (ctx) {
-    var STAGES = 3, HALF = 13, HOLD = 0.8, R_ARC = 79;
+    var STAGES = 3,
+      HALF = 13,
+      HOLD = 0.8,
+      R_ARC = 79;
     ctx.hint('Turn the dial · hold the needle inside the lit arc');
     var top = makeTopRow(ctx, 'Target 1/' + STAGES, STAGES);
 
-    var g = svgEl('svg', {
-      viewBox: '0 0 200 200', 'class': 'tk-dial', tabindex: '0',
-      role: 'slider', 'aria-label': 'Calibration dial'
-    }, ctx.body);
-    svgEl('circle', { cx: 100, cy: 100, r: 97, 'class': 'tk-dial-bezel' }, g);
+    var g = svgEl(
+      'svg',
+      {
+        viewBox: '0 0 200 200',
+        class: 'tk-dial',
+        tabindex: '0',
+        role: 'slider',
+        'aria-label': 'Calibration dial',
+      },
+      ctx.body,
+    );
+    svgEl('circle', { cx: 100, cy: 100, r: 97, class: 'tk-dial-bezel' }, g);
     for (var i = 0; i < 72; i++) {
       var major = i % 6 === 0;
-      var p0 = polar(100, 100, major ? 86 : 89, i * 5), p1 = polar(100, 100, 94, i * 5);
-      svgEl('line', { x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1], 'class': major ? 'tk-tick tk-major' : 'tk-tick' }, g);
+      var p0 = polar(100, 100, major ? 86 : 89, i * 5),
+        p1 = polar(100, 100, 94, i * 5);
+      svgEl('line', { x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1], class: major ? 'tk-tick tk-major' : 'tk-tick' }, g);
     }
-    var target = svgEl('path', { 'class': 'tk-dial-target' }, g);
-    var holdArc = svgEl('path', { 'class': 'tk-dial-holdarc' }, g);
+    var target = svgEl('path', { class: 'tk-dial-target' }, g);
+    var holdArc = svgEl('path', { class: 'tk-dial-holdarc' }, g);
 
     // The knob group rotates as a whole; the needle is part of it.
     var knob = svgEl('g', null, g);
-    svgEl('circle', { cx: 100, cy: 100, r: 71, 'class': 'tk-dial-face' }, knob);
+    svgEl('circle', { cx: 100, cy: 100, r: 71, class: 'tk-dial-face' }, knob);
     for (i = 0; i < 24; i++) {
-      var q0 = polar(100, 100, 61, i * 15), q1 = polar(100, 100, 67, i * 15);
-      svgEl('line', { x1: q0[0], y1: q0[1], x2: q1[0], y2: q1[1], 'class': 'tk-grip' }, knob);
+      var q0 = polar(100, 100, 61, i * 15),
+        q1 = polar(100, 100, 67, i * 15);
+      svgEl('line', { x1: q0[0], y1: q0[1], x2: q1[0], y2: q1[1], class: 'tk-grip' }, knob);
     }
-    svgEl('path', { d: 'M100 19 L104.5 96 L95.5 96 Z', 'class': 'tk-dial-needle' }, knob);
-    svgEl('circle', { cx: 100, cy: 100, r: 14, 'class': 'tk-dial-cap' }, knob);
+    svgEl('path', { d: 'M100 19 L104.5 96 L95.5 96 Z', class: 'tk-dial-needle' }, knob);
+    svgEl('circle', { cx: 100, cy: 100, r: 14, class: 'tk-dial-cap' }, knob);
 
-    var angle = rand(0, 360), tgt = 0, stage = 0, hold = 0, pause = 0, inside = false;
+    var angle = rand(0, 360),
+      tgt = 0,
+      stage = 0,
+      hold = 0,
+      pause = 0,
+      inside = false;
 
     function newTarget() {
-      do { tgt = rand(0, 360); } while (Math.abs(angDiff(tgt, angle)) < 75);
+      do {
+        tgt = rand(0, 360);
+      } while (Math.abs(angDiff(tgt, angle)) < 75);
       target.setAttribute('d', arcPath(100, 100, R_ARC, tgt - HALF, tgt + HALF));
       holdArc.setAttribute('d', '');
     }
@@ -320,11 +403,13 @@
 
     // Relative drag: grab anywhere and turn; the delta of the pointer angle
     // around the dial centre is applied to the knob.
-    var drag = null, last = 0;
+    var drag = null,
+      last = 0;
     function ptAngle(e) {
       var r = g.getBoundingClientRect();
-      var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      return { a: Math.atan2(dx, -dy) * 180 / Math.PI, d: Math.sqrt(dx * dx + dy * dy) / (r.width / 2) };
+      var dx = e.clientX - (r.left + r.width / 2),
+        dy = e.clientY - (r.top + r.height / 2);
+      return { a: (Math.atan2(dx, -dy) * 180) / Math.PI, d: Math.sqrt(dx * dx + dy * dy) / (r.width / 2) };
     }
     ctx.on(g, 'pointerdown', function (e) {
       if (drag !== null || ctx.isDone()) return;
@@ -360,7 +445,10 @@
     ctx.loop(function (dt) {
       knob.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ' 100 100)');
       g.setAttribute('aria-valuenow', String(Math.round(angle)));
-      if (pause > 0) { pause -= dt; return; }
+      if (pause > 0) {
+        pause -= dt;
+        return;
+      }
 
       var now = Math.abs(angDiff(angle, tgt)) <= HALF;
       if (now && !inside) sfx('tick');
@@ -372,7 +460,8 @@
 
       if (hold >= HOLD) {
         stage++;
-        hold = 0; inside = false;
+        hold = 0;
+        inside = false;
         top.lights.set(stage);
         restartAnim(g, 'tk-flash');
         if (stage >= STAGES) {
@@ -398,18 +487,43 @@
     { id: 'red', color: '#ff5a4e', shape: 'circle', name: 'red circle' },
     { id: 'yel', color: '#ffd21f', shape: 'triangle', name: 'yellow triangle' },
     { id: 'wht', color: '#eaf1f7', shape: 'square', name: 'white square' },
-    { id: 'grn', color: '#8be3b0', shape: 'diamond', name: 'green diamond' }
+    { id: 'grn', color: '#8be3b0', shape: 'diamond', name: 'green diamond' },
   ];
 
   /** Draw a terminal cap in the wire's shape (colour + shape for accessibility). */
   function drawShape(parent, shape, x, y, r, color) {
-    var a = { 'class': 'tk-term', fill: color };
-    if (shape === 'circle') { a.cx = x; a.cy = y; a.r = r; return svgEl('circle', a, parent); }
-    if (shape === 'square') { a.x = x - r * 0.9; a.y = y - r * 0.9; a.width = r * 1.8; a.height = r * 1.8; return svgEl('rect', a, parent); }
-    var pts = shape === 'triangle'
-      ? [[x, y - r * 1.1], [x + r * 1.05, y + r * 0.8], [x - r * 1.05, y + r * 0.8]]
-      : [[x, y - r * 1.25], [x + r * 1.1, y], [x, y + r * 1.25], [x - r * 1.1, y]];
-    a.points = pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+    var a = { class: 'tk-term', fill: color };
+    if (shape === 'circle') {
+      a.cx = x;
+      a.cy = y;
+      a.r = r;
+      return svgEl('circle', a, parent);
+    }
+    if (shape === 'square') {
+      a.x = x - r * 0.9;
+      a.y = y - r * 0.9;
+      a.width = r * 1.8;
+      a.height = r * 1.8;
+      return svgEl('rect', a, parent);
+    }
+    var pts =
+      shape === 'triangle'
+        ? [
+            [x, y - r * 1.1],
+            [x + r * 1.05, y + r * 0.8],
+            [x - r * 1.05, y + r * 0.8],
+          ]
+        : [
+            [x, y - r * 1.25],
+            [x + r * 1.1, y],
+            [x, y + r * 1.25],
+            [x - r * 1.1, y],
+          ];
+    a.points = pts
+      .map(function (p) {
+        return p[0].toFixed(1) + ',' + p[1].toFixed(1);
+      })
+      .join(' ');
     return svgEl('polygon', a, parent);
   }
 
@@ -417,52 +531,83 @@
     var N = WIRES.length;
     ctx.hint('Drag each wire to the terminal with the same colour and symbol');
     var top = makeTopRow(ctx, 'Links 0/' + N, N);
-    var g = svgEl('svg', { viewBox: '0 0 300 300', 'class': 'tk-wires' }, ctx.body);
+    var g = svgEl('svg', { viewBox: '0 0 300 300', class: 'tk-wires' }, ctx.body);
 
     var leftOrder = shuffle(WIRES.slice());
     var rightOrder;
-    do { rightOrder = shuffle(WIRES.slice()); }
-    while (rightOrder.every(function (w, i) { return w === leftOrder[i]; }));
+    do {
+      rightOrder = shuffle(WIRES.slice());
+    } while (
+      rightOrder.every(function (w, i) {
+        return w === leftOrder[i];
+      })
+    );
 
     var Y = [42, 114, 186, 258];
-    svgEl('rect', { x: 2, y: 4, width: 50, height: 292, 'class': 'tk-wire-plate' }, g);
-    svgEl('rect', { x: 248, y: 4, width: 50, height: 292, 'class': 'tk-wire-plate' }, g);
-    var layer = svgEl('g', null, g);       // wires sit under the terminals
-    var fx = svgEl('g', null, g);          // sparks on top
+    svgEl('rect', { x: 2, y: 4, width: 50, height: 292, class: 'tk-wire-plate' }, g);
+    svgEl('rect', { x: 248, y: 4, width: 50, height: 292, class: 'tk-wire-plate' }, g);
+    var layer = svgEl('g', null, g); // wires sit under the terminals
+    var fx = svgEl('g', null, g); // sparks on top
 
     function buildSide(order, isLeft) {
       return order.map(function (w, i) {
-        var y = Y[i], x = isLeft ? 52 : 248;
-        var grp = svgEl('g', { 'class': 'tk-stub' }, g);
-        svgEl('line', { x1: isLeft ? 8 : 292, y1: y, x2: x, y2: y, stroke: w.color, 'class': 'tk-stub-wire' }, grp);
+        var y = Y[i],
+          x = isLeft ? 52 : 248;
+        var grp = svgEl('g', { class: 'tk-stub' }, g);
+        svgEl('line', { x1: isLeft ? 8 : 292, y1: y, x2: x, y2: y, stroke: w.color, class: 'tk-stub-wire' }, grp);
         drawShape(grp, w.shape, x, y, 11, w.color);
-        var hit = svgEl('rect', { x: isLeft ? 0 : 200, y: y - 36, width: 100, height: 72, 'class': 'tk-hit' }, grp);
+        var hit = svgEl('rect', { x: isLeft ? 0 : 200, y: y - 36, width: 100, height: 72, class: 'tk-hit' }, grp);
         svgEl('title', null, grp).textContent = w.name;
         return { w: w, x: x, y: y, grp: grp, hit: hit, done: false };
       });
     }
     var left = buildSide(leftOrder, true);
     var right = buildSide(rightOrder, false);
-    var linked = 0, drag = null;
+    var linked = 0,
+      drag = null;
 
     function toSvg(e) {
       var m = g.getScreenCTM();
       if (!m) return { x: 0, y: 0 };
       var p = g.createSVGPoint();
-      p.x = e.clientX; p.y = e.clientY;
+      p.x = e.clientX;
+      p.y = e.clientY;
       return p.matrixTransform(m.inverse());
     }
     function wirePath(x1, y1, x2, y2) {
       var dx = Math.max(30, Math.abs(x2 - x1) * 0.5);
       var sag = Math.min(30, Math.abs(x2 - x1) * 0.12); // a little droop
-      return 'M' + x1 + ' ' + y1 + ' C' + (x1 + dx) + ' ' + (y1 + sag) + ' ' +
-        (x2 - dx) + ' ' + (y2 + sag) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+      return (
+        'M' +
+        x1 +
+        ' ' +
+        y1 +
+        ' C' +
+        (x1 + dx) +
+        ' ' +
+        (y1 + sag) +
+        ' ' +
+        (x2 - dx) +
+        ' ' +
+        (y2 + sag) +
+        ' ' +
+        x2.toFixed(1) +
+        ' ' +
+        y2.toFixed(1)
+      );
     }
     /** Right terminal nearest to a point, if close enough. */
     function pick(x, y) {
       if (x < 165) return null;
-      var best = null, bd = 1e9;
-      right.forEach(function (R) { var d = Math.abs(R.y - y); if (d < bd) { bd = d; best = R; } });
+      var best = null,
+        bd = 1e9;
+      right.forEach(function (R) {
+        var d = Math.abs(R.y - y);
+        if (d < bd) {
+          bd = d;
+          best = R;
+        }
+      });
       return bd <= 36 ? best : null;
     }
 
@@ -471,7 +616,7 @@
         if (drag || L.done || ctx.isDone()) return;
         e.preventDefault();
         capture(g, e);
-        var path = svgEl('path', { 'class': 'tk-wire', stroke: L.w.color, d: wirePath(L.x, L.y, L.x, L.y) }, layer);
+        var path = svgEl('path', { class: 'tk-wire', stroke: L.w.color, d: wirePath(L.x, L.y, L.x, L.y) }, layer);
         drag = { src: L, path: path, pid: e.pointerId, x: L.x, y: L.y };
         L.grp.classList.add('tk-active');
         sfx('click');
@@ -481,10 +626,13 @@
     ctx.on(g, 'pointermove', function (e) {
       if (!drag || e.pointerId !== drag.pid) return;
       var p = toSvg(e);
-      drag.x = clamp(p.x, 0, 300); drag.y = clamp(p.y, 0, 300);
+      drag.x = clamp(p.x, 0, 300);
+      drag.y = clamp(p.y, 0, 300);
       drag.path.setAttribute('d', wirePath(drag.src.x, drag.src.y, drag.x, drag.y));
       var hov = pick(drag.x, drag.y);
-      right.forEach(function (R) { R.grp.classList.toggle('tk-hover', R === hov && !R.done); });
+      right.forEach(function (R) {
+        R.grp.classList.toggle('tk-hover', R === hov && !R.done);
+      });
     });
 
     function drop(e) {
@@ -492,12 +640,17 @@
       var d = drag;
       drag = null;
       d.src.grp.classList.remove('tk-active');
-      right.forEach(function (R) { R.grp.classList.remove('tk-hover'); });
+      right.forEach(function (R) {
+        R.grp.classList.remove('tk-hover');
+      });
       var R = e.type === 'pointerup' ? pick(d.x, d.y) : null;
       if (R && !R.done && R.w.id === d.src.w.id) {
         connect(d, R);
       } else {
-        if (R && !R.done) { sfx('error'); restartAnim(R.grp, 'tk-reject'); }
+        if (R && !R.done) {
+          sfx('error');
+          restartAnim(R.grp, 'tk-reject');
+        }
         snapBack(d);
       }
     }
@@ -522,23 +675,32 @@
 
     /** Short spark burst where a wire lands. */
     function spark(x, y, color) {
-      var s = svgEl('g', { 'class': 'tk-spark' }, fx);
+      var s = svgEl('g', { class: 'tk-spark' }, fx);
       svgEl('circle', { cx: x, cy: y, r: 9, stroke: color }, s);
       for (var i = 0; i < 6; i++) {
-        var a = i * 60 + 15, p0 = polar(x, y, 12, a), p1 = polar(x, y, 22, a);
+        var a = i * 60 + 15,
+          p0 = polar(x, y, 12, a),
+          p1 = polar(x, y, 22, a);
         svgEl('line', { x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1] }, s);
       }
-      ctx.later(function () { s.remove(); }, 600);
+      ctx.later(function () {
+        s.remove();
+      }, 600);
     }
 
     /** Animate the loose end back to its stub, then remove the wire. */
     function snapBack(d) {
-      var sx = d.x, sy = d.y, t = 0;
+      var sx = d.x,
+        sy = d.y,
+        t = 0;
       ctx.loop(function (dt) {
         t = Math.min(1, t + dt / 0.18);
         var k = 1 - Math.pow(1 - t, 3);
         d.path.setAttribute('d', wirePath(d.src.x, d.src.y, sx + (d.src.x - sx) * k, sy + (d.src.y - sy) * k));
-        if (t >= 1) { d.path.remove(); return false; }
+        if (t >= 1) {
+          d.path.remove();
+          return false;
+        }
       });
     }
   };
@@ -547,7 +709,9 @@
   /* 3. sequence_pad — watch & repeat 3 rounds (3, 4, 5 steps)           */
   /* ------------------------------------------------------------------ */
   BUILDERS.sequence_pad = function (ctx) {
-    var LENGTHS = [3, 4, 5], STEP_MS = 560, ON_MS = 380;
+    var LENGTHS = [3, 4, 5],
+      STEP_MS = 560,
+      ON_MS = 380;
     ctx.hint('Watch the pattern, then repeat it');
     var top = makeTopRow(ctx, 'Standby', LENGTHS.length);
     var dotsRow = el('div', 'tk-seqdots', ctx.body);
@@ -558,10 +722,17 @@
       b.type = 'button';
       b.setAttribute('aria-label', 'Pad ' + (i + 1));
       pads.push(b);
-      (function (idx) { onTap(ctx, b, function () { press(idx); }); })(i);
+      (function (idx) {
+        onTap(ctx, b, function () {
+          press(idx);
+        });
+      })(i);
     }
 
-    var round = 0, seq = [], pos = 0, accepting = false;
+    var round = 0,
+      seq = [],
+      pos = 0,
+      accepting = false;
 
     function gen(n) {
       var a = [];
@@ -580,7 +751,9 @@
       var p = pads[i];
       cls = cls || 'tk-lit';
       p.classList.add(cls);
-      ctx.later(function () { p.classList.remove(cls); }, ms);
+      ctx.later(function () {
+        p.classList.remove(cls);
+      }, ms);
     }
     function setAccepting(on) {
       accepting = on;
@@ -594,9 +767,20 @@
       renderDots();
       var lead = 450;
       seq.forEach(function (v, k) {
-        ctx.later(function () { flash(v, ON_MS); sfx('tick'); }, lead + k * STEP_MS);
+        ctx.later(
+          function () {
+            flash(v, ON_MS);
+            sfx('tick');
+          },
+          lead + k * STEP_MS,
+        );
       });
-      ctx.later(function () { setAccepting(true); }, lead + seq.length * STEP_MS - 100);
+      ctx.later(
+        function () {
+          setAccepting(true);
+        },
+        lead + seq.length * STEP_MS - 100,
+      );
     }
     function startRound() {
       seq = gen(LENGTHS[round]);
@@ -638,7 +822,8 @@
   /* 4. tune_signal — match frequency + amplitude on an oscilloscope     */
   /* ------------------------------------------------------------------ */
   BUILDERS.tune_signal = function (ctx) {
-    var TOL = 0.035, HOLD = 0.7;
+    var TOL = 0.035,
+      HOLD = 0.7;
     ctx.hint('Match your signal (solid yellow) to the carrier (dashed)');
     var scope = el('div', 'tk-scope', ctx.body);
     var cv = el('canvas', 'tk-scope-cv', scope);
@@ -653,15 +838,22 @@
       return r;
     }
 
-    var tF = rand(0.15, 0.85), tA = rand(0.2, 0.85);
+    var tF = rand(0.15, 0.85),
+      tA = rand(0.2, 0.85);
     var fS = makeSlider(ctx, ctrlRow('Freq'), { value: farFrom(tF, 0.3, 0.04, 0.96), label: 'Frequency' });
     var aS = makeSlider(ctx, ctrlRow('Amp'), { value: farFrom(tA, 0.3, 0.04, 0.96), label: 'Amplitude' });
 
-    var hold = 0, time = 0, wasOk = false;
+    var hold = 0,
+      time = 0,
+      wasOk = false;
     // Trace colours follow the blueprint tokens on .tk-overlay.
     var css = getComputedStyle(scope);
-    function tok(name, fb) { return (css.getPropertyValue(name) || '').trim() || fb; }
-    var GREEN = tok('--tk-green', '#8be3b0'), AMBER = tok('--tk-amber', '#ffd21f'), INK = tok('--tk-cyan', '#eaf1f7');
+    function tok(name, fb) {
+      return (css.getPropertyValue(name) || '').trim() || fb;
+    }
+    var GREEN = tok('--tk-green', '#8be3b0'),
+      AMBER = tok('--tk-amber', '#ffd21f'),
+      INK = tok('--tk-cyan', '#eaf1f7');
 
     function wave(w, h, fv, av, noise, color, dashed) {
       var cycles = 1 + fv * 4;
@@ -671,7 +863,8 @@
         var u = x / w;
         var y = h / 2 + Math.sin((u * cycles - time * 0.6) * Math.PI * 2) * amp;
         if (noise) y += noise * h * 0.1 * (Math.sin(u * 97 + time * 31) + Math.sin(u * 53 - time * 17)) * 0.5;
-        if (x === 0) c2.moveTo(x, y); else c2.lineTo(x, y);
+        if (x === 0) c2.moveTo(x, y);
+        else c2.lineTo(x, y);
       }
       c2.strokeStyle = color;
       c2.lineWidth = dashed ? 2 : 3;
@@ -683,11 +876,16 @@
 
     ctx.loop(function (dt) {
       time += dt;
-      var w = cv.clientWidth, h = cv.clientHeight;
+      var w = cv.clientWidth,
+        h = cv.clientHeight;
       if (!w || !h) return;
       var dpr = Math.min(2, window.devicePixelRatio || 1);
-      var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
-      if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+      var bw = Math.round(w * dpr),
+        bh = Math.round(h * dpr);
+      if (cv.width !== bw || cv.height !== bh) {
+        cv.width = bw;
+        cv.height = bh;
+      }
       c2.setTransform(dpr, 0, 0, dpr, 0, 0);
       c2.clearRect(0, 0, w, h);
 
@@ -696,16 +894,27 @@
       c2.lineWidth = 1;
       c2.strokeStyle = 'rgba(234,241,247,0.14)';
       c2.beginPath();
-      for (var gx = 1; gx < 10; gx++) { c2.moveTo(gx * w / 10, 0); c2.lineTo(gx * w / 10, h); }
-      for (var gy = 1; gy < 6; gy++) { if (gy !== 3) { c2.moveTo(0, gy * h / 6); c2.lineTo(w, gy * h / 6); } }
+      for (var gx = 1; gx < 10; gx++) {
+        c2.moveTo((gx * w) / 10, 0);
+        c2.lineTo((gx * w) / 10, h);
+      }
+      for (var gy = 1; gy < 6; gy++) {
+        if (gy !== 3) {
+          c2.moveTo(0, (gy * h) / 6);
+          c2.lineTo(w, (gy * h) / 6);
+        }
+      }
       c2.stroke();
       c2.strokeStyle = 'rgba(234,241,247,0.35)';
       c2.beginPath();
-      c2.moveTo(0, h / 2); c2.lineTo(w, h / 2);
+      c2.moveTo(0, h / 2);
+      c2.lineTo(w, h / 2);
       c2.stroke();
 
-      var f = fS.get(), a = aS.get();
-      var ef = Math.abs(f - tF), ea = Math.abs(a - tA);
+      var f = fS.get(),
+        a = aS.get();
+      var ef = Math.abs(f - tF),
+        ea = Math.abs(a - tA);
       var ok = ef <= TOL && ea <= TOL;
       wave(w, h, tF, tA, 0, ok ? GREEN : INK, true);
       wave(w, h, f, a, Math.min(1, (ef + ea) * 2), ok ? GREEN : AMBER, false);
@@ -715,10 +924,11 @@
       hold = ok ? hold + dt : Math.max(0, hold - dt * 1.5);
       meterFill.style.width = (clamp(hold / HOLD, 0, 1) * 100).toFixed(1) + '%';
       scope.classList.toggle('tk-ok', ok);
-      tag.textContent = ok ? 'Locking…' : (ef <= TOL || ea <= TOL ? 'Partial' : 'No lock');
+      tag.textContent = ok ? 'Locking…' : ef <= TOL || ea <= TOL ? 'Partial' : 'No lock';
 
       if (hold >= HOLD && !ctx.isDone()) {
-        fS.lock(); aS.lock();
+        fS.lock();
+        aS.lock();
         tag.textContent = 'Signal locked';
         meterFill.style.width = '100%';
         ctx.complete();
@@ -732,13 +942,14 @@
   /* 5. purge_coolant — hold to fill, release inside the green band      */
   /* ------------------------------------------------------------------ */
   BUILDERS.purge_coolant = function (ctx) {
-    var RATE = 0.4, BAND = 0.13;
+    var RATE = 0.4,
+      BAND = 0.13;
     ctx.hint('Hold to fill · release inside the yellow band');
     var wrap = el('div', 'tk-purge', ctx.body);
     var gauge = el('div', 'tk-gauge', wrap);
     var band = el('div', 'tk-gauge-band', gauge);
     var fill = el('div', 'tk-gauge-fill', gauge);
-    for (var i = 1; i < 10; i++) el('span', 'tk-gauge-tick' + (i === 5 ? ' tk-major' : ''), gauge).style.bottom = (i * 10) + '%';
+    for (var i = 1; i < 10; i++) el('span', 'tk-gauge-tick' + (i === 5 ? ' tk-major' : ''), gauge).style.bottom = i * 10 + '%';
     var side = el('div', 'tk-purge-side', wrap);
     var read = el('div', 'tk-readout tk-big', side, '0%');
     var btn = el('button', 'tk-purge-btn', side);
@@ -748,10 +959,16 @@
 
     var lo = rand(0.4, 0.78);
     band.style.bottom = (lo * 100).toFixed(1) + '%';
-    band.style.height = (BAND * 100) + '%';
+    band.style.height = BAND * 100 + '%';
 
-    var level = 0, holding = false, pid = null, draining = false, finished = false;
-    function inBand() { return level >= lo && level <= lo + BAND; }
+    var level = 0,
+      holding = false,
+      pid = null,
+      draining = false,
+      finished = false;
+    function inBand() {
+      return level >= lo && level <= lo + BAND;
+    }
 
     function fail(text) {
       holding = false;
@@ -779,7 +996,11 @@
       btn.classList.remove('tk-pressed');
       if (!holding) return;
       holding = false;
-      if (level < 0.03) { level = 0; msg.textContent = 'Release in band'; return; } // just a tap
+      if (level < 0.03) {
+        level = 0;
+        msg.textContent = 'Release in band';
+        return;
+      } // just a tap
       if (inBand()) {
         finished = true;
         gauge.classList.add('tk-success');
@@ -795,21 +1016,38 @@
       e.preventDefault();
       if (press(e.pointerId)) capture(btn, e);
     });
-    ctx.on(btn, 'pointerup', function (e) { release(e.pointerId); });
-    ctx.on(btn, 'pointercancel', function (e) { release(e.pointerId); });
-    ctx.on(btn, 'lostpointercapture', function (e) { release(e.pointerId); });
+    ctx.on(btn, 'pointerup', function (e) {
+      release(e.pointerId);
+    });
+    ctx.on(btn, 'pointercancel', function (e) {
+      release(e.pointerId);
+    });
+    ctx.on(btn, 'lostpointercapture', function (e) {
+      release(e.pointerId);
+    });
     ctx.on(btn, 'keydown', function (e) {
-      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press('key'); }
+      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+        e.preventDefault();
+        press('key');
+      }
     });
     ctx.on(btn, 'keyup', function (e) {
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release('key'); }
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        release('key');
+      }
     });
-    ctx.on(btn, 'click', function (e) { e.preventDefault(); });
+    ctx.on(btn, 'click', function (e) {
+      e.preventDefault();
+    });
 
     ctx.loop(function (dt) {
       if (holding) {
         level += RATE * dt;
-        if (level >= 1) { level = 1; fail('Overpressure — reset'); }
+        if (level >= 1) {
+          level = 1;
+          fail('Overpressure — reset');
+        }
       } else if (draining) {
         level -= 1.6 * dt;
         if (level <= 0) {
@@ -848,8 +1086,8 @@
         el('span', 'tk-fuse-cap', body);
         var glass = el('span', 'tk-fuse-glass', body);
         var s = svgEl('svg', { viewBox: '0 0 20 60', preserveAspectRatio: 'none' }, glass);
-        svgEl('polyline', { points: '10,0 10,10 5,16 15,24 5,32 15,40 5,46 10,50 10,60', 'class': 'tk-filament' }, s);
-        svgEl('polyline', { points: '3,8 9,20 6,27 13,36 10,44 16,55', 'class': 'tk-crack' }, s);
+        svgEl('polyline', { points: '10,0 10,10 5,16 15,24 5,32 15,40 5,46 10,50 10,60', class: 'tk-filament' }, s);
+        svgEl('polyline', { points: '3,8 9,20 6,27 13,36 10,44 16,55', class: 'tk-crack' }, s);
         el('span', 'tk-fuse-cap', body);
         el('span', 'tk-fuse-tag', b, 'F' + (i + 1));
         var state = burnt ? 'burnt' : 'ok';
@@ -883,7 +1121,8 @@
   /* 7. align_array — three vertical sliders onto their markers          */
   /* ------------------------------------------------------------------ */
   BUILDERS.align_array = function (ctx) {
-    var TOL = 0.04, N = 3;
+    var TOL = 0.04,
+      N = 3;
     ctx.hint('Slide each emitter onto its marker and let go');
     var top = makeTopRow(ctx, 'Aligned 0/' + N, N);
     var cols = el('div', 'tk-array', ctx.body);
@@ -897,7 +1136,9 @@
         vertical: true,
         value: farFrom(t, 0.3, 0.04, 0.96),
         label: 'Emitter ' + (i + 1),
-        onChange: function (v) { col.classList.toggle('tk-near', Math.abs(v - t) <= TOL); },
+        onChange: function (v) {
+          col.classList.toggle('tk-near', Math.abs(v - t) <= TOL);
+        },
         onRelease: function (v) {
           if (Math.abs(v - t) > TOL) return;
           slider.set(t);
@@ -908,7 +1149,7 @@
           top.lights.set(lockedCount);
           if (lockedCount >= N) ctx.complete();
           else sfx('click');
-        }
+        },
       });
       var marker = el('span', 'tk-slider-target');
       marker.style.setProperty('--t', t.toFixed(4));
@@ -927,20 +1168,28 @@
     do {
       states = [];
       for (var k = 0; k < N; k++) states.push(Math.random() < 0.5);
-    } while (states.filter(function (s) { return !s; }).length < 2);
+    } while (
+      states.filter(function (s) {
+        return !s;
+      }).length < 2
+    );
 
     var top = makeTopRow(ctx, '', 0);
     var bank = el('div', 'tk-breakers', ctx.body);
     var cols = [];
 
-    function onCount() { return states.filter(Boolean).length; }
+    function onCount() {
+      return states.filter(Boolean).length;
+    }
     function render(i) {
       var c = cols[i];
       c.btn.classList.toggle('tk-on', states[i]);
       c.btn.setAttribute('aria-checked', String(states[i]));
       c.txt.textContent = states[i] ? 'On' : 'Off';
     }
-    function renderCount() { top.readout.textContent = 'Circuits ' + onCount() + '/' + N; }
+    function renderCount() {
+      top.readout.textContent = 'Circuits ' + onCount() + '/' + N;
+    }
 
     for (var i = 0; i < N; i++) {
       (function (i) {
@@ -985,7 +1234,7 @@
     pad.setAttribute('aria-label', 'Hand scanner, press and hold');
     el('span', 'tk-ring', pad);
     el('span', 'tk-ring tk-ring-2', pad);
-    var s = svgEl('svg', { viewBox: '0 0 100 110', 'class': 'tk-hand' }, pad);
+    var s = svgEl('svg', { viewBox: '0 0 100 110', class: 'tk-hand' }, pad);
     // Simple stylised hand: four fingers + thumb, then the palm on top.
     svgEl('rect', { x: 27, y: 20, width: 11, height: 40, rx: 5.5 }, s);
     svgEl('rect', { x: 40, y: 10, width: 11, height: 46, rx: 5.5 }, s);
@@ -997,7 +1246,9 @@
     el('span', 'tk-handscan', pad);
 
     var state = el('div', 'tk-reactor-state', ctx.body, 'Place hand on scanner');
-    var pointers = new Set(), keyHeld = false, holding = false;
+    var pointers = new Set(),
+      keyHeld = false,
+      holding = false;
 
     function update() {
       var now = pointers.size > 0 || keyHeld;
@@ -1017,21 +1268,38 @@
       pointers.add(e.pointerId);
       update();
     });
-    function up(e) { if (pointers.delete(e.pointerId)) update(); }
+    function up(e) {
+      if (pointers.delete(e.pointerId)) update();
+    }
     ctx.on(pad, 'pointerup', up);
     ctx.on(pad, 'pointercancel', up);
     ctx.on(pad, 'lostpointercapture', up);
     ctx.on(pad, 'keydown', function (e) {
-      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); keyHeld = true; update(); }
+      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+        e.preventDefault();
+        keyHeld = true;
+        update();
+      }
     });
     ctx.on(pad, 'keyup', function (e) {
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); keyHeld = false; update(); }
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        keyHeld = false;
+        update();
+      }
     });
     // Switching apps / tabs mid-hold must not leave the server thinking we hold.
-    ctx.on(window, 'blur', function () { pointers.clear(); keyHeld = false; update(); });
+    ctx.on(window, 'blur', function () {
+      pointers.clear();
+      keyHeld = false;
+      update();
+    });
     // Closing while held always reports a release.
     ctx.cleanup(function () {
-      if (holding) { holding = false; safeCall(ctx.opts.onHoldChange, false); }
+      if (holding) {
+        holding = false;
+        safeCall(ctx.opts.onHoldChange, false);
+      }
     });
   };
 
@@ -1049,12 +1317,21 @@
     safeCall(ses.opts.onComplete);
     // onComplete may itself have closed or replaced the panel.
     if (ses.alive) {
-      setTimeoutTracked(ses, function () { if (cur === ses) close(); }, 650);
+      setTimeoutTracked(
+        ses,
+        function () {
+          if (cur === ses) close();
+        },
+        650,
+      );
     }
   }
 
   function setTimeoutTracked(ses, fn, ms) {
-    var id = setTimeout(function () { ses.timers.delete(id); if (ses.alive) fn(); }, ms);
+    var id = setTimeout(function () {
+      ses.timers.delete(id);
+      if (ses.alive) fn();
+    }, ms);
     ses.timers.add(id);
   }
 
@@ -1067,10 +1344,15 @@
     opts = opts || {};
 
     var ses = {
-      kind: kind, opts: opts, alive: true, done: false,
-      cleanups: [], timers: new Set(), loops: new Set(),
+      kind: kind,
+      opts: opts,
+      alive: true,
+      done: false,
+      cleanups: [],
+      timers: new Set(),
+      loops: new Set(),
       reactorStatusEl: null,
-      prevFocus: document.activeElement
+      prevFocus: document.activeElement,
     };
 
     // ----- DOM skeleton -----
@@ -1106,17 +1388,26 @@
     document.body.appendChild(overlay);
 
     // ----- global close handlers -----
-    ctx.on(xBtn, 'click', function () { close(); });
+    ctx.on(xBtn, 'click', function () {
+      close();
+    });
     var downOnBackdrop = false;
-    ctx.on(overlay, 'pointerdown', function (e) { downOnBackdrop = e.target === overlay; });
+    ctx.on(overlay, 'pointerdown', function (e) {
+      downOnBackdrop = e.target === overlay;
+    });
     ctx.on(overlay, 'click', function (e) {
       if (e.target === overlay && downOnBackdrop) close();
       downOnBackdrop = false;
     });
     ctx.on(document, 'keydown', function (e) {
-      if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); close(); }
+      if (e.key === 'Escape' || e.key === 'Esc') {
+        e.preventDefault();
+        close();
+      }
     });
-    ctx.on(overlay, 'contextmenu', function (e) { e.preventDefault(); }); // long-press menus on touch
+    ctx.on(overlay, 'contextmenu', function (e) {
+      e.preventDefault();
+    }); // long-press menus on touch
 
     try {
       BUILDERS[kind](ctx);
@@ -1124,7 +1415,11 @@
       close();
       throw err;
     }
-    try { panel.focus({ preventScroll: true }); } catch (_) { panel.focus(); }
+    try {
+      panel.focus({ preventScroll: true });
+    } catch (_) {
+      panel.focus();
+    }
     return true;
   }
 
@@ -1133,20 +1428,32 @@
     if (!ses) return false;
     cur = null;
     ses.alive = false;
-    ses.loops.forEach(function (h) { cancelAnimationFrame(h.id); });
+    ses.loops.forEach(function (h) {
+      cancelAnimationFrame(h.id);
+    });
     ses.loops.clear();
-    ses.timers.forEach(function (id) { clearTimeout(id); });
+    ses.timers.forEach(function (id) {
+      clearTimeout(id);
+    });
     ses.timers.clear();
     // Run cleanups newest-first (they may report state, e.g. hold released).
     for (var i = ses.cleanups.length - 1; i >= 0; i--) {
-      try { ses.cleanups[i](); } catch (e) { console.error('[TaskUI] cleanup error:', e); }
+      try {
+        ses.cleanups[i]();
+      } catch (e) {
+        console.error('[TaskUI] cleanup error:', e);
+      }
     }
     ses.cleanups.length = 0;
     if (ses.root && ses.root.parentNode) ses.root.parentNode.removeChild(ses.root);
     ses.reactorStatusEl = null;
     var pf = ses.prevFocus;
     if (pf && pf !== document.body && typeof pf.focus === 'function' && document.contains(pf)) {
-      try { pf.focus({ preventScroll: true }); } catch (_) { /* ignore */ }
+      try {
+        pf.focus({ preventScroll: true });
+      } catch (_) {
+        /* ignore */
+      }
     }
     safeCall(ses.opts.onClose);
     return true;
@@ -1161,9 +1468,13 @@
   window.TaskUI = {
     open: open,
     close: close,
-    isOpen: function () { return cur !== null; },
+    isOpen: function () {
+      return cur !== null;
+    },
     kinds: Object.keys(BUILDERS),
     setReactorStatus: setReactorStatus,
-    currentKind: function () { return cur ? cur.kind : null; }
+    currentKind: function () {
+      return cur ? cur.kind : null;
+    },
   };
 })();

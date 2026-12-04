@@ -3,7 +3,11 @@
   const socket = io({ transports: ['websocket', 'polling'] });
   const listeners = {};
   let token = null;
-  try { token = sessionStorage.getItem('sb-token'); } catch (e) { /* ignore */ }
+  try {
+    token = sessionStorage.getItem('sb-token');
+  } catch (e) {
+    /* ignore */
+  }
 
   function emitLocal(type, data) {
     (listeners[type] || []).forEach(fn => fn(data));
@@ -45,15 +49,33 @@
   socket.on('disconnect', () => emitLocal('connection', { connected: false }));
   socket.on('connect_error', () => emitLocal('connection', { connected: false, error: true }));
 
-  ['state', 'correction', 'shocked', 'shockFx', 'panelFlash', 'flatlined', 'awakened', 'sabotage', 'sabotageFixed',
-    'meetingCalled', 'voteCast', 'ventPuff', 'gameOver', 'kicked', 'doorsSealed', 'doorsOpened'].forEach(type => socket.on(type, data => emitLocal(type, data)));
+  [
+    'state',
+    'correction',
+    'shocked',
+    'shockFx',
+    'panelFlash',
+    'flatlined',
+    'awakened',
+    'sabotage',
+    'sabotageFixed',
+    'meetingCalled',
+    'voteCast',
+    'ventPuff',
+    'gameOver',
+    'kicked',
+    'doorsSealed',
+    'doorsOpened',
+  ].forEach(type => socket.on(type, data => emitLocal(type, data)));
 
   function setToken(value) {
     token = value;
     try {
       if (value) sessionStorage.setItem('sb-token', value);
       else sessionStorage.removeItem('sb-token');
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
   }
 
   async function join(profile) {
@@ -79,5 +101,15 @@
     if (socket.connected) socket.volatile.emit('move', { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, moving });
   }
 
-  window.Net = { on, call, join, leave, sendMove, setToken, get connected() { return socket.connected; } };
+  window.Net = {
+    on,
+    call,
+    join,
+    leave,
+    sendMove,
+    setToken,
+    get connected() {
+      return socket.connected;
+    },
+  };
 })();

@@ -160,8 +160,10 @@
           ctx.stroke();
         }
         ctx.beginPath();
-        ctx.moveTo(cx - w / 2 - 8, cy); ctx.lineTo(cx + w / 2 + 8, cy);
-        ctx.moveTo(cx, cy - h / 2 - 8); ctx.lineTo(cx, cy + h / 2 + 8);
+        ctx.moveTo(cx - w / 2 - 8, cy);
+        ctx.lineTo(cx + w / 2 + 8, cy);
+        ctx.moveTo(cx, cy - h / 2 - 8);
+        ctx.lineTo(cx, cy + h / 2 + 8);
         ctx.lineWidth = 1;
         ctx.stroke();
         break;
@@ -170,8 +172,10 @@
         ctx.strokeRect(x, y, w, h);
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(x, y); ctx.lineTo(x + w, y + h);
-        ctx.moveTo(x + w, y); ctx.lineTo(x, y + h);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + w, y + h);
+        ctx.moveTo(x + w, y);
+        ctx.lineTo(x, y + h);
         ctx.stroke();
         break;
       case 'planter':
@@ -191,7 +195,8 @@
         ctx.strokeRect(x, y, w, h);
         ctx.strokeRect(x + 6, y + 6, 22, h - 12);
         ctx.beginPath();
-        ctx.moveTo(x + 40, y); ctx.lineTo(x + 40, y + h);
+        ctx.moveTo(x + 40, y);
+        ctx.lineTo(x + 40, y + h);
         ctx.lineWidth = 1;
         ctx.stroke();
         break;
@@ -201,7 +206,8 @@
         ctx.strokeRect(x + 6, y + 6, w - 12, 18);
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(x, y); ctx.lineTo(x + w, y + h);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + w, y + h);
         ctx.stroke();
         break;
       case 'engine':
@@ -209,7 +215,8 @@
         ctx.strokeRect(x, y, w, h);
         for (let i = 1; i < 4; i++) {
           ctx.beginPath();
-          ctx.moveTo(x, y + (i * h) / 4); ctx.lineTo(x + w, y + (i * h) / 4);
+          ctx.moveTo(x, y + (i * h) / 4);
+          ctx.lineTo(x + w, y + (i * h) / 4);
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -237,7 +244,8 @@
         ctx.lineWidth = 1;
         for (let i = 1; i < 8; i++) {
           ctx.beginPath();
-          ctx.moveTo(x, y + (i * h) / 8); ctx.lineTo(x + w, y + (i * h) / 8);
+          ctx.moveTo(x, y + (i * h) / 8);
+          ctx.lineTo(x + w, y + (i * h) / 8);
           ctx.stroke();
         }
         break;
@@ -318,8 +326,10 @@
     ctx.stroke();
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y);
-    ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10);
+    ctx.moveTo(x - 10, y);
+    ctx.lineTo(x + 10, y);
+    ctx.moveTo(x, y - 10);
+    ctx.lineTo(x, y + 10);
     ctx.stroke();
     ctx.restore();
     label(ctx, 'Vitals scanner', x, y + 34, 12, 0.7);
@@ -357,9 +367,12 @@
       ctx.strokeStyle = ink(0.28);
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(x1, y); ctx.lineTo(x2, y);
-      ctx.moveTo(x1, y - 5); ctx.lineTo(x1, y + 5);
-      ctx.moveTo(x2, y - 5); ctx.lineTo(x2, y + 5);
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.moveTo(x1, y - 5);
+      ctx.lineTo(x1, y + 5);
+      ctx.moveTo(x2, y - 5);
+      ctx.lineTo(x2, y + 5);
       ctx.stroke();
       ctx.restore();
       ctx.save();
@@ -417,8 +430,14 @@
     for (let ty = 0; ty <= MAP.HEIGHT; ty++) {
       for (let tx = 0; tx <= MAP.WIDTH; tx++) {
         const here = MAP.isFloorTile(tx, ty);
-        if (here !== MAP.isFloorTile(tx, ty - 1)) { ctx.moveTo(tx * scale, ty * scale); ctx.lineTo((tx + 1) * scale, ty * scale); }
-        if (here !== MAP.isFloorTile(tx - 1, ty)) { ctx.moveTo(tx * scale, ty * scale); ctx.lineTo(tx * scale, (ty + 1) * scale); }
+        if (here !== MAP.isFloorTile(tx, ty - 1)) {
+          ctx.moveTo(tx * scale, ty * scale);
+          ctx.lineTo((tx + 1) * scale, ty * scale);
+        }
+        if (here !== MAP.isFloorTile(tx - 1, ty)) {
+          ctx.moveTo(tx * scale, ty * scale);
+          ctx.lineTo(tx * scale, (ty + 1) * scale);
+        }
       }
     }
     ctx.stroke();
@@ -432,7 +451,9 @@
 
   window.World = {
     build,
-    get canvas() { return cache || build(); },
+    get canvas() {
+      return cache || build();
+    },
     buildMinimap,
     hexToRgba,
     roomById: ROOM_BY_ID,

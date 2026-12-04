@@ -15,18 +15,20 @@
   const AMB_LEVEL = 0.7; // ambience sits well under effects
   const ROOMS = ['engine', 'signal', 'comms', 'reactor', 'command', 'medbay', 'power', 'hydro', 'cargo', 'quarters'];
 
-  let ac = null;        // AudioContext
-  let master = null;    // final volume (mute)
-  let sfxBus = null;    // one-shot effects
-  let ambBus = null;    // station ambience (fades with setHum)
+  let ac = null; // AudioContext
+  let master = null; // final volume (mute)
+  let sfxBus = null; // one-shot effects
+  let ambBus = null; // station ambience (fades with setHum)
   let muted = false;
-  let whiteBuf = null;  // 2 s of white noise, looped with random offsets
-  let brownBuf = null;  // 2 s of brown noise for rumbles
+  let whiteBuf = null; // 2 s of white noise, looped with random offsets
+  let brownBuf = null; // 2 s of brown noise for rumbles
   let crackleBuf = null; // sparse impulses over hiss: the texture of an arc
-  let softClip = null;  // tanh waveshaper curve
+  let softClip = null; // tanh waveshaper curve
   try {
     muted = localStorage.getItem('sb-muted') === '1';
-  } catch (e) { /* storage unavailable */ }
+  } catch (e) {
+    /* storage unavailable */
+  }
 
   // ---------------------------------------------------------------------------
   // Setup
@@ -90,10 +92,16 @@
   }
 
   // Browsers only allow audio after a user gesture.
-  ['pointerdown', 'keydown', 'touchstart'].forEach(evt => window.addEventListener(evt, () => {
-    const a = ensure();
-    if (a && a.state === 'suspended') a.resume().catch(() => {});
-  }, { passive: true }));
+  ['pointerdown', 'keydown', 'touchstart'].forEach(evt =>
+    window.addEventListener(
+      evt,
+      () => {
+        const a = ensure();
+        if (a && a.state === 'suspended') a.resume().catch(() => {});
+      },
+      { passive: true },
+    ),
+  );
 
   // ---------------------------------------------------------------------------
   // Primitives. All envelopes start from 0 and ramp, so nothing pops.
@@ -113,7 +121,10 @@
   function glide(param, value, tc) {
     const t = ac.currentTime;
     if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t);
-    else { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); }
+    else {
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(param.value, t);
+    }
     param.setTargetAtTime(value, t, tc);
   }
 
@@ -162,7 +173,10 @@
   }
 
   /** Filtered noise burst with an attack/decay envelope. */
-  function burst(t, { dur = 0.1, vol = 0.1, type = 'bandpass', freq = 1000, to = null, q = 1, attack = 0.002, buf = whiteBuf, dest = sfxBus }) {
+  function burst(
+    t,
+    { dur = 0.1, vol = 0.1, type = 'bandpass', freq = 1000, to = null, q = 1, attack = 0.002, buf = whiteBuf, dest = sfxBus },
+  ) {
     const g = gainTo(dest);
     const f = filter(type, freq, q, g);
     if (to) f.frequency.exponentialRampToValueAtTime(to, t + attack + dur);
@@ -194,7 +208,12 @@
 
   /** Struck metal: a few inharmonic partials, each decaying at its own rate. */
   function metal(t, base, vol, decay, dest = sfxBus) {
-    [[1, 1], [2.41, 0.55], [3.93, 0.35], [5.8, 0.2]].forEach(([r, a], i) => {
+    [
+      [1, 1],
+      [2.41, 0.55],
+      [3.93, 0.35],
+      [5.8, 0.2],
+    ].forEach(([r, a], i) => {
       partial(t, { freq: base * r * rand(0.99, 1.01), dur: decay / (1 + i * 0.6), vol: vol * a, attack: 0.001, dest });
     });
     burst(t, { dur: 0.015, vol: vol * 0.6, type: 'bandpass', freq: base * 6, q: 1, attack: 0.0005, dest });
@@ -244,7 +263,11 @@
   /** Electric alarm bell: a hammer striking ~18 times a second, ringing out at the end. */
   function bell(t0, dur, vol, base = 720, dest = sfxBus) {
     const g = gainTo(dest);
-    [[1, 1], [2.76, 0.45], [5.4, 0.22]].forEach(([r, a]) => {
+    [
+      [1, 1],
+      [2.76, 0.45],
+      [5.4, 0.22],
+    ].forEach(([r, a]) => {
       const pg = gainTo(g, a);
       osc('sine', base * r, t0, dur + 0.8, pg);
     });
@@ -312,13 +335,19 @@
 
   const SOUNDS = {
     // UI: a toggle switch / relay contact.
-    click: t => { snap(t, 0.24, 2800, 180); snap(t + rand(0.007, 0.012), 0.08, 3400); },
+    click: t => {
+      snap(t, 0.24, 2800, 180);
+      snap(t + rand(0.007, 0.012), 0.08, 3400);
+    },
     // Hover: the faintest contact tick.
     hover: t => snap(t, 0.06, 4200),
     // Typewriter / dial detent: called rapidly, so one tiny snap.
     tick: t => snap(t, 0.13, rand(3800, 4600)),
     // Rejected: two short bursts of a rough panel buzzer.
-    error: t => { buzzer(t, 0.11, 0.09); buzzer(t + 0.15, 0.17, 0.09); },
+    error: t => {
+      buzzer(t, 0.11, 0.09);
+      buzzer(t + 0.15, 0.17, 0.09);
+    },
     // Task complete: relay latches, then a soft two-partial status chime.
     success: t => {
       clunk(t, 0.12);
@@ -370,7 +399,10 @@
       partial(t + 1.5, { freq: 70, to: 40, dur: 0.4, vol: 0.15, attack: 0.003 });
     },
     // Emergency meeting: the station's alarm bell, two rings.
-    meeting: t => { bell(t, 0.9, 0.1, 720); bell(t + 1.15, 0.6, 0.08, 720); },
+    meeting: t => {
+      bell(t, 0.9, 0.1, 720);
+      bell(t + 1.15, 0.6, 0.08, 720);
+    },
     // Body reported: a harsh two-blast klaxon over a short bell.
     body: t => {
       klaxon(t, { dur: 0.5, vol: 0.13, from: 150, to: 230, spin: 0.08, band: 950 });
@@ -378,7 +410,10 @@
       bell(t + 0.05, 1.1, 0.04, 860);
     },
     // Your vote locks in: firm latch with a coil thunk.
-    vote: t => { clunk(t, 0.22); partial(t, { freq: 110, to: 80, dur: 0.06, vol: 0.12 }); },
+    vote: t => {
+      clunk(t, 0.22);
+      partial(t, { freq: 110, to: 80, dur: 0.06, vol: 0.12 });
+    },
     // Someone else voted: a distant, softer relay.
     voteOther: t => snap(t, 0.1, 1800, 120),
     // Airlock: heavy latch, pressure screams out, a dull thud in the dark.
@@ -434,7 +469,11 @@
     if (!fn) return;
     const a = ensure();
     if (!a || muted || a.state === 'closed') return;
-    try { fn(a.currentTime + 0.005); } catch (e) { /* ignore audio glitches */ }
+    try {
+      fn(a.currentTime + 0.005);
+    } catch (e) {
+      /* ignore audio glitches */
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -446,36 +485,44 @@
   // Per-room levels. rumble/hiss: [gain, freq(, q)]; throb: [gain, depth, rate, freq].
   const ROOM_MIX = {
     corridor: { hum: 1.0, rumble: [0.02, 120], hiss: [0.004, 2500, 0.7], throb: [0, 0, 1, 40], buzz: 0, echo: 0.3 },
-    engine:   { hum: 1.0, rumble: [0.07, 170], hiss: [0.007, 1100, 0.5], throb: [0.012, 0.008, 4.6, 46], buzz: 0.003, echo: 0.3 },
-    reactor:  { hum: 1.1, rumble: [0.05, 90], hiss: [0.004, 1800, 0.7], throb: [0.024, 0.02, 0.9, 36], buzz: 0.004, echo: 0.3 },
-    power:    { hum: 1.4, rumble: [0.02, 120], hiss: [0.004, 2500, 0.7], throb: [0, 0, 1, 40], buzz: 0.018, echo: 0.25 },
-    comms:    { hum: 0.9, rumble: [0.015, 120], hiss: [0.012, 3000, 1.2], throb: [0, 0, 1, 40], buzz: 0.002, echo: 0.25 },
-    signal:   { hum: 0.9, rumble: [0.015, 120], hiss: [0.012, 4000, 1.4], throb: [0, 0, 1, 40], buzz: 0.002, echo: 0.3 },
-    medbay:   { hum: 0.7, rumble: [0.01, 110], hiss: [0.003, 3000, 0.7], throb: [0, 0, 1, 40], buzz: 0, echo: 0.2 },
-    hydro:    { hum: 0.8, rumble: [0.015, 110], hiss: [0.016, 1600, 0.35], throb: [0, 0, 1, 40], buzz: 0, echo: 0.3 },
-    cargo:    { hum: 0.8, rumble: [0.05, 70], hiss: [0.003, 900, 0.7], throb: [0, 0, 1, 40], buzz: 0, echo: 0.55 },
-    command:  { hum: 0.6, rumble: [0.012, 110], hiss: [0.002, 2500, 0.7], throb: [0, 0, 1, 40], buzz: 0, echo: 0.2 },
+    engine: { hum: 1.0, rumble: [0.07, 170], hiss: [0.007, 1100, 0.5], throb: [0.012, 0.008, 4.6, 46], buzz: 0.003, echo: 0.3 },
+    reactor: { hum: 1.1, rumble: [0.05, 90], hiss: [0.004, 1800, 0.7], throb: [0.024, 0.02, 0.9, 36], buzz: 0.004, echo: 0.3 },
+    power: { hum: 1.4, rumble: [0.02, 120], hiss: [0.004, 2500, 0.7], throb: [0, 0, 1, 40], buzz: 0.018, echo: 0.25 },
+    comms: { hum: 0.9, rumble: [0.015, 120], hiss: [0.012, 3000, 1.2], throb: [0, 0, 1, 40], buzz: 0.002, echo: 0.25 },
+    signal: { hum: 0.9, rumble: [0.015, 120], hiss: [0.012, 4000, 1.4], throb: [0, 0, 1, 40], buzz: 0.002, echo: 0.3 },
+    medbay: { hum: 0.7, rumble: [0.01, 110], hiss: [0.003, 3000, 0.7], throb: [0, 0, 1, 40], buzz: 0, echo: 0.2 },
+    hydro: { hum: 0.8, rumble: [0.015, 110], hiss: [0.016, 1600, 0.35], throb: [0, 0, 1, 40], buzz: 0, echo: 0.3 },
+    cargo: { hum: 0.8, rumble: [0.05, 70], hiss: [0.003, 900, 0.7], throb: [0, 0, 1, 40], buzz: 0, echo: 0.55 },
+    command: { hum: 0.6, rumble: [0.012, 110], hiss: [0.002, 2500, 0.7], throb: [0, 0, 1, 40], buzz: 0, echo: 0.2 },
     quarters: { hum: 0.5, rumble: [0.022, 95], hiss: [0.002, 1200, 0.7], throb: [0, 0, 1, 40], buzz: 0, echo: 0.15 },
   };
 
   let humOn = false;
-  let amb = null;          // live ambience nodes
-  let ambTimer = null;     // event scheduler interval
+  let amb = null; // live ambience nodes
+  let ambTimer = null; // event scheduler interval
   let teardownTimer = null;
-  let room = null;         // current room id (null = corridor)
-  let roomSince = 0;       // ac time the room last changed (fades room events in)
+  let room = null; // current room id (null = corridor)
+  let roomSince = 0; // ac time the room last changed (fades room events in)
   let nextEventAt = 0;
   let nextRoomEventAt = 0;
 
   function buildAmbience() {
     const t = ac.currentTime;
     const n = { sources: [], outs: [] };
-    const start = node => { node.start(t); n.sources.push(node); return node; };
+    const start = node => {
+      node.start(t);
+      n.sources.push(node);
+      return node;
+    };
 
     // Mains hum: 50 Hz + 100 Hz sines and a dull saw, breathing slowly.
     n.humG = gainTo(ambBus, 1);
     const humLp = filter('lowpass', 260, 0.7);
-    [['sine', 50, 0.022], ['sine', 100, 0.012], ['sawtooth', 50, 0.006]].forEach(([type, f, v]) => {
+    [
+      ['sine', 50, 0.022],
+      ['sine', 100, 0.012],
+      ['sawtooth', 50, 0.006],
+    ].forEach(([type, f, v]) => {
       const o = ac.createOscillator();
       o.type = type;
       o.frequency.value = f;
@@ -494,13 +541,19 @@
     n.rumbleG = gainTo(ambBus);
     n.rumbleF = filter('lowpass', 120, 0.7, n.rumbleG);
     const rs = ac.createBufferSource();
-    rs.buffer = brownBuf; rs.loop = true; rs.connect(n.rumbleF); start(rs);
+    rs.buffer = brownBuf;
+    rs.loop = true;
+    rs.connect(n.rumbleF);
+    start(rs);
 
     // Hiss: looping white noise through a band (air, static, water).
     n.hissG = gainTo(ambBus);
     n.hissF = filter('bandpass', 2500, 0.7, n.hissG);
     const hs = ac.createBufferSource();
-    hs.buffer = whiteBuf; hs.loop = true; hs.connect(n.hissF); start(hs);
+    hs.buffer = whiteBuf;
+    hs.loop = true;
+    hs.connect(n.hissF);
+    start(hs);
 
     // Throb: a low sine whose level is pulsed by an LFO (reactor, engine).
     n.throbG = gainTo(ambBus);
@@ -544,8 +597,20 @@
 
   function teardownAmbience() {
     if (!amb) return;
-    amb.sources.forEach(s => { try { s.stop(); } catch (e) { /* already stopped */ } });
-    amb.outs.forEach(o => { try { o.disconnect(); } catch (e) { /* ignore */ } });
+    amb.sources.forEach(s => {
+      try {
+        s.stop();
+      } catch (e) {
+        /* already stopped */
+      }
+    });
+    amb.outs.forEach(o => {
+      try {
+        o.disconnect();
+      } catch (e) {
+        /* ignore */
+      }
+    });
     amb = null;
   }
 
@@ -605,7 +670,15 @@
           gap = 1.5;
         } else if (room === 'comms' || room === 'signal') {
           // Radio static chatter, sometimes with a faint carrier whistle.
-          arc(t, { dur: rand(0.2, 0.6), vol: 0.012 * k, bright: room === 'signal' ? 5000 : 3500, gapMax: 0.03, buzz: 0, hit: 0.002, dest: ambBus });
+          arc(t, {
+            dur: rand(0.2, 0.6),
+            vol: 0.012 * k,
+            bright: room === 'signal' ? 5000 : 3500,
+            gapMax: 0.03,
+            buzz: 0,
+            hit: 0.002,
+            dest: ambBus,
+          });
           if (Math.random() < 0.3) partial(t, { freq: rand(1400, 2200), dur: 0.4, vol: 0.003 * k, attack: 0.1, dest: ambBus });
           gap = rand(1.5, 4);
         } else if (room === 'hydro') {
@@ -633,17 +706,29 @@
         clearTimeout(teardownTimer);
         teardownTimer = null;
         if (!amb) buildAmbience();
-        glide(ambBus.gain, AMB_LEVEL, 0.5);   // ~1.5 s fade in
+        glide(ambBus.gain, AMB_LEVEL, 0.5); // ~1.5 s fade in
         nextEventAt = a.currentTime + rand(2, 4);
-        if (!ambTimer) ambTimer = setInterval(() => { try { scheduleAmbience(); } catch (e) { /* ignore */ } }, 300);
+        if (!ambTimer)
+          ambTimer = setInterval(() => {
+            try {
+              scheduleAmbience();
+            } catch (e) {
+              /* ignore */
+            }
+          }, 300);
       } else {
-        glide(ambBus.gain, 0, 0.35);  // ~1 s fade out
+        glide(ambBus.gain, 0, 0.35); // ~1 s fade out
         clearInterval(ambTimer);
         ambTimer = null;
         clearTimeout(teardownTimer);
-        teardownTimer = setTimeout(() => { teardownTimer = null; if (!humOn) teardownAmbience(); }, 2500);
+        teardownTimer = setTimeout(() => {
+          teardownTimer = null;
+          if (!humOn) teardownAmbience();
+        }, 2500);
       }
-    } catch (e) { /* ignore audio glitches */ }
+    } catch (e) {
+      /* ignore audio glitches */
+    }
   }
 
   /**
@@ -657,16 +742,36 @@
     room = next;
     if (!ac) return;
     roomSince = ac.currentTime;
-    try { applyRoom(0.33); } catch (e) { /* ignore audio glitches */ }
+    try {
+      applyRoom(0.33);
+    } catch (e) {
+      /* ignore audio glitches */
+    }
   }
 
   function setMuted(value) {
     muted = Boolean(value);
-    try { localStorage.setItem('sb-muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
+    try {
+      localStorage.setItem('sb-muted', muted ? '1' : '0');
+    } catch (e) {
+      /* ignore */
+    }
     if (master) {
-      try { glide(master.gain, muted ? 0 : MASTER, 0.015); } catch (e) { master.gain.value = muted ? 0 : MASTER; }
+      try {
+        glide(master.gain, muted ? 0 : MASTER, 0.015);
+      } catch (e) {
+        master.gain.value = muted ? 0 : MASTER;
+      }
     }
   }
 
-  window.SFX = { play, setHum, setRoom, setMuted, get muted() { return muted; } };
+  window.SFX = {
+    play,
+    setHum,
+    setRoom,
+    setMuted,
+    get muted() {
+      return muted;
+    },
+  };
 })();

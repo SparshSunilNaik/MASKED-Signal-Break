@@ -124,8 +124,14 @@ class Game {
     // Joining mid-match makes you a spectator until the host returns to the lobby.
     this.cleanupDisconnected();
     if (this.players.size >= C.MAX_PLAYERS) return this.fail('The station is full (12 crew max).');
-    // eslint-disable-next-line no-control-regex -- stripping control characters from names is the point
-    const cleanName = typeof name === 'string' ? name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, C.MAX_PLAYER_NAME_LENGTH) : '';
+    const cleanName =
+      typeof name === 'string'
+        ? name
+            // eslint-disable-next-line no-control-regex -- stripping control characters from names is the point
+            .replace(/[\u0000-\u001f<>]/g, '')
+            .trim()
+            .slice(0, C.MAX_PLAYER_NAME_LENGTH)
+        : '';
     if (!cleanName) return this.fail('Pick a callsign first.');
     if ([...this.players.values()].some(p => p.name.toLowerCase() === cleanName.toLowerCase())) {
       return this.fail('That callsign is taken.');
@@ -206,7 +212,7 @@ class Game {
 
   pickNewHost() {
     const candidates = this.connectedPlayers().sort((a, b) => a.joinedAt - b.joinedAt);
-    this.hostId = candidates.length ? candidates[0].id : ([...this.players.keys()][0] || null);
+    this.hostId = candidates.length ? candidates[0].id : [...this.players.keys()][0] || null;
   }
 
   cleanupDisconnected() {
@@ -587,7 +593,8 @@ class Game {
     this.emit('shockFx', { x: victim.x, y: victim.y, playerId: victim.id }, this.nearbyIds(victim, 8));
     const left = victim.signal === 1 ? '1 bar left' : `${victim.signal} bars left`;
     if (!source) this.log(`A station fault shocked ${victim.name} (${left})`, 'fault');
-    else if (delayed) this.log(`${victim.name} walked up to ${station.name}, the panel ${source.name} had charged, and took the shock (${left})`, 'shock');
+    else if (delayed)
+      this.log(`${victim.name} walked up to ${station.name}, the panel ${source.name} had charged, and took the shock (${left})`, 'shock');
     else this.log(`${source.name} finished ${station.name} and the surge hit ${victim.name} (${left})`, 'shock');
     if (victim.signal <= 0) this.flatline(victim);
   }
@@ -597,7 +604,15 @@ class Game {
     victim.activeTask = null;
     victim.activeHeal = null;
     if (victim.reactorHold) this.releaseReactor(victim);
-    this.bodies.push({ id: crypto.randomBytes(4).toString('hex'), victimId: victim.id, x: victim.x, y: victim.y, color: victim.color, mask: victim.mask, facing: victim.facing });
+    this.bodies.push({
+      id: crypto.randomBytes(4).toString('hex'),
+      victimId: victim.id,
+      x: victim.x,
+      y: victim.y,
+      color: victim.color,
+      mask: victim.mask,
+      facing: victim.facing,
+    });
     this.emit('flatlined', {}, [victim.id]);
     this.log(`${victim.name} flatlined`, 'death');
   }
@@ -702,8 +717,13 @@ class Game {
     const now = this.now();
     if (now < this.doorsReadyAt) return this.fail(`Doors are recharging (${Math.ceil((this.doorsReadyAt - now) / 1000)}s).`);
     // Never close a door on top of somebody: skip any tile a player is touching.
-    const tiles = MAP.DOOR_TILES[roomId].filter(([tx, ty]) => ![...this.players.values()].some(q =>
-      q.alive && Math.abs(q.x - (tx + 0.5) * T) < T / 2 + C.PLAYER_RADIUS && Math.abs(q.y - (ty + 0.5) * T) < T / 2 + C.PLAYER_RADIUS));
+    const tiles = MAP.DOOR_TILES[roomId].filter(
+      ([tx, ty]) =>
+        ![...this.players.values()].some(
+          q =>
+            q.alive && Math.abs(q.x - (tx + 0.5) * T) < T / 2 + C.PLAYER_RADIUS && Math.abs(q.y - (ty + 0.5) * T) < T / 2 + C.PLAYER_RADIUS,
+        ),
+    );
     this.sealedDoors = { roomId, until: now + C.DOOR_SEAL_TIME * 1000, tiles };
     MAP.setSealed(tiles);
     this.doorsReadyAt = now + C.DOOR_COOLDOWN * 1000;
@@ -897,7 +917,10 @@ class Game {
     };
     this.phase = 'meeting';
     this.emit('meetingCalled', { reason, callerName: caller.name, callerColor: caller.color, bodyColor: this.meeting.bodyColor });
-    this.log(reason === 'body' ? `${caller.name} reported ${victim ? victim.name : 'a body'}` : `${caller.name} called an emergency meeting`, 'meeting');
+    this.log(
+      reason === 'body' ? `${caller.name} reported ${victim ? victim.name : 'a body'}` : `${caller.name} called an emergency meeting`,
+      'meeting',
+    );
   }
 
   vote(socketId, targetId) {
@@ -968,9 +991,10 @@ class Game {
     else if (ejected.role === ROLES.CORRUPTED) {
       const left = this.alivePlayers().filter(q => q.role === ROLES.CORRUPTED && q !== ejected).length;
       const knew = ejected.awakened ? '' : ' They never found out.';
-      text = left === 0
-        ? `${ejected.name} was Corrupted.${knew} The station is clean.`
-        : `${ejected.name} was Corrupted.${knew} ${left} still aboard.`;
+      text =
+        left === 0
+          ? `${ejected.name} was Corrupted.${knew} The station is clean.`
+          : `${ejected.name} was Corrupted.${knew} ${left} still aboard.`;
     } else text = `${ejected.name} was not Corrupted.`;
 
     m.result = {
@@ -1021,19 +1045,21 @@ class Game {
     this.result = {
       winner,
       reason,
-      players: [...this.players.values()].filter(p => !p.spectator).map(p => ({
-        id: p.id,
-        name: p.name,
-        color: p.color,
-        mask: p.mask,
-        role: p.role,
-        alive: p.alive,
-        awakened: p.awakened,
-        shocksCaused: p.shocksCaused,
-        tasksDone: p.tasksDone,
-        tasksTotal: p.tasks.length,
-        won: winner === 'crew' ? p.role === ROLES.CREW : winner === 'corrupted' ? p.role === ROLES.CORRUPTED : false,
-      })),
+      players: [...this.players.values()]
+        .filter(p => !p.spectator)
+        .map(p => ({
+          id: p.id,
+          name: p.name,
+          color: p.color,
+          mask: p.mask,
+          role: p.role,
+          alive: p.alive,
+          awakened: p.awakened,
+          shocksCaused: p.shocksCaused,
+          tasksDone: p.tasksDone,
+          tasksTotal: p.tasks.length,
+          won: winner === 'crew' ? p.role === ROLES.CREW : winner === 'corrupted' ? p.role === ROLES.CORRUPTED : false,
+        })),
       timeline: this.timeline.slice(),
     };
     this.emit('gameOver', { winner, reason });
@@ -1097,7 +1123,15 @@ class Game {
         if (!p.alive && me.alive) continue; // ghosts are invisible to the living
         if (dist(me, p) > range) continue;
       }
-      entities.push({ id: p.id, x: Math.round(p.x), y: Math.round(p.y), facing: p.facing, moving: p.moving, alive: p.alive, inVent: p === me ? p.inVent : false });
+      entities.push({
+        id: p.id,
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        facing: p.facing,
+        moving: p.moving,
+        alive: p.alive,
+        inVent: p === me ? p.inVent : false,
+      });
     }
 
     const tasks = me.tasks.map(t => {
@@ -1123,24 +1157,31 @@ class Game {
         doorsCooldown: this.isAwakened(me) ? Math.max(0, (this.doorsReadyAt - now) / 1000) : 0,
         charges: this.isAwakened(me) ? [...this.charges].filter(([, c]) => c.sourceId === me.id).map(([id]) => id) : [],
         emergencyLeft: me.emergencyLeft,
-        emergencyCooldown: this.phase === 'playing' ? Math.max(0, (this.roundStartedAt + C.EMERGENCY_START_COOLDOWN * 1000 - now) / 1000) : 0,
+        emergencyCooldown:
+          this.phase === 'playing' ? Math.max(0, (this.roundStartedAt + C.EMERGENCY_START_COOLDOWN * 1000 - now) / 1000) : 0,
         vision: viewRange === Infinity ? 99 : viewRange,
         reactorHold: me.reactorHold,
         votedFor: me.votedFor === undefined ? null : me.votedFor,
       },
       entities,
-      bodies: this.bodies.filter(b => !me.alive || dist(me, b) <= range).map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y), color: b.color, mask: b.mask, facing: b.facing })),
+      bodies: this.bodies
+        .filter(b => !me.alive || dist(me, b) <= range)
+        .map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y), color: b.color, mask: b.mask, facing: b.facing })),
       taskBar: commsDown ? null : progress.ratio,
-      sealedDoors: this.sealedDoors ? {
-        roomId: this.sealedDoors.roomId,
-        tiles: this.sealedDoors.tiles,
-        timeLeft: Math.max(0, (this.sealedDoors.until - now) / 1000),
-      } : null,
-      sabotage: this.sabotage ? {
-        type: this.sabotage.type,
-        timeLeft: this.sabotage.endsAt ? Math.max(0, (this.sabotage.endsAt - now) / 1000) : null,
-        held: Object.keys(this.sabotage.holds),
-      } : null,
+      sealedDoors: this.sealedDoors
+        ? {
+            roomId: this.sealedDoors.roomId,
+            tiles: this.sealedDoors.tiles,
+            timeLeft: Math.max(0, (this.sealedDoors.until - now) / 1000),
+          }
+        : null,
+      sabotage: this.sabotage
+        ? {
+            type: this.sabotage.type,
+            timeLeft: this.sabotage.endsAt ? Math.max(0, (this.sabotage.endsAt - now) / 1000) : null,
+            held: Object.keys(this.sabotage.holds),
+          }
+        : null,
       phaseTimeLeft: this.phase === 'intro' ? Math.max(0, (this.phaseEndsAt - now) / 1000) : null,
     });
 

@@ -27,7 +27,11 @@
   let lastAlarmAt = 0;
 
   window.Renderer.init(document.getElementById('game'));
-  Input.bindJoystick(document.getElementById('joystick-zone'), document.getElementById('joystick'), document.getElementById('joystick-knob'));
+  Input.bindJoystick(
+    document.getElementById('joystick-zone'),
+    document.getElementById('joystick'),
+    document.getElementById('joystick-knob'),
+  );
 
   // Build the station once fonts are ready so floor stencils use the display face.
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
@@ -117,7 +121,11 @@
     Hud.toggleMap(false);
     Hud.hideLog();
     SFX.play(data.reason === 'body' ? 'body' : 'meeting');
-    Hud.splash(data.reason === 'body' ? 'Body reported' : 'Emergency meeting', `Called by ${data.callerName}`, data.reason === 'body' ? 'body' : '');
+    Hud.splash(
+      data.reason === 'body' ? 'Body reported' : 'Emergency meeting',
+      `Called by ${data.callerName}`,
+      data.reason === 'body' ? 'body' : '',
+    );
   });
 
   Net.on('voteCast', () => SFX.play('voteOther'));
@@ -318,7 +326,7 @@
           }
         }
       }
-      if (!res.use && !(self.tasks.some(t => t.hidden))) {
+      if (!res.use && !self.tasks.some(t => t.hidden)) {
         let best = null;
         for (const t of self.tasks) {
           if (t.done) continue;
@@ -336,7 +344,13 @@
         res.use = { kind: 'log', label: 'Read log', icon: 'log', disabled: Boolean(state.sabotage && state.sabotage.type === 'comms') };
       }
       if (!res.use && self.alive && dist(me.x, me.y, MAP.EMERGENCY_BUTTON.x * T, MAP.EMERGENCY_BUTTON.y * T) <= C.BUTTON_RANGE * T) {
-        res.use = { kind: 'button', label: 'Meeting', icon: 'siren', disabled: self.emergencyLeft <= 0 || self.emergencyCooldown > 0, cd: self.emergencyCooldown };
+        res.use = {
+          kind: 'button',
+          label: 'Meeting',
+          icon: 'siren',
+          disabled: self.emergencyLeft <= 0 || self.emergencyCooldown > 0,
+          cd: self.emergencyCooldown,
+        };
       }
       if (self.alive) {
         for (const b of state.bodies) {
@@ -417,14 +431,19 @@
 
   function renderSabotageMenu() {
     const self = state && state.self;
-    Hud.showSabotageMenu(sabotageMenuOpen, self ? self.sabotageCooldown : 0, async (type, room) => {
-      const reply = await Net.call('sabotage', { type, room });
-      if (!reply.ok) {
-        toast(reply.error, 'error');
-        SFX.play('error');
-      }
-      closeSabotageMenu();
-    }, self ? self.doorsCooldown : 0);
+    Hud.showSabotageMenu(
+      sabotageMenuOpen,
+      self ? self.sabotageCooldown : 0,
+      async (type, room) => {
+        const reply = await Net.call('sabotage', { type, room });
+        if (!reply.ok) {
+          toast(reply.error, 'error');
+          SFX.play('error');
+        }
+        closeSabotageMenu();
+      },
+      self ? self.doorsCooldown : 0,
+    );
   }
 
   function closeSabotageMenu() {
@@ -600,9 +619,21 @@
     const myRoster = rosterById[playerId];
     if (myRoster && !myRoster.spectator) {
       players.push({
-        id: playerId, isMe: true, x: me.x, y: me.y, facing: me.facing, moving: me.moving, walk: me.walk,
-        color: myRoster.color, mask: myRoster.mask, name: myRoster.name, ghost: !self.alive, inVent: self.inVent, seed: 0,
-        tagColor: null, glow: iAmCorrupted ? '#ff5a36' : undefined,
+        id: playerId,
+        isMe: true,
+        x: me.x,
+        y: me.y,
+        facing: me.facing,
+        moving: me.moving,
+        walk: me.walk,
+        color: myRoster.color,
+        mask: myRoster.mask,
+        name: myRoster.name,
+        ghost: !self.alive,
+        inVent: self.inVent,
+        seed: 0,
+        tagColor: null,
+        glow: iAmCorrupted ? '#ff5a36' : undefined,
       });
     }
     for (const o of others.values()) {
@@ -610,8 +641,17 @@
       if (!r) continue;
       const ally = iAmCorrupted && r.role === 'corrupted';
       players.push({
-        id: o.id, x: o.x, y: o.y, facing: o.facing, moving: o.moving, walk: o.walk, color: r.color, mask: r.mask, name: r.name,
-        ghost: !o.alive, seed: o.seed,
+        id: o.id,
+        x: o.x,
+        y: o.y,
+        facing: o.facing,
+        moving: o.moving,
+        walk: o.walk,
+        color: r.color,
+        mask: r.mask,
+        name: r.name,
+        ghost: !o.alive,
+        seed: o.seed,
         ally,
         glow: ally ? '#ff5a36' : undefined,
       });

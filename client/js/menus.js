@@ -13,7 +13,11 @@
   let state = null;
   let myId = null;
 
-  try { nameInput.value = localStorage.getItem('sb-name') || ''; } catch (e) { /* storage unavailable */ }
+  try {
+    nameInput.value = localStorage.getItem('sb-name') || '';
+  } catch (e) {
+    /* storage unavailable */
+  }
 
   function toast(text, kind = '') {
     const el = document.createElement('div');
@@ -34,9 +38,17 @@
       nameInput.focus();
       return;
     }
-    try { localStorage.setItem('sb-name', name); } catch (err) { /* ignore */ }
+    try {
+      localStorage.setItem('sb-name', name);
+    } catch (err) {
+      /* ignore */
+    }
     let prefs = {};
-    try { prefs = JSON.parse(localStorage.getItem('sb-look') || '{}'); } catch (err) { /* ignore */ }
+    try {
+      prefs = JSON.parse(localStorage.getItem('sb-look') || '{}');
+    } catch (err) {
+      /* ignore */
+    }
     joinBtn.disabled = true;
     setStatus('Docking…');
     const reply = await window.Net.join({ name, color: prefs.color, mask: prefs.mask });
@@ -113,7 +125,9 @@
     try {
       const prefs = JSON.parse(localStorage.getItem('sb-look') || '{}');
       localStorage.setItem('sb-look', JSON.stringify(Object.assign(prefs, change)));
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -247,7 +261,12 @@
       const time = t / 1000;
       const walking = Math.sin(time * 0.6) > 0.3;
       window.Art.drawPortrait(preview, me.color, me.mask, {
-        time, zoom: 0.62, feet: 0.9, moving: walking, walk: time * 9, facing: Math.sin(time * 0.3) > 0 ? 1 : -1,
+        time,
+        zoom: 0.62,
+        feet: 0.9,
+        moving: walking,
+        walk: time * 9,
+        facing: Math.sin(time * 0.3) > 0 ? 1 : -1,
       });
     }
     previewRaf = requestAnimationFrame(animatePreview);
@@ -329,7 +348,9 @@
     const missing = state.minPlayers - state.roster.length;
     $('lobby-hint').textContent = !enough
       ? `${missing} more ${missing === 1 ? 'player' : 'players'} needed to launch.`
-      : isHost ? 'Launch when everyone is aboard.' : 'Waiting for the host to launch.';
+      : isHost
+        ? 'Launch when everyone is aboard.'
+        : 'Waiting for the host to launch.';
   }
 
   // ---------------------------------------------------------------------------
@@ -353,7 +374,7 @@
       }
     }
     // Draw roughly left to right like a pen sweeping the sheet.
-    return list.sort((a, b) => (a[0] + a[1] * 0.3) - (b[0] + b[1] * 0.3));
+    return list.sort((a, b) => a[0] + a[1] * 0.3 - (b[0] + b[1] * 0.3));
   }
 
   function drawBackdrop(t) {
@@ -378,13 +399,21 @@
       bctx.strokeStyle = 'rgba(234,241,247,0.07)';
       bctx.lineWidth = 1;
       bctx.beginPath();
-      for (let x = 0; x < w; x += 24) { bctx.moveTo(x + 0.5, 0); bctx.lineTo(x + 0.5, h); }
-      for (let y = 0; y < h; y += 24) { bctx.moveTo(0, y + 0.5); bctx.lineTo(w, y + 0.5); }
+      for (let x = 0; x < w; x += 24) {
+        bctx.moveTo(x + 0.5, 0);
+        bctx.lineTo(x + 0.5, h);
+      }
+      for (let y = 0; y < h; y += 24) {
+        bctx.moveTo(0, y + 0.5);
+        bctx.lineTo(w, y + 0.5);
+      }
       bctx.stroke();
       // Plan, fitted to the upper right of the sheet
       // Wide screens: plan sits to the right of the wordmark. Narrow: it fills the top.
       const wide = w > 900;
-      const scale = wide ? Math.min((w * 0.58) / MAP.WIDTH, (h * 0.62) / MAP.HEIGHT) : Math.min((w * 0.92) / MAP.WIDTH, (h * 0.42) / MAP.HEIGHT);
+      const scale = wide
+        ? Math.min((w * 0.58) / MAP.WIDTH, (h * 0.62) / MAP.HEIGHT)
+        : Math.min((w * 0.92) / MAP.WIDTH, (h * 0.42) / MAP.HEIGHT);
       const ox = w - MAP.WIDTH * scale - w * 0.04;
       const oy = h * 0.05;
       const count = Math.floor(edges.length * progress);

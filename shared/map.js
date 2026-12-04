@@ -86,8 +86,26 @@
   const FIXES = [
     { id: 'fix_lights', room: 'power', x: 22.5, y: 27.5, sabotage: 'lights', kind: 'fix_lights', name: 'Restore Lights', mount: 'wall' },
     { id: 'fix_comms', room: 'comms', x: 61.5, y: 3.5, sabotage: 'comms', kind: 'tune_signal', name: 'Reboot Comms', mount: 'wall' },
-    { id: 'fix_reactor_a', room: 'reactor', x: 4.5, y: 18.5, sabotage: 'reactor', kind: 'stabilize_reactor', name: 'Reactor Stabilizer A', mount: 'pad' },
-    { id: 'fix_reactor_b', room: 'reactor', x: 12.5, y: 26.5, sabotage: 'reactor', kind: 'stabilize_reactor', name: 'Reactor Stabilizer B', mount: 'pad' },
+    {
+      id: 'fix_reactor_a',
+      room: 'reactor',
+      x: 4.5,
+      y: 18.5,
+      sabotage: 'reactor',
+      kind: 'stabilize_reactor',
+      name: 'Reactor Stabilizer A',
+      mount: 'pad',
+    },
+    {
+      id: 'fix_reactor_b',
+      room: 'reactor',
+      x: 12.5,
+      y: 26.5,
+      sabotage: 'reactor',
+      kind: 'stabilize_reactor',
+      name: 'Reactor Stabilizer B',
+      mount: 'pad',
+    },
   ];
 
   // Med Bay scanner: restores one signal bar. Not a task, so it never shocks anyone.
@@ -154,7 +172,12 @@
     for (let ty = 0; ty < HEIGHT; ty++) {
       for (let tx = 0; tx < WIDTH; tx++) {
         if (grid[ty][tx] !== 1 || roomGrid[ty][tx] !== -1) continue;
-        const touches = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+        const touches = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([dx, dy]) => {
           const nx = tx + dx;
           const ny = ty + dy;
           return nx >= 0 && ny >= 0 && nx < WIDTH && ny < HEIGHT && roomGrid[ny][nx] === index;
@@ -241,12 +264,34 @@
   }
 
   const MAP = {
-    TILE, WIDTH, HEIGHT, ROOMS, CORRIDORS, BLOCKERS, STATIONS, FIXES, VENTS, VITALS, LOG_CONSOLE,
-    EMERGENCY_BUTTON, SPAWN_CENTER,
-    grid, solid, roomGrid,
-    isFloorTile, isWalkableTile, isWalkablePx, blocksSight, circleFits, moveWithCollision,
-    DOOR_TILES, setSealed, isSealed,
-    roomAtPx, spawnPoints, toPx,
+    TILE,
+    WIDTH,
+    HEIGHT,
+    ROOMS,
+    CORRIDORS,
+    BLOCKERS,
+    STATIONS,
+    FIXES,
+    VENTS,
+    VITALS,
+    LOG_CONSOLE,
+    EMERGENCY_BUTTON,
+    SPAWN_CENTER,
+    grid,
+    solid,
+    roomGrid,
+    isFloorTile,
+    isWalkableTile,
+    isWalkablePx,
+    blocksSight,
+    circleFits,
+    moveWithCollision,
+    DOOR_TILES,
+    setSealed,
+    isSealed,
+    roomAtPx,
+    spawnPoints,
+    toPx,
     stationById: Object.fromEntries(STATIONS.map(s => [s.id, s])),
     fixById: Object.fromEntries(FIXES.map(f => [f.id, f])),
     ventById: Object.fromEntries(VENTS.map(v => [v.id, v])),

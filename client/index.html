@@ -1,263 +1,333 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#173a6b">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Masked: Signal Break</title>
-  <link rel="stylesheet" href="/fonts/big-shoulders-stencil-display/latin-700.css">
-  <link rel="stylesheet" href="/fonts/big-shoulders-stencil-display/latin-900.css">
-  <link rel="stylesheet" href="/fonts/atkinson-hyperlegible/latin-400.css">
-  <link rel="stylesheet" href="/fonts/atkinson-hyperlegible/latin-700.css">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/tasks.css">
-</head>
-<body>
-  <!-- Line icons, drawn in the same 2px stroke as the station blueprint. -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3.6 15.4a1.6 1.6 0 0 1 2.5-2L8 15.5"/></symbol>
-      <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6l-8.4 8.4-2.3-2.3a4 4 0 0 0-5-5L3.1 11.6a6 6 0 0 1 8.2-8.2z"/><path d="M9 15l-5 5"/></symbol>
-      <symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 0 1 10 0v6"/><path d="M4 18h16v3H4z"/><path d="M12 2v2M3.5 5.5l1.4 1.4M20.5 5.5l-1.4 1.4"/></symbol>
-      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2-5 4 10 2-5h8"/></symbol>
-      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
-      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
-      <symbol id="i-vent" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><path d="M6 9h12M6 12h12M6 15h12"/></symbol>
-      <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
-      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
-      <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
-      <symbol id="i-log" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
-      <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4h6v16h-6"/><path d="M4 12h11M10 7l-5 5 5 5"/></symbol>
-    </defs>
-  </svg>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#173a6b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Masked: Signal Break</title>
+    <link rel="stylesheet" href="/fonts/big-shoulders-stencil-display/latin-700.css" />
+    <link rel="stylesheet" href="/fonts/big-shoulders-stencil-display/latin-900.css" />
+    <link rel="stylesheet" href="/fonts/atkinson-hyperlegible/latin-400.css" />
+    <link rel="stylesheet" href="/fonts/atkinson-hyperlegible/latin-700.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/tasks.css" />
+  </head>
+  <body>
+    <!-- Line icons, drawn in the same 2px stroke as the station blueprint. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-hand" viewBox="0 0 24 24">
+          <path
+            d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3.6 15.4a1.6 1.6 0 0 1 2.5-2L8 15.5"
+          />
+        </symbol>
+        <symbol id="i-wrench" viewBox="0 0 24 24">
+          <path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6l-8.4 8.4-2.3-2.3a4 4 0 0 0-5-5L3.1 11.6a6 6 0 0 1 8.2-8.2z" />
+          <path d="M9 15l-5 5" />
+        </symbol>
+        <symbol id="i-siren" viewBox="0 0 24 24">
+          <path d="M7 18v-6a5 5 0 0 1 10 0v6" />
+          <path d="M4 18h16v3H4z" />
+          <path d="M12 2v2M3.5 5.5l1.4 1.4M20.5 5.5l-1.4 1.4" />
+        </symbol>
+        <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l2-5 4 10 2-5h8" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <path d="M12 3l10 18H2z" />
+          <path d="M12 10v5M12 18v.5" />
+        </symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></symbol>
+        <symbol id="i-vent" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="14" />
+          <path d="M6 9h12M6 12h12M6 15h12" />
+        </symbol>
+        <symbol id="i-map" viewBox="0 0 24 24">
+          <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
+          <path d="M9 3v15M15 6v15" />
+        </symbol>
+        <symbol id="i-sound" viewBox="0 0 24 24">
+          <path d="M4 9h4l5-4v14l-5-4H4z" />
+          <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" /></symbol>
+        <symbol id="i-log" viewBox="0 0 24 24">
+          <rect x="4" y="3" width="16" height="18" />
+          <path d="M8 8h8M8 12h8M8 16h5" />
+        </symbol>
+        <symbol id="i-exit" viewBox="0 0 24 24">
+          <path d="M14 4h6v16h-6" />
+          <path d="M4 12h11M10 7l-5 5 5 5" />
+        </symbol>
+      </defs>
+    </svg>
 
-  <canvas id="game" aria-label="Station view"></canvas>
-  <canvas id="menu-bg" aria-hidden="true"></canvas>
+    <canvas id="game" aria-label="Station view"></canvas>
+    <canvas id="menu-bg" aria-hidden="true"></canvas>
 
-  <!-- ===================== TITLE ===================== -->
-  <main id="screen-title" class="screen title-screen">
-    <div class="sheet">
-      <h1 class="wordmark">Masked<span>Signal break</span></h1>
-      <p class="pitch">Relay Station Kestrel is failing. Some of the crew are making it worse, and they don't know it yet.</p>
-      <form id="join-form" class="title-block" autocomplete="off">
-        <div class="tb-cell tb-project"><span>Project</span><b>Kestrel relay, deck plan</b></div>
-        <div class="tb-cell tb-sheet"><span>Players</span><b>3 to 12</b></div>
-        <label class="tb-cell tb-name" for="name-input">
-          <span>Drawn by</span>
-          <input id="name-input" maxlength="16" placeholder="Your callsign" spellcheck="false" autocapitalize="words">
-        </label>
-        <button class="btn btn-primary tb-go" type="submit" id="join-btn">Board the station</button>
-        <div class="tb-status" id="join-status" role="status"></div>
-      </form>
-    </div>
-  </main>
-
-  <!-- ===================== LOBBY ===================== -->
-  <main id="screen-lobby" class="screen lobby-screen hidden">
-    <header class="lobby-head">
-      <div class="brand-small">Masked<span>Signal break</span></div>
-      <p class="join-url" id="join-url"></p>
-      <button class="btn btn-ghost qr-btn hidden" id="qr-btn" type="button">Show join code</button>
-      <button class="icon-btn" id="lobby-mute" type="button" aria-label="Sound on or off" aria-pressed="false"><svg><use href="#i-sound"/></svg></button>
-    </header>
-    <div class="lobby-grid">
-      <section class="panel locker" aria-labelledby="locker-title">
-        <h2 id="locker-title">Your operative</h2>
-        <div class="preview-stage">
-          <canvas id="preview-canvas"></canvas>
-          <div class="preview-name" id="preview-name"></div>
-        </div>
-        <h3>Suit</h3>
-        <div class="swatches" id="swatches" role="group" aria-label="Suit colour"></div>
-        <h3>Mask</h3>
-        <div class="masks" id="masks" role="group" aria-label="Mask"></div>
-      </section>
-      <section class="panel crew-panel" aria-labelledby="crew-title">
-        <h2 id="crew-title">Crew aboard <span class="count" id="crew-count">0 of 12</span></h2>
-        <ul class="crew-list" id="crew-list"></ul>
-        <div class="lobby-actions">
-          <button class="btn btn-ghost" id="leave-btn" type="button">Leave</button>
-          <button class="btn btn-primary btn-big" id="start-btn" type="button">Launch match</button>
-        </div>
-        <p class="lobby-hint" id="lobby-hint"></p>
-      </section>
-      <section class="panel settings-panel" aria-labelledby="settings-title">
-        <h2 id="settings-title">Match settings <span class="host-only-tag" id="settings-lock">Host only</span></h2>
-        <div class="settings" id="settings"></div>
-        <div class="howto">
-          <h3>How it works</h3>
-          <p>Everyone is told they're crew. One to three of you are actually <b>Corrupted</b>, and nobody knows who, not even them.</p>
-          <p>Finishing a repair helps the station. A Corrupted player's repair sends a shock into whoever is nearest instead. That's how they find out.</p>
-          <p>Three shocks and you're out. Report bodies, call meetings, and vote someone off the station.</p>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <!-- ===================== IN-GAME HUD ===================== -->
-  <section id="hud" class="hidden" aria-label="Match controls">
-    <div class="hud-top-left">
-      <div class="title-block hud-block">
-        <div class="hb-row">
-          <span class="hb-label">Station</span>
-          <div class="integrity" id="taskbar" role="progressbar" aria-label="Station repaired" aria-valuemin="0" aria-valuemax="100">
-            <div class="integrity-fill" id="taskbar-fill"></div>
-          </div>
-          <b class="hb-value" id="taskbar-value">0%</b>
-        </div>
-        <button class="hb-row tasklist-head" id="tasklist-toggle" type="button" aria-expanded="true"><span id="tasklist-title">Repairs</span><span class="chev" aria-hidden="true"></span></button>
-        <ul class="tasklist-items" id="tasklist-items"></ul>
+    <!-- ===================== TITLE ===================== -->
+    <main id="screen-title" class="screen title-screen">
+      <div class="sheet">
+        <h1 class="wordmark">Masked<span>Signal break</span></h1>
+        <p class="pitch">Relay Station Kestrel is failing. Some of the crew are making it worse, and they don't know it yet.</p>
+        <form id="join-form" class="title-block" autocomplete="off">
+          <div class="tb-cell tb-project"><span>Project</span><b>Kestrel relay, deck plan</b></div>
+          <div class="tb-cell tb-sheet"><span>Players</span><b>3 to 12</b></div>
+          <label class="tb-cell tb-name" for="name-input">
+            <span>Drawn by</span>
+            <input id="name-input" maxlength="16" placeholder="Your callsign" spellcheck="false" autocapitalize="words" />
+          </label>
+          <button class="btn btn-primary tb-go" type="submit" id="join-btn">Board the station</button>
+          <div class="tb-status" id="join-status" role="status"></div>
+        </form>
       </div>
-    </div>
-    <div class="hud-top-right">
-      <div class="signal" id="signal" aria-label="Your signal">
-        <span class="signal-label">Signal</span>
-        <span class="signal-cells" id="signal-cells"></span>
-      </div>
-      <div class="role-chip" id="role-chip"></div>
-      <button class="icon-btn" id="mute-btn" type="button" aria-label="Sound on or off" aria-pressed="false"><svg><use href="#i-sound"/></svg></button>
-      <button class="icon-btn" id="map-btn" type="button" aria-label="Station map"><svg><use href="#i-map"/></svg></button>
-      <button class="icon-btn host-only" id="abort-btn" type="button" aria-label="End match for everyone"><svg><use href="#i-close"/></svg></button>
-    </div>
-    <div class="alert-banner hidden" id="alert-banner" role="alert"></div>
-    <div class="room-label" id="room-label" aria-live="polite"></div>
-    <div class="ghost-banner hidden" id="ghost-banner">You're a ghost now. Your repairs still count.</div>
-    <div class="damage-flash" id="damage-flash" aria-hidden="true"></div>
-    <div class="coach hidden" id="coach" role="region" aria-label="How to play" aria-live="polite">
-      <p id="coach-text"></p>
-      <div class="coach-actions">
-        <span class="coach-step" id="coach-step"></span>
-        <button class="btn btn-ghost" id="coach-skip" type="button">Skip</button>
-        <button class="btn btn-primary" id="coach-next" type="button">Next</button>
-      </div>
-    </div>
+    </main>
 
-    <div class="joystick-zone" id="joystick-zone">
-      <div class="joystick" id="joystick"><div class="joystick-knob" id="joystick-knob"></div></div>
-    </div>
-
-    <div class="actions" id="actions">
-      <button class="action" id="act-sabotage" data-action="sabotage" type="button"><svg class="action-icon"><use href="#i-bolt"/></svg><span class="action-label">Sabotage</span><span class="cd"></span><kbd>F</kbd></button>
-      <button class="action" id="act-vent" data-action="vent" type="button"><svg class="action-icon"><use href="#i-vent"/></svg><span class="action-label">Conduit</span><kbd>V</kbd></button>
-      <button class="action warn" id="act-report" data-action="report" type="button"><svg class="action-icon"><use href="#i-alert"/></svg><span class="action-label">Report</span><kbd>R</kbd></button>
-      <button class="action primary" id="act-use" data-action="use" type="button"><svg class="action-icon"><use href="#i-hand"/></svg><span class="action-label">Repair</span><span class="cd"></span><kbd>E</kbd></button>
-    </div>
-
-    <div class="vent-nav hidden" id="vent-nav"></div>
-    <div class="sabotage-menu hidden" id="sabotage-menu"></div>
-  </section>
-
-  <!-- ===================== OVERLAYS ===================== -->
-  <div class="overlay map-overlay hidden" id="map-overlay" role="dialog" aria-label="Station map">
-    <div class="map-frame">
-      <div class="map-head"><h2>Deck plan</h2><button class="icon-btn" id="map-close" type="button" aria-label="Close map"><svg><use href="#i-close"/></svg></button></div>
-      <canvas id="map-canvas"></canvas>
-      <ul class="map-legend"><li><i class="lg-you"></i>You</li><li><i class="lg-task"></i>Your repairs</li><li><i class="lg-sab"></i>Sabotage</li></ul>
-    </div>
-  </div>
-
-  <div class="overlay qr-overlay hidden" id="qr-overlay" role="dialog" aria-labelledby="qr-title">
-    <div class="qr-sheet">
-      <h2 id="qr-title">Scan to board the station</h2>
-      <img id="qr-img" alt="" width="320" height="320">
-      <p class="qr-url" id="qr-url"></p>
-      <p class="qr-hint">Phones must be on the same Wi-Fi as this computer.</p>
-      <button class="btn btn-ink" id="qr-close" type="button">Done</button>
-    </div>
-  </div>
-
-  <div class="overlay log-overlay hidden" id="log-overlay" role="dialog" aria-labelledby="log-title">
-    <div class="log-sheet">
-      <h2 id="log-title">Signal log</h2>
-      <p class="log-hint">Every finished repair and every shock, with times and places. No names.</p>
-      <ol class="truth-log" id="log-list"></ol>
-      <button class="btn btn-ink" id="log-close" type="button">Done</button>
-    </div>
-  </div>
-
-  <div class="overlay intro hidden" id="intro">
-    <div class="intro-content">
-      <div class="intro-role" id="intro-role"></div>
-      <p class="intro-desc" id="intro-desc"></p>
-      <div class="intro-lineup" id="intro-lineup"></div>
-    </div>
-  </div>
-
-  <div class="overlay awaken hidden" id="awaken" role="alertdialog" aria-labelledby="awaken-title">
-    <div class="awaken-sheet">
-      <h2 id="awaken-title"></h2>
-      <p>You're Corrupted. Every repair you finish shocks whoever is within a few steps. If nobody is near, the panel stays charged and shocks the next person who touches it.</p>
-      <p>You can now sabotage systems and travel through conduits. Nobody else knows yet.</p>
-      <button class="btn btn-danger" id="awaken-ok" type="button">Keep it quiet</button>
-    </div>
-  </div>
-
-  <div class="overlay meeting hidden" id="meeting">
-    <div class="meeting-sheet">
-      <header class="meeting-head">
-        <div>
-          <h2 class="meeting-title" id="meeting-title">Emergency meeting</h2>
-          <p class="meeting-sub" id="meeting-sub"></p>
-        </div>
-        <div class="meeting-timer"><span id="meeting-stage">Discussion</span><b id="meeting-time">0</b></div>
+    <!-- ===================== LOBBY ===================== -->
+    <main id="screen-lobby" class="screen lobby-screen hidden">
+      <header class="lobby-head">
+        <div class="brand-small">Masked<span>Signal break</span></div>
+        <p class="join-url" id="join-url"></p>
+        <button class="btn btn-ghost qr-btn hidden" id="qr-btn" type="button">Show join code</button>
+        <button class="icon-btn" id="lobby-mute" type="button" aria-label="Sound on or off" aria-pressed="false">
+          <svg><use href="#i-sound" /></svg>
+        </button>
       </header>
-      <div class="meeting-grid" id="meeting-grid"></div>
-      <footer class="meeting-foot">
-        <button class="btn btn-ink skip-btn" id="skip-btn" type="button">Skip vote</button>
-        <div class="skip-votes" id="skip-votes"></div>
-        <p class="meeting-hint" id="meeting-hint"></p>
-      </footer>
-    </div>
-  </div>
+      <div class="lobby-grid">
+        <section class="panel locker" aria-labelledby="locker-title">
+          <h2 id="locker-title">Your operative</h2>
+          <div class="preview-stage">
+            <canvas id="preview-canvas"></canvas>
+            <div class="preview-name" id="preview-name"></div>
+          </div>
+          <h3>Suit</h3>
+          <div class="swatches" id="swatches" role="group" aria-label="Suit colour"></div>
+          <h3>Mask</h3>
+          <div class="masks" id="masks" role="group" aria-label="Mask"></div>
+        </section>
+        <section class="panel crew-panel" aria-labelledby="crew-title">
+          <h2 id="crew-title">Crew aboard <span class="count" id="crew-count">0 of 12</span></h2>
+          <ul class="crew-list" id="crew-list"></ul>
+          <div class="lobby-actions">
+            <button class="btn btn-ghost" id="leave-btn" type="button">Leave</button>
+            <button class="btn btn-primary btn-big" id="start-btn" type="button">Launch match</button>
+          </div>
+          <p class="lobby-hint" id="lobby-hint"></p>
+        </section>
+        <section class="panel settings-panel" aria-labelledby="settings-title">
+          <h2 id="settings-title">Match settings <span class="host-only-tag" id="settings-lock">Host only</span></h2>
+          <div class="settings" id="settings"></div>
+          <div class="howto">
+            <h3>How it works</h3>
+            <p>Everyone is told they're crew. One to three of you are actually <b>Corrupted</b>, and nobody knows who, not even them.</p>
+            <p>
+              Finishing a repair helps the station. A Corrupted player's repair sends a shock into whoever is nearest instead. That's how
+              they find out.
+            </p>
+            <p>Three shocks and you're out. Report bodies, call meetings, and vote someone off the station.</p>
+          </div>
+        </section>
+      </div>
+    </main>
 
-  <div class="splash hidden" id="splash"><div class="splash-band"><div class="splash-text" id="splash-text"></div><div class="splash-sub" id="splash-sub"></div></div></div>
+    <!-- ===================== IN-GAME HUD ===================== -->
+    <section id="hud" class="hidden" aria-label="Match controls">
+      <div class="hud-top-left">
+        <div class="title-block hud-block">
+          <div class="hb-row">
+            <span class="hb-label">Station</span>
+            <div class="integrity" id="taskbar" role="progressbar" aria-label="Station repaired" aria-valuemin="0" aria-valuemax="100">
+              <div class="integrity-fill" id="taskbar-fill"></div>
+            </div>
+            <b class="hb-value" id="taskbar-value">0%</b>
+          </div>
+          <button class="hb-row tasklist-head" id="tasklist-toggle" type="button" aria-expanded="true">
+            <span id="tasklist-title">Repairs</span><span class="chev" aria-hidden="true"></span>
+          </button>
+          <ul class="tasklist-items" id="tasklist-items"></ul>
+        </div>
+      </div>
+      <div class="hud-top-right">
+        <div class="signal" id="signal" aria-label="Your signal">
+          <span class="signal-label">Signal</span>
+          <span class="signal-cells" id="signal-cells"></span>
+        </div>
+        <div class="role-chip" id="role-chip"></div>
+        <button class="icon-btn" id="mute-btn" type="button" aria-label="Sound on or off" aria-pressed="false">
+          <svg><use href="#i-sound" /></svg>
+        </button>
+        <button class="icon-btn" id="map-btn" type="button" aria-label="Station map">
+          <svg><use href="#i-map" /></svg>
+        </button>
+        <button class="icon-btn host-only" id="abort-btn" type="button" aria-label="End match for everyone">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div class="alert-banner hidden" id="alert-banner" role="alert"></div>
+      <div class="room-label" id="room-label" aria-live="polite"></div>
+      <div class="ghost-banner hidden" id="ghost-banner">You're a ghost now. Your repairs still count.</div>
+      <div class="damage-flash" id="damage-flash" aria-hidden="true"></div>
+      <div class="coach hidden" id="coach" role="region" aria-label="How to play" aria-live="polite">
+        <p id="coach-text"></p>
+        <div class="coach-actions">
+          <span class="coach-step" id="coach-step"></span>
+          <button class="btn btn-ghost" id="coach-skip" type="button">Skip</button>
+          <button class="btn btn-primary" id="coach-next" type="button">Next</button>
+        </div>
+      </div>
 
-  <div class="overlay ejection hidden" id="ejection">
-    <canvas id="eject-canvas"></canvas>
-    <p class="eject-text" id="eject-text"></p>
-  </div>
+      <div class="joystick-zone" id="joystick-zone">
+        <div class="joystick" id="joystick"><div class="joystick-knob" id="joystick-knob"></div></div>
+      </div>
 
-  <div class="overlay killed hidden" id="killed">
-    <canvas id="killed-canvas"></canvas>
-    <p class="killed-text">Flatlined</p>
-  </div>
+      <div class="actions" id="actions">
+        <button class="action" id="act-sabotage" data-action="sabotage" type="button">
+          <svg class="action-icon"><use href="#i-bolt" /></svg><span class="action-label">Sabotage</span><span class="cd"></span
+          ><kbd>F</kbd>
+        </button>
+        <button class="action" id="act-vent" data-action="vent" type="button">
+          <svg class="action-icon"><use href="#i-vent" /></svg><span class="action-label">Conduit</span><kbd>V</kbd>
+        </button>
+        <button class="action warn" id="act-report" data-action="report" type="button">
+          <svg class="action-icon"><use href="#i-alert" /></svg><span class="action-label">Report</span><kbd>R</kbd>
+        </button>
+        <button class="action primary" id="act-use" data-action="use" type="button">
+          <svg class="action-icon"><use href="#i-hand" /></svg><span class="action-label">Repair</span><span class="cd"></span><kbd>E</kbd>
+        </button>
+      </div>
 
-  <div class="overlay end hidden" id="end">
-    <div class="end-frame">
-      <h2 class="end-title" id="end-title"></h2>
-      <p class="end-reason" id="end-reason"></p>
-      <div class="end-lineup" id="end-lineup"></div>
-      <div class="end-table" id="end-table"></div>
-      <section class="truth" aria-labelledby="truth-title">
-        <h3 id="truth-title">What really happened</h3>
-        <ol class="truth-log" id="end-timeline"></ol>
-      </section>
-      <div class="end-actions">
-        <button class="btn btn-primary btn-big host-only" id="lobby-btn" type="button">Back to the lobby</button>
-        <p class="end-wait" id="end-wait">Waiting for the host to start the next round.</p>
+      <div class="vent-nav hidden" id="vent-nav"></div>
+      <div class="sabotage-menu hidden" id="sabotage-menu"></div>
+    </section>
+
+    <!-- ===================== OVERLAYS ===================== -->
+    <div class="overlay map-overlay hidden" id="map-overlay" role="dialog" aria-label="Station map">
+      <div class="map-frame">
+        <div class="map-head">
+          <h2>Deck plan</h2>
+          <button class="icon-btn" id="map-close" type="button" aria-label="Close map">
+            <svg><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <canvas id="map-canvas"></canvas>
+        <ul class="map-legend">
+          <li><i class="lg-you"></i>You</li>
+          <li><i class="lg-task"></i>Your repairs</li>
+          <li><i class="lg-sab"></i>Sabotage</li>
+        </ul>
       </div>
     </div>
-  </div>
 
-  <div class="connection hidden" id="connection" role="status">Lost the station. Reconnecting…</div>
-  <div class="toasts" id="toasts" aria-live="polite"></div>
-  <div class="rotate-hint" id="rotate-hint"><svg aria-hidden="true"><use href="#i-exit"/></svg>Turn your phone sideways to play</div>
+    <div class="overlay qr-overlay hidden" id="qr-overlay" role="dialog" aria-labelledby="qr-title">
+      <div class="qr-sheet">
+        <h2 id="qr-title">Scan to board the station</h2>
+        <img id="qr-img" alt="" width="320" height="320" />
+        <p class="qr-url" id="qr-url"></p>
+        <p class="qr-hint">Phones must be on the same Wi-Fi as this computer.</p>
+        <button class="btn btn-ink" id="qr-close" type="button">Done</button>
+      </div>
+    </div>
 
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/shared/constants.js"></script>
-  <script src="/shared/map.js"></script>
-  <script src="js/art.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/sfx.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/net.js"></script>
-  <script src="js/tasks.js"></script>
-  <script src="js/menus.js"></script>
-  <script src="js/hud.js"></script>
-  <script src="js/main.js"></script>
-</body>
+    <div class="overlay log-overlay hidden" id="log-overlay" role="dialog" aria-labelledby="log-title">
+      <div class="log-sheet">
+        <h2 id="log-title">Signal log</h2>
+        <p class="log-hint">Every finished repair and every shock, with times and places. No names.</p>
+        <ol class="truth-log" id="log-list"></ol>
+        <button class="btn btn-ink" id="log-close" type="button">Done</button>
+      </div>
+    </div>
+
+    <div class="overlay intro hidden" id="intro">
+      <div class="intro-content">
+        <div class="intro-role" id="intro-role"></div>
+        <p class="intro-desc" id="intro-desc"></p>
+        <div class="intro-lineup" id="intro-lineup"></div>
+      </div>
+    </div>
+
+    <div class="overlay awaken hidden" id="awaken" role="alertdialog" aria-labelledby="awaken-title">
+      <div class="awaken-sheet">
+        <h2 id="awaken-title"></h2>
+        <p>
+          You're Corrupted. Every repair you finish shocks whoever is within a few steps. If nobody is near, the panel stays charged and
+          shocks the next person who touches it.
+        </p>
+        <p>You can now sabotage systems and travel through conduits. Nobody else knows yet.</p>
+        <button class="btn btn-danger" id="awaken-ok" type="button">Keep it quiet</button>
+      </div>
+    </div>
+
+    <div class="overlay meeting hidden" id="meeting">
+      <div class="meeting-sheet">
+        <header class="meeting-head">
+          <div>
+            <h2 class="meeting-title" id="meeting-title">Emergency meeting</h2>
+            <p class="meeting-sub" id="meeting-sub"></p>
+          </div>
+          <div class="meeting-timer"><span id="meeting-stage">Discussion</span><b id="meeting-time">0</b></div>
+        </header>
+        <div class="meeting-grid" id="meeting-grid"></div>
+        <footer class="meeting-foot">
+          <button class="btn btn-ink skip-btn" id="skip-btn" type="button">Skip vote</button>
+          <div class="skip-votes" id="skip-votes"></div>
+          <p class="meeting-hint" id="meeting-hint"></p>
+        </footer>
+      </div>
+    </div>
+
+    <div class="splash hidden" id="splash">
+      <div class="splash-band">
+        <div class="splash-text" id="splash-text"></div>
+        <div class="splash-sub" id="splash-sub"></div>
+      </div>
+    </div>
+
+    <div class="overlay ejection hidden" id="ejection">
+      <canvas id="eject-canvas"></canvas>
+      <p class="eject-text" id="eject-text"></p>
+    </div>
+
+    <div class="overlay killed hidden" id="killed">
+      <canvas id="killed-canvas"></canvas>
+      <p class="killed-text">Flatlined</p>
+    </div>
+
+    <div class="overlay end hidden" id="end">
+      <div class="end-frame">
+        <h2 class="end-title" id="end-title"></h2>
+        <p class="end-reason" id="end-reason"></p>
+        <div class="end-lineup" id="end-lineup"></div>
+        <div class="end-table" id="end-table"></div>
+        <section class="truth" aria-labelledby="truth-title">
+          <h3 id="truth-title">What really happened</h3>
+          <ol class="truth-log" id="end-timeline"></ol>
+        </section>
+        <div class="end-actions">
+          <button class="btn btn-primary btn-big host-only" id="lobby-btn" type="button">Back to the lobby</button>
+          <p class="end-wait" id="end-wait">Waiting for the host to start the next round.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="connection hidden" id="connection" role="status">Lost the station. Reconnecting…</div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <div class="rotate-hint" id="rotate-hint">
+      <svg aria-hidden="true"><use href="#i-exit" /></svg>Turn your phone sideways to play
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/shared/constants.js"></script>
+    <script src="/shared/map.js"></script>
+    <script src="js/art.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/sfx.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/net.js"></script>
+    <script src="js/tasks.js"></script>
+    <script src="js/menus.js"></script>
+    <script src="js/hud.js"></script>
+    <script src="js/main.js"></script>
+  </body>
 </html>

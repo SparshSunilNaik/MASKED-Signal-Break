@@ -116,7 +116,16 @@
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const v = speed * (0.3 + Math.random());
-      particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0, max: 0.4 + Math.random() * 0.5, color, size: 2 + Math.random() * 2 });
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v - 40,
+        life: 0,
+        max: 0.4 + Math.random() * 0.5,
+        color,
+        size: 2 + Math.random() * 2,
+      });
     }
   }
 
@@ -133,7 +142,17 @@
     ventPuffs.push({ x, y, t: 0 });
     for (let i = 0; i < 12; i++) {
       const a = Math.random() * Math.PI * 2;
-      particles.push({ x, y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 40 - 30, life: 0, max: 0.7, color: 'rgba(234,241,247,0.5)', size: 4 + Math.random() * 4, smoke: true });
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * 70,
+        vy: Math.sin(a) * 40 - 30,
+        life: 0,
+        max: 0.7,
+        color: 'rgba(234,241,247,0.5)',
+        size: 4 + Math.random() * 4,
+        smoke: true,
+      });
     }
   }
 
@@ -167,13 +186,19 @@
     ctx.fillStyle = window.World.VOID;
     ctx.fillRect(0, 0, width, height);
     const step = T * zoom;
-    const offX = ((width / 2 - camera.x * zoom) % step + step) % step;
-    const offY = ((height / 2 - camera.y * zoom) % step + step) % step;
+    const offX = (((width / 2 - camera.x * zoom) % step) + step) % step;
+    const offY = (((height / 2 - camera.y * zoom) % step) + step) % step;
     ctx.strokeStyle = 'rgba(234,241,247,0.05)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = offX; x < width; x += step) { ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, height); }
-    for (let y = offY; y < height; y += step) { ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(width, Math.round(y) + 0.5); }
+    for (let x = offX; x < width; x += step) {
+      ctx.moveTo(Math.round(x) + 0.5, 0);
+      ctx.lineTo(Math.round(x) + 0.5, height);
+    }
+    for (let y = offY; y < height; y += step) {
+      ctx.moveTo(0, Math.round(y) + 0.5);
+      ctx.lineTo(width, Math.round(y) + 0.5);
+    }
     ctx.stroke();
   }
 
@@ -199,7 +224,7 @@
     ctx.setLineDash([10, 8]);
     ctx.lineDashOffset = -time * (critical ? 120 : 20);
     ctx.beginPath();
-    ctx.arc(cx, cy, core.w * T / 2 - 18, 0, Math.PI * 2);
+    ctx.arc(cx, cy, (core.w * T) / 2 - 18, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
@@ -228,10 +253,18 @@
         const y = Math.floor(s.y) * T - 4;
         const r = 20 + pulse;
         ctx.beginPath();
-        ctx.moveTo(x - r, y - r + 8); ctx.lineTo(x - r, y - r); ctx.lineTo(x - r + 8, y - r);
-        ctx.moveTo(x + r - 8, y - r); ctx.lineTo(x + r, y - r); ctx.lineTo(x + r, y - r + 8);
-        ctx.moveTo(x + r, y + r - 8); ctx.lineTo(x + r, y + r); ctx.lineTo(x + r - 8, y + r);
-        ctx.moveTo(x - r + 8, y + r); ctx.lineTo(x - r, y + r); ctx.lineTo(x - r, y + r - 8);
+        ctx.moveTo(x - r, y - r + 8);
+        ctx.lineTo(x - r, y - r);
+        ctx.lineTo(x - r + 8, y - r);
+        ctx.moveTo(x + r - 8, y - r);
+        ctx.lineTo(x + r, y - r);
+        ctx.lineTo(x + r, y - r + 8);
+        ctx.moveTo(x + r, y + r - 8);
+        ctx.lineTo(x + r, y + r);
+        ctx.lineTo(x + r - 8, y + r);
+        ctx.moveTo(x - r + 8, y + r);
+        ctx.lineTo(x - r, y + r);
+        ctx.lineTo(x - r, y + r - 8);
         ctx.stroke();
       }
     }
@@ -390,7 +423,8 @@
 
     const ghostView = !view.me.alive;
     const visionPx = view.me.vision * T;
-    const canSee = (x, y) => ghostView || (Math.hypot(x - view.me.x, y - view.me.y) <= visionPx + 10 && hasLineOfSight(view.me.x, view.me.y - 10, x, y - 10));
+    const canSee = (x, y) =>
+      ghostView || (Math.hypot(x - view.me.x, y - view.me.y) <= visionPx + 10 && hasLineOfSight(view.me.x, view.me.y - 10, x, y - 10));
 
     for (const b of view.bodies) {
       if (!canSee(b.x, b.y)) continue;
@@ -413,7 +447,12 @@
     for (const p of visible) {
       if (p.inVent) continue;
       drawCharacter(ctx, p.x, p.y, p.color, p.mask, {
-        facing: p.facing, walk: p.walk, moving: p.moving, ghost: p.ghost, time: time + p.seed, glow: p.glow,
+        facing: p.facing,
+        walk: p.walk,
+        moving: p.moving,
+        ghost: p.ghost,
+        time: time + p.seed,
+        glow: p.glow,
       });
     }
     drawShockArcs(positions);
@@ -494,7 +533,19 @@
   }
 
   window.Renderer = {
-    init, render, resize, shake, burst, shock, flashStation, ventPuff, worldToScreen, screenToWorld, hasLineOfSight,
-    get zoom() { return zoom; },
+    init,
+    render,
+    resize,
+    shake,
+    burst,
+    shock,
+    flashStation,
+    ventPuff,
+    worldToScreen,
+    screenToWorld,
+    hasLineOfSight,
+    get zoom() {
+      return zoom;
+    },
   };
 })();

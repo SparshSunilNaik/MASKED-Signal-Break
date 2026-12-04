@@ -4,17 +4,13 @@
     {
       "name": "game",
       "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "server/server.js"
-      ],
+      "runtimeArgs": ["server/server.js"],
       "port": 3000
     },
     {
       "name": "game-debug",
       "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "server/server.js"
-      ],
+      "runtimeArgs": ["server/server.js"],
       "port": 3001,
       "env": {
         "PORT": "3001",
@@ -24,13 +20,7 @@
     {
       "name": "landing",
       "runtimeExecutable": "python",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "5180",
-        "--bind",
-        "127.0.0.1"
-      ],
+      "runtimeArgs": ["-m", "http.server", "5180", "--bind", "127.0.0.1"],
       "port": 5180
     }
   ]

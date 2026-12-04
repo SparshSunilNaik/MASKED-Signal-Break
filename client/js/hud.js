@@ -6,7 +6,7 @@
   const T = MAP.TILE;
 
   function esc(text) {
-    return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   }
 
   function secs(s) {
@@ -64,7 +64,8 @@
       if (corrupted && self.alive) {
         const li = document.createElement('li');
         li.className = 'note';
-        li.textContent = 'Your repairs shock whoever is within a few steps. With nobody near, the panel stays charged until someone touches it.';
+        li.textContent =
+          'Your repairs shock whoever is within a few steps. With nobody near, the panel stays charged until someone touches it.';
         ul.appendChild(li);
       }
       if (self.tasks.some(t => t.hidden)) {
@@ -107,7 +108,9 @@
     chip.textContent = watching ? 'Watching' : !self.alive ? 'Ghost' : corrupted ? 'Corrupted' : 'Crew';
 
     const ghostBanner = $('ghost-banner');
-    ghostBanner.textContent = watching ? "You joined mid-match. Watch this round; you'll play the next one." : "You're a ghost now. Your repairs still count.";
+    ghostBanner.textContent = watching
+      ? "You joined mid-match. Watch this round; you'll play the next one."
+      : "You're a ghost now. Your repairs still count.";
     ghostBanner.classList.toggle('hidden', self.alive || state.phase !== 'playing');
 
     const banner = $('alert-banner');
@@ -137,7 +140,8 @@
     sig.classList.remove('hit');
     void sig.offsetWidth;
     sig.classList.add('hit');
-    const text = signal <= 0 ? 'Your signal is gone.' : signal === 1 ? 'Shocked. One bar left. Get to Med Bay.' : `Shocked. Signal ${signal} of 3.`;
+    const text =
+      signal <= 0 ? 'Your signal is gone.' : signal === 1 ? 'Shocked. One bar left. Get to Med Bay.' : `Shocked. Signal ${signal} of 3.`;
     window.Menus.toast(text, 'error');
   }
 
@@ -179,7 +183,9 @@
     el.textContent = name || '';
     el.style.opacity = '0.85';
     clearTimeout(roomTimer);
-    roomTimer = setTimeout(() => { el.style.opacity = '0.4'; }, 2500);
+    roomTimer = setTimeout(() => {
+      el.style.opacity = '0.4';
+    }, 2500);
   }
 
   // ---------------------------------------------------------------------------
@@ -346,20 +352,23 @@
     $('intro').classList.remove('hidden');
     $('intro-role').textContent = 'You are crew.';
     const n = Math.min(state.settings.corrupted, Math.max(1, Math.floor((state.roster.length - 1) / 2)));
-    $('intro-desc').textContent = `So is everyone else, as far as they know. ${n === 1 ? 'One of you is' : `${n} of you are`} Corrupted and won't find out until a repair goes wrong.`;
+    $('intro-desc').textContent =
+      `So is everyone else, as far as they know. ${n === 1 ? 'One of you is' : `${n} of you are`} Corrupted and won't find out until a repair goes wrong.`;
     const lineup = $('intro-lineup');
     lineup.innerHTML = '';
-    state.roster.filter(r => !r.spectator).forEach(r => {
-      const slot = document.createElement('div');
-      slot.className = 'slot';
-      const c = document.createElement('canvas');
-      const lbl = document.createElement('div');
-      lbl.className = 'lbl';
-      lbl.textContent = r.id === state.you ? `${r.name} (you)` : r.name;
-      slot.append(c, lbl);
-      lineup.appendChild(slot);
-      requestAnimationFrame(() => Art.drawPortrait(c, r.color, r.mask, { feet: 0.97 }));
-    });
+    state.roster
+      .filter(r => !r.spectator)
+      .forEach(r => {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        const c = document.createElement('canvas');
+        const lbl = document.createElement('div');
+        lbl.className = 'lbl';
+        lbl.textContent = r.id === state.you ? `${r.name} (you)` : r.name;
+        slot.append(c, lbl);
+        lineup.appendChild(slot);
+        requestAnimationFrame(() => Art.drawPortrait(c, r.color, r.mask, { feet: 0.97 }));
+      });
     window.SFX.play('reveal');
   }
 
@@ -406,9 +415,10 @@
       const title = $('meeting-title');
       title.textContent = m.reason === 'body' ? 'Body reported' : 'Emergency meeting';
       title.classList.toggle('body', m.reason === 'body');
-      $('meeting-sub').textContent = m.reason === 'body'
-        ? `${caller ? caller.name : 'Someone'} found ${m.victimName || 'a body'}. Who was near them, and who just finished a repair?`
-        : `${caller ? caller.name : 'Someone'} pressed the emergency button.`;
+      $('meeting-sub').textContent =
+        m.reason === 'body'
+          ? `${caller ? caller.name : 'Someone'} found ${m.victimName || 'a body'}. Who was near them, and who just finished a repair?`
+          : `${caller ? caller.name : 'Someone'} pressed the emergency button.`;
       buildCards(state);
     }
     updateCards(state);
@@ -424,7 +434,8 @@
       const card = document.createElement('div');
       card.className = 'vote-card';
       card.dataset.id = r.id;
-      card.innerHTML = '<canvas aria-hidden="true"></canvas><div class="who"><div class="nm"></div><div class="sub"></div><div class="chips"></div></div><div class="confirm hidden"><button type="button" class="yes">Vote</button><button type="button" class="no" aria-label="Cancel"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>';
+      card.innerHTML =
+        '<canvas aria-hidden="true"></canvas><div class="who"><div class="nm"></div><div class="sub"></div><div class="chips"></div></div><div class="confirm hidden"><button type="button" class="yes">Vote</button><button type="button" class="no" aria-label="Cancel"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>';
       card.querySelector('.nm').textContent = r.name;
       card.querySelector('.yes').setAttribute('aria-label', `Vote to eject ${r.name}`);
       card.addEventListener('click', e => {
@@ -471,10 +482,15 @@
     const results = m.result;
     $('meeting-stage').textContent = { discussion: 'Discussion', voting: 'Voting', results: 'Result', ejection: 'Result' }[m.stage];
     $('meeting-time').textContent = m.stage === 'results' || m.stage === 'ejection' ? '' : secs(m.timeLeft);
-    $('meeting-hint').textContent = !iAmAlive ? "You're a ghost. Watch, but you can't vote."
-      : m.stage === 'discussion' ? 'Talk it through. Voting opens when the timer runs out.'
-      : voting ? (myVote ? 'Vote cast. Waiting for the others.' : 'Pick someone to eject, or skip.')
-      : 'The votes are in.';
+    $('meeting-hint').textContent = !iAmAlive
+      ? "You're a ghost. Watch, but you can't vote."
+      : m.stage === 'discussion'
+        ? 'Talk it through. Voting opens when the timer runs out.'
+        : voting
+          ? myVote
+            ? 'Vote cast. Waiting for the others.'
+            : 'Pick someone to eject, or skip.'
+          : 'The votes are in.';
     const skipBtn = $('skip-btn');
     skipBtn.disabled = !(voting && iAmAlive && !myVote);
     skipBtn.classList.toggle('hidden', !iAmAlive);
@@ -517,14 +533,14 @@
         badge.remove();
       }
       const chips = card.querySelector('.chips');
-      const want = results ? (votesFor[id] || []) : [];
+      const want = results ? votesFor[id] || [] : [];
       if (chips.childElementCount !== want.length) {
         chips.innerHTML = '';
         want.forEach(voterId => chips.appendChild(chipFor(state.roster.find(q => q.id === voterId))));
       }
     }
     const skipWrap = $('skip-votes');
-    const skips = results ? (votesFor.skip || []) : [];
+    const skips = results ? votesFor.skip || [] : [];
     if (skipWrap.childElementCount !== skips.length) {
       skipWrap.innerHTML = '';
       skips.forEach(voterId => skipWrap.appendChild(chipFor(state.roster.find(q => q.id === voterId))));
@@ -569,7 +585,7 @@
       ctx.fillStyle = '#0a1e3b';
       ctx.fillRect(0, 0, w, h);
       for (const s of stars) {
-        const x = ((s.x - el * (0.06 + s.z * 0.3)) % 1 + 1) % 1;
+        const x = (((s.x - el * (0.06 + s.z * 0.3)) % 1) + 1) % 1;
         ctx.fillStyle = `rgba(234,241,247,${0.25 + s.z * 0.6})`;
         ctx.fillRect(x * w, s.y * h, 1 + s.z * 10, 1);
       }
@@ -578,7 +594,11 @@
         ctx.save();
         ctx.translate(-80 + p * (w + 160), h * 0.32 + Math.sin(el * 1.3) * 20);
         ctx.rotate(el * 2.2);
-        Art.drawCharacter(ctx, 0, 30, ejected.color, ejected.mask, { scale: Math.min(2.2, Math.max(1.2, h / 380)), time: el, glow: '#557' });
+        Art.drawCharacter(ctx, 0, 30, ejected.color, ejected.mask, {
+          scale: Math.min(2.2, Math.max(1.2, h / 380)),
+          time: el,
+          glow: '#557',
+        });
         ctx.restore();
       }
       const chars = Math.max(0, Math.floor((t - start - typeDelay) / 45));
@@ -685,7 +705,8 @@
       window.SFX.play(won ? 'victory' : 'defeat');
     }
     let reason = REASONS[res.reason] || '';
-    if (me && me.role === 'corrupted') reason += me.awakened ? ' You were Corrupted.' : ' You were Corrupted all along and never found out.';
+    if (me && me.role === 'corrupted')
+      reason += me.awakened ? ' You were Corrupted.' : ' You were Corrupted all along and never found out.';
     $('end-reason').textContent = reason;
 
     const lineup = $('end-lineup');
@@ -709,7 +730,10 @@
       const row = document.createElement('div');
       row.className = 'end-row';
       const role = p.role === 'corrupted' ? (p.awakened ? 'Corrupted, found out' : 'Corrupted, never knew') : 'Crew';
-      const stat = p.role === 'corrupted' ? `${p.shocksCaused} ${p.shocksCaused === 1 ? 'shock' : 'shocks'} caused` : `${p.tasksDone} of ${p.tasksTotal} repairs`;
+      const stat =
+        p.role === 'corrupted'
+          ? `${p.shocksCaused} ${p.shocksCaused === 1 ? 'shock' : 'shocks'} caused`
+          : `${p.tasksDone} of ${p.tasksTotal} repairs`;
       row.innerHTML = `<canvas aria-hidden="true"></canvas><div><div class="nm">${esc(p.name)}</div><div class="rl ${p.role}">${role}${p.alive ? '' : ', dead'}</div></div><div class="st">${stat}</div>`;
       table.appendChild(row);
       const c = row.querySelector('canvas');
@@ -772,16 +796,19 @@
       li.textContent = 'Nothing logged yet.';
       list.appendChild(li);
     }
-    entries.slice().reverse().forEach(e => {
-      const li = document.createElement('li');
-      li.className = e.kind === 'shock' ? 'truth-shock' : 'truth-repair';
-      const time = document.createElement('time');
-      time.textContent = `${Math.floor(e.t / 60)}:${String(e.t % 60).padStart(2, '0')}`;
-      const text = document.createElement('span');
-      text.textContent = e.kind === 'shock' ? `Shock registered in ${e.room}` : `Repair finished in ${e.room}`;
-      li.append(time, text);
-      list.appendChild(li);
-    });
+    entries
+      .slice()
+      .reverse()
+      .forEach(e => {
+        const li = document.createElement('li');
+        li.className = e.kind === 'shock' ? 'truth-shock' : 'truth-repair';
+        const time = document.createElement('time');
+        time.textContent = `${Math.floor(e.t / 60)}:${String(e.t % 60).padStart(2, '0')}`;
+        const text = document.createElement('span');
+        text.textContent = e.kind === 'shock' ? `Shock registered in ${e.room}` : `Repair finished in ${e.room}`;
+        li.append(time, text);
+        list.appendChild(li);
+      });
     logOverlay.classList.remove('hidden');
     $('log-close').focus();
   }
@@ -799,7 +826,11 @@
   let coachIndex = 0;
   function finishTutorial() {
     coach.classList.add('hidden');
-    try { localStorage.setItem('sb-tutorial', 'done'); } catch (e) { /* ignore */ }
+    try {
+      localStorage.setItem('sb-tutorial', 'done');
+    } catch (e) {
+      /* ignore */
+    }
   }
   function renderCoach() {
     $('coach-text').textContent = coachSteps[coachIndex];
@@ -808,11 +839,17 @@
   }
   function showTutorial(touch) {
     let done = false;
-    try { done = localStorage.getItem('sb-tutorial') === 'done'; } catch (e) { /* ignore */ }
+    try {
+      done = localStorage.getItem('sb-tutorial') === 'done';
+    } catch (e) {
+      /* ignore */
+    }
     if (done) return;
     coachSteps = [
       touch ? 'Drag anywhere on the left half of the screen to walk.' : 'Walk with WASD or the arrow keys.',
-      touch ? 'Panels in yellow brackets are your repairs. Walk up to one and tap Repair.' : 'Panels in yellow brackets are your repairs. Walk up to one and press E.',
+      touch
+        ? 'Panels in yellow brackets are your repairs. Walk up to one and tap Repair.'
+        : 'Panels in yellow brackets are your repairs. Walk up to one and press E.',
       'Top right is your signal. Three shocks and you flatline. The Vitals Scanner in Med Bay restores a bar.',
       'Found a body? Report it. Suspicious? The red button in the Command Deck calls a meeting. The Signal Log in Comms shows where things happened.',
     ];
@@ -845,10 +882,37 @@
   }
 
   window.Hud = {
-    splash, updateHud, setActions, setRoom, showVentNav, showSabotageMenu, toggleMap, drawMap,
-    showIntro, hideIntro, showAwakening, hideAwakening, showMeeting, hideMeeting, setVoteHandler,
-    showEjection, hideEjection, playFlatline, flashDamage, showEnd, hideEnd, showHud, showLog, hideLog, showTutorial, hideTutorial,
-    get logOpen() { return !logOverlay.classList.contains('hidden'); },
-    get mapOpen() { return !mapOverlay.classList.contains('hidden'); },
+    splash,
+    updateHud,
+    setActions,
+    setRoom,
+    showVentNav,
+    showSabotageMenu,
+    toggleMap,
+    drawMap,
+    showIntro,
+    hideIntro,
+    showAwakening,
+    hideAwakening,
+    showMeeting,
+    hideMeeting,
+    setVoteHandler,
+    showEjection,
+    hideEjection,
+    playFlatline,
+    flashDamage,
+    showEnd,
+    hideEnd,
+    showHud,
+    showLog,
+    hideLog,
+    showTutorial,
+    hideTutorial,
+    get logOpen() {
+      return !logOverlay.classList.contains('hidden');
+    },
+    get mapOpen() {
+      return !mapOverlay.classList.contains('hidden');
+    },
   };
 })();

@@ -57,7 +57,12 @@ app.get('/join-qr.svg', async (req, res) => {
     return;
   }
   try {
-    const svg = await QRCode.toString(url, { type: 'svg', margin: 2, errorCorrectionLevel: 'M', color: { dark: '#10294a', light: '#eaf1f7' } });
+    const svg = await QRCode.toString(url, {
+      type: 'svg',
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#10294a', light: '#eaf1f7' },
+    });
     res.type('image/svg+xml').set('Cache-Control', 'no-cache').send(svg);
   } catch (error) {
     res.status(500).end();

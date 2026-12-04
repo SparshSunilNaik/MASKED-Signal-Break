@@ -8,7 +8,12 @@ const T = MAP.TILE;
 
 function setup(count = 4, settings = {}, debugRoles = null) {
   let now = 1_000_000;
-  const clock = { now: () => now, advance: ms => { now += ms; } };
+  const clock = {
+    now: () => now,
+    advance: ms => {
+      now += ms;
+    },
+  };
   let seed = 7;
   const random = () => {
     seed = (seed * 16807) % 2147483647;
@@ -128,7 +133,10 @@ test('a surge only reaches players near the panel; otherwise the panel holds the
   for (const s of ctx.sockets) Object.assign(ctx.player(s), { x: 35 * T, y: 24.5 * T });
 
   assert.equal(finishTask(ctx, bad).ok, true);
-  assert.ok([...ctx.game.players.values()].every(q => q.signal === C.SIGNAL_MAX), 'nobody in range, nobody shocked');
+  assert.ok(
+    [...ctx.game.players.values()].every(q => q.signal === C.SIGNAL_MAX),
+    'nobody in range, nobody shocked',
+  );
   assert.equal(p.awakened, false, 'still unaware until the charge goes off');
   assert.ok(ctx.game.charges.has(station.id));
 
@@ -193,8 +201,14 @@ test('station faults shock at random but are never lethal', () => {
     ctx.game.tick();
   }
   const signals = [...ctx.game.players.values()].map(p => p.signal);
-  assert.ok(signals.some(s => s < C.SIGNAL_MAX), 'some fault happened');
-  assert.ok(signals.every(s => s >= 1), 'faults never flatline anyone');
+  assert.ok(
+    signals.some(s => s < C.SIGNAL_MAX),
+    'some fault happened',
+  );
+  assert.ok(
+    signals.every(s => s >= 1),
+    'faults never flatline anyone',
+  );
   assert.equal(ctx.game.phase, 'playing');
 });
 
@@ -285,10 +299,16 @@ test('reactor meltdown needs two players on separate pads', () => {
   Object.assign(ctx.player(a), { x: MAP.fixById.fix_reactor_a.x * T, y: MAP.fixById.fix_reactor_a.y * T });
   Object.assign(ctx.player(b), { x: MAP.fixById.fix_reactor_b.x * T, y: MAP.fixById.fix_reactor_b.y * T });
   assert.equal(ctx.game.holdReactor(a, 'fix_reactor_a', true).ok, true);
-  for (let i = 0; i < 10; i++) { ctx.clock.advance(200); ctx.game.tick(); }
+  for (let i = 0; i < 10; i++) {
+    ctx.clock.advance(200);
+    ctx.game.tick();
+  }
   assert.ok(ctx.game.sabotage, 'one pad is not enough');
   assert.equal(ctx.game.holdReactor(b, 'fix_reactor_b', true).ok, true);
-  for (let i = 0; i < 10; i++) { ctx.clock.advance(200); ctx.game.tick(); }
+  for (let i = 0; i < 10; i++) {
+    ctx.clock.advance(200);
+    ctx.game.tick();
+  }
   assert.equal(ctx.game.sabotage, null);
 });
 
@@ -334,9 +354,15 @@ test('the Comms signal log shows where repairs and shocks happened, never who', 
   Object.assign(ctx.player(reader), { x: MAP.LOG_CONSOLE.x * T, y: (MAP.LOG_CONSOLE.y + 0.8) * T });
   const log = ctx.game.readLog(reader);
   assert.equal(log.ok, true);
-  assert.deepEqual(log.entries.map(e => e.kind), ['repair', 'shock']);
+  assert.deepEqual(
+    log.entries.map(e => e.kind),
+    ['repair', 'shock'],
+  );
   const names = [...ctx.game.players.values()].map(p => p.name);
-  assert.ok(log.entries.every(e => !names.some(n => JSON.stringify(e).includes(n))), 'no names in the log');
+  assert.ok(
+    log.entries.every(e => !names.some(n => JSON.stringify(e).includes(n))),
+    'no names in the log',
+  );
 });
 
 test('in hard mode the Corrupted are never told', () => {
