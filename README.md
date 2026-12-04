@@ -30,13 +30,17 @@ At the end of every round, **What really happened** lists who charged which pane
 
 The station also **faults on its own** now and then, and a fault shock looks exactly like a Corrupted one. Faults never kill, so every death traces back to a Corrupted repair, but a single shock is evidence, not proof. The **Vitals Scanner** in Med Bay restores one bar, with a cooldown.
 
-|                       | Crew                                                                  | Corrupted                                                                                                                        |
-| --------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Knows it?**         | Yes                                                                   | Not until one of their repairs shocks someone                                                                                    |
-| **Wins when**         | The station is fully repaired, or every Corrupted player is voted off | They equal the living crew, or the reactor melts down                                                                            |
-| **After finding out** | —                                                                     | Sabotage (lights, comms, reactor) and conduit travel. Awakened Corrupted can see each other and the panels they've left charged. |
+The **Signal Log** console in Comms lists every finished repair and every shock with a time and a room, but no names. Jammed comms take it offline.
+
+|                       | Crew                                                                  | Corrupted                                                                                                                                                               |
+| --------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Knows it?**         | Yes                                                                   | Not until one of their repairs shocks someone                                                                                                                           |
+| **Wins when**         | The station is fully repaired, or every Corrupted player is voted off | They equal the living crew, or the reactor melts down                                                                                                                   |
+| **After finding out** | —                                                                     | Sabotage (lights, comms, reactor, sealing a room's doors for 10 seconds) and conduit travel. Awakened Corrupted can see each other and the panels they've left charged. |
 
 - **Ghosts:** flatlined players drift through walls, see everything, and keep repairing for their side. They can't vote.
+- **Joining late:** anyone who joins mid-match watches as a spectator and plays from the next round.
+- **First match:** four short coach cards explain the basics once per device.
 - **Meetings:** discussion, then voting, then the result and ejection. A tie or a majority skip ejects no one.
 - **Sabotage fixes:**
   - _Lights_: Power Junction.
@@ -62,6 +66,7 @@ The host can set:
 
 - number of Corrupted
 - station faults on or off
+- hard mode: whether the Corrupted are told when they find out
 - repairs per player
 - discussion and voting time
 - emergency meetings per player
@@ -90,7 +95,7 @@ Type is _Big Shoulders Stencil_ for signage and _Atkinson Hyperlegible_ for ever
   - It never tells a client a role it isn't allowed to know. A Corrupted player's own client only learns it after the first shock.
 - **Client:** vanilla JavaScript and Canvas 2D, with no build step.
   - The blueprint is pre-rendered once, and line-of-sight fog is raycast against the map grid.
-  - Characters are drawn in code and sounds are synthesised with WebAudio, so the game ships no image or audio files.
+  - Characters are drawn in code and sounds are synthesised with WebAudio, including a per-room station ambience, so the game ships no image or audio files.
 - **Shared code:** `shared/constants.js` and `shared/map.js` are used by both the server and the browser.
 - **Reconnects:** refreshing the page or a short Wi-Fi drop gets your seat back. The session lasts 60 seconds mid-match and 15 seconds in the lobby.
 - **Health check:** `GET /healthz` reports the phase, player count and uptime.
@@ -108,6 +113,8 @@ test/     game.test.js (rules), integration.test.js (socket flow)
 
 ```bash
 npm test                                                    # unit and integration tests
+npm run lint                                                # ESLint
+npm run format                                              # Prettier
 SB_DEBUG_ROLES="Alice=corrupted,Bob=awakened" npm start     # force roles, local testing only
 ```
 
