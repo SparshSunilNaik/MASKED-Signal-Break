@@ -124,6 +124,7 @@ class Game {
     // Joining mid-match makes you a spectator until the host returns to the lobby.
     this.cleanupDisconnected();
     if (this.players.size >= C.MAX_PLAYERS) return this.fail('The station is full (12 crew max).');
+    // eslint-disable-next-line no-control-regex -- stripping control characters from names is the point
     const cleanName = typeof name === 'string' ? name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, C.MAX_PLAYER_NAME_LENGTH) : '';
     if (!cleanName) return this.fail('Pick a callsign first.');
     if ([...this.players.values()].some(p => p.name.toLowerCase() === cleanName.toLowerCase())) {
