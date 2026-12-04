@@ -147,12 +147,40 @@
   function isFloorTile(tx, ty) {
     return tx >= 0 && ty >= 0 && tx < WIDTH && ty < HEIGHT && grid[ty][tx] === 1;
   }
+  // Door tiles: the corridor tiles touching each room's edge. Sealing a room closes them all.
+  const DOOR_TILES = {};
+  ROOMS.forEach((room, index) => {
+    const tiles = [];
+    for (let ty = 0; ty < HEIGHT; ty++) {
+      for (let tx = 0; tx < WIDTH; tx++) {
+        if (grid[ty][tx] !== 1 || roomGrid[ty][tx] !== -1) continue;
+        const touches = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+          const nx = tx + dx;
+          const ny = ty + dy;
+          return nx >= 0 && ny >= 0 && nx < WIDTH && ny < HEIGHT && roomGrid[ny][nx] === index;
+        });
+        if (touches) tiles.push([tx, ty]);
+      }
+    }
+    DOOR_TILES[room.id] = tiles;
+  });
+
+  // Currently sealed door tiles ("x,y"). Server and client each keep their own copy in step.
+  const sealed = new Set();
+  function setSealed(tiles) {
+    sealed.clear();
+    (tiles || []).forEach(([tx, ty]) => sealed.add(`${tx},${ty}`));
+  }
+  function isSealed(tx, ty) {
+    return sealed.size > 0 && sealed.has(`${tx},${ty}`);
+  }
+
   function isWalkableTile(tx, ty) {
-    return isFloorTile(tx, ty) && solid[ty][tx] === 0;
+    return isFloorTile(tx, ty) && solid[ty][tx] === 0 && !isSealed(tx, ty);
   }
   /** True when a light ray should stop at this tile (walls only — furniture is low). */
   function blocksSight(tx, ty) {
-    return !isFloorTile(tx, ty);
+    return !isFloorTile(tx, ty) || isSealed(tx, ty);
   }
   function isWalkablePx(px, py) {
     return isWalkableTile(Math.floor(px / TILE), Math.floor(py / TILE));
@@ -217,6 +245,7 @@
     EMERGENCY_BUTTON, SPAWN_CENTER,
     grid, solid, roomGrid,
     isFloorTile, isWalkableTile, isWalkablePx, blocksSight, circleFits, moveWithCollision,
+    DOOR_TILES, setSealed, isSealed,
     roomAtPx, spawnPoints, toPx,
     stationById: Object.fromEntries(STATIONS.map(s => [s.id, s])),
     fixById: Object.fromEntries(FIXES.map(f => [f.id, f])),

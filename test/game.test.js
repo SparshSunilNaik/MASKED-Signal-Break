@@ -376,3 +376,26 @@ test('joining mid-match makes you a spectator who plays from the next round', ()
   assert.equal(late.spectator, false);
   assert.equal(late.alive, true);
 });
+
+test('sealed doors block a room for a few seconds, then reopen', () => {
+  const ctx = setup(4, {}, { P1: 'awakened' });
+  startPlaying(ctx);
+  assert.equal(ctx.game.sabotageAction('s2', 'doors', 'command').ok, false, 'crew cannot seal doors');
+  assert.equal(ctx.game.sabotageAction('s1', 'doors', 'command').ok, true);
+  const tiles = ctx.game.sealedDoors.tiles;
+  assert.ok(tiles.length > 0);
+  const [tx, ty] = tiles[0];
+  assert.equal(MAP.isWalkableTile(tx, ty), false);
+  assert.equal(MAP.blocksSight(tx, ty), true);
+  assert.equal(ctx.game.sabotageAction('s1', 'doors', 'cargo').ok, false, 'cooldown');
+  // A player trying to step into a sealed doorway is corrected.
+  const p = ctx.player('s3');
+  Object.assign(p, { x: (tx + 0.5) * T, y: (ty + 0.5) * T + T * 1.2, lastMoveAt: 0 });
+  ctx.clock.advance(100);
+  ctx.game.move('s3', { x: (tx + 0.5) * T, y: (ty + 0.5) * T });
+  assert.notEqual(p.y, (ty + 0.5) * T);
+  ctx.clock.advance(C.DOOR_SEAL_TIME * 1000 + 10);
+  ctx.game.tick();
+  assert.equal(ctx.game.sealedDoors, null);
+  assert.equal(MAP.isWalkableTile(tx, ty), true);
+});

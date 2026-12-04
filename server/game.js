@@ -94,6 +94,9 @@ class Game {
     this.nextFaultAt = 0;
     this.charges = new Map(); // stationId -> { sourceId, storedAt }
     this.evidence = []; // anonymous signal log readable at the Comms console
+    this.sealedDoors = null; // { roomId, until, tiles }
+    this.doorsReadyAt = 0;
+    MAP.setSealed([]);
   }
 
   /** Add a nameless line to the Comms signal log. */
@@ -427,6 +430,7 @@ class Game {
       this.tickSabotage(now);
       this.tickFaults(now);
       this.tickCharges();
+      this.tickDoors(now);
     }
     if (this.phase === 'meeting') this.tickMeeting(now);
   }
@@ -667,10 +671,11 @@ class Game {
     return [...this.players.values()].filter(q => !q.alive || dist(q, point) <= rangeTiles * T).map(q => q.id);
   }
 
-  sabotageAction(socketId, type) {
+  sabotageAction(socketId, type, roomId) {
     const p = this.playerBySocket(socketId);
     if (!p || this.phase !== 'playing') return this.fail('No active match.');
     if (!this.isAwakened(p)) return this.fail('You cannot do that.');
+    if (type === 'doors') return this.sealDoors(p, roomId);
     if (!SABOTAGES[type]) return this.fail('Unknown sabotage.');
     if (this.sabotage) return this.fail('A sabotage is already active.');
     const now = this.now();
@@ -687,6 +692,34 @@ class Game {
     this.emit('sabotage', { type });
     this.log(`${p.name} sabotaged the station: ${SABOTAGES[type].label.toLowerCase()}`, 'sabotage');
     return this.ok();
+  }
+
+  /** Shut every entrance to one room for a few seconds. Runs alongside other sabotage. */
+  sealDoors(p, roomId) {
+    const room = MAP.ROOMS.find(r => r.id === roomId);
+    if (!room) return this.fail('Pick a room to seal.');
+    const now = this.now();
+    if (now < this.doorsReadyAt) return this.fail(`Doors are recharging (${Math.ceil((this.doorsReadyAt - now) / 1000)}s).`);
+    // Never close a door on top of somebody: skip any tile a player is touching.
+    const tiles = MAP.DOOR_TILES[roomId].filter(([tx, ty]) => ![...this.players.values()].some(q =>
+      q.alive && Math.abs(q.x - (tx + 0.5) * T) < T / 2 + C.PLAYER_RADIUS && Math.abs(q.y - (ty + 0.5) * T) < T / 2 + C.PLAYER_RADIUS));
+    this.sealedDoors = { roomId, until: now + C.DOOR_SEAL_TIME * 1000, tiles };
+    MAP.setSealed(tiles);
+    this.doorsReadyAt = now + C.DOOR_COOLDOWN * 1000;
+    this.emit('doorsSealed', { roomName: room.name });
+    this.log(`${p.name} sealed the doors to ${room.name}`, 'sabotage');
+    return this.ok();
+  }
+
+  openDoors() {
+    if (!this.sealedDoors) return;
+    this.sealedDoors = null;
+    MAP.setSealed([]);
+    this.emit('doorsOpened', {});
+  }
+
+  tickDoors(now) {
+    if (this.sealedDoors && now >= this.sealedDoors.until) this.openDoors();
   }
 
   startFix(socketId, fixId) {
@@ -840,6 +873,7 @@ class Game {
   startMeeting(caller, reason, body) {
     const now = this.now();
     if (this.sabotage) this.clearSabotage(null);
+    this.openDoors();
     for (const p of this.players.values()) {
       p.activeTask = null;
       p.activeFix = null;
@@ -979,6 +1013,8 @@ class Game {
 
   endMatch(winner, reason) {
     this.phase = 'ended';
+    this.sealedDoors = null;
+    MAP.setSealed([]);
     this.meeting = null;
     this.sabotage = null;
     this.result = {
@@ -1083,6 +1119,7 @@ class Game {
         signalMax: C.SIGNAL_MAX,
         healCooldown: Math.max(0, (me.healReadyAt - now) / 1000),
         sabotageCooldown: this.isAwakened(me) ? Math.max(0, (this.sabotageReadyAt - now) / 1000) : 0,
+        doorsCooldown: this.isAwakened(me) ? Math.max(0, (this.doorsReadyAt - now) / 1000) : 0,
         charges: this.isAwakened(me) ? [...this.charges].filter(([, c]) => c.sourceId === me.id).map(([id]) => id) : [],
         emergencyLeft: me.emergencyLeft,
         emergencyCooldown: this.phase === 'playing' ? Math.max(0, (this.roundStartedAt + C.EMERGENCY_START_COOLDOWN * 1000 - now) / 1000) : 0,
@@ -1093,6 +1130,11 @@ class Game {
       entities,
       bodies: this.bodies.filter(b => !me.alive || dist(me, b) <= range).map(b => ({ id: b.id, x: Math.round(b.x), y: Math.round(b.y), color: b.color, mask: b.mask, facing: b.facing })),
       taskBar: commsDown ? null : progress.ratio,
+      sealedDoors: this.sealedDoors ? {
+        roomId: this.sealedDoors.roomId,
+        tiles: this.sealedDoors.tiles,
+        timeLeft: Math.max(0, (this.sealedDoors.until - now) / 1000),
+      } : null,
       sabotage: this.sabotage ? {
         type: this.sabotage.type,
         timeLeft: this.sabotage.endsAt ? Math.max(0, (this.sabotage.endsAt - now) / 1000) : null,

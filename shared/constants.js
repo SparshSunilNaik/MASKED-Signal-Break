@@ -30,6 +30,8 @@
     LIGHTS_VISION: 0.35, // crew vision multiplier while lights are sabotaged
 
     SIGNAL_MAX: 3, // health bars; a shock removes one, zero means flatlined
+    DOOR_SEAL_TIME: 10, // seconds a sealed room stays shut
+    DOOR_COOLDOWN: 25, // seconds between door seals
     SHOCK_RANGE: 6, // tiles from the panel a Corrupted repair can reach
     CHARGE_TRIGGER_RANGE: 1.4, // tiles: walking this close to a charged panel sets it off
     HEAL_COOLDOWN: 20, // seconds between Med Bay vitals scans per player
