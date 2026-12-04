@@ -59,6 +59,7 @@
     <header class="lobby-head">
       <div class="brand-small">Masked<span>Signal break</span></div>
       <p class="join-url" id="join-url"></p>
+      <button class="btn btn-ghost qr-btn hidden" id="qr-btn" type="button">Show join code</button>
       <button class="icon-btn" id="lobby-mute" type="button" aria-label="Sound on or off" aria-pressed="false"><svg><use href="#i-sound"/></svg></button>
     </header>
     <div class="lobby-grid">
@@ -146,6 +147,16 @@
       <div class="map-head"><h2>Deck plan</h2><button class="icon-btn" id="map-close" type="button" aria-label="Close map"><svg><use href="#i-close"/></svg></button></div>
       <canvas id="map-canvas"></canvas>
       <ul class="map-legend"><li><i class="lg-you"></i>You</li><li><i class="lg-task"></i>Your repairs</li><li><i class="lg-sab"></i>Sabotage</li></ul>
+    </div>
+  </div>
+
+  <div class="overlay qr-overlay hidden" id="qr-overlay" role="dialog" aria-labelledby="qr-title">
+    <div class="qr-sheet">
+      <h2 id="qr-title">Scan to board the station</h2>
+      <img id="qr-img" alt="" width="320" height="320">
+      <p class="qr-url" id="qr-url"></p>
+      <p class="qr-hint">Phones must be on the same Wi-Fi as this computer.</p>
+      <button class="btn btn-ink" id="qr-close" type="button">Done</button>
     </div>
   </div>
 

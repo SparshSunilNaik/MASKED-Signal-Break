@@ -89,6 +89,11 @@ test('supports lobby, private state, reconnect, and return to lobby', async t =>
     const font = await fetch(`${baseUrl}/fonts/big-shoulders-stencil-display/latin-700.css`);
     assert.equal(font.status, 200, 'bundled fonts are served for offline play');
 
+    // The join QR exists whenever the machine has a LAN address (CI runners may not).
+    const qr = await fetch(`${baseUrl}/join-qr.svg`);
+    assert.ok([200, 404].includes(qr.status));
+    if (qr.status === 200) assert.match(qr.headers.get('content-type'), /image\/svg\+xml/);
+
     const joined = [];
     for (const name of ['Host', 'Bravo', 'Charlie']) {
         const socket = await connectClient(baseUrl);

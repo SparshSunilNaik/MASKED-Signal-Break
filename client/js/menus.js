@@ -274,6 +274,27 @@
     syncMuteButtons();
   }
   $('lobby-mute').addEventListener('click', toggleMute);
+
+  // Big scannable code for the people across the table.
+  const qrOverlay = $('qr-overlay');
+  function closeQr() {
+    qrOverlay.classList.add('hidden');
+    $('qr-btn').focus();
+  }
+  $('qr-btn').addEventListener('click', () => {
+    const img = $('qr-img');
+    img.src = `/join-qr.svg?t=${Date.now()}`;
+    img.alt = `QR code for ${$('qr-url').textContent}`;
+    qrOverlay.classList.remove('hidden');
+    $('qr-close').focus();
+  });
+  $('qr-close').addEventListener('click', closeQr);
+  qrOverlay.addEventListener('click', e => {
+    if (e.target === qrOverlay) closeQr();
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !qrOverlay.classList.contains('hidden')) closeQr();
+  });
   syncMuteButtons();
 
   function renderLobby(newState, playerId) {
@@ -299,6 +320,8 @@
       b.textContent = url;
       urlEl.appendChild(b);
     }
+    $('qr-btn').classList.toggle('hidden', !url);
+    if (url) $('qr-url').textContent = url;
     const startBtn = $('start-btn');
     const enough = state.roster.length >= state.minPlayers;
     startBtn.classList.toggle('hidden', !isHost);
