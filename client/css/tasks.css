@@ -2,10 +2,15 @@
  * MASKED: Signal Break — task mini-game styles.
  * Every selector is prefixed with .tk- so nothing leaks into the host app.
  * Theme tokens live on .tk-overlay so the module is self-contained.
+ *
+ * Drawn like the rest of the interface: an engineering blueprint. Flat fills,
+ * 2px ink outlines, 45deg hatching where something is cut, burnt or faulty,
+ * square corners unless the object is genuinely round. Yellow marks the thing
+ * to act on, red is a fault, green is locked / complete.
  */
 
 /* ------------------------------------------------------------------ */
-/* Overlay + console panel                                             */
+/* Overlay + panel                                                     */
 /* ------------------------------------------------------------------ */
 .tk-overlay {
   /* Blueprint palette shared with the main interface (see css/style.css). */
@@ -13,7 +18,7 @@
   --tk-panel: #0f2a50;
   --tk-raised: #1c4475;
   --tk-edge: rgba(234, 241, 247, 0.55);
-  --tk-cyan: #eaf1f7;
+  --tk-cyan: #eaf1f7; /* ink: the white linework */
   --tk-amber: #ffd21f;
   --tk-red: #ff5a4e;
   --tk-green: #8be3b0;
@@ -52,94 +57,49 @@
 .tk-panel {
   position: relative;
   /* fixed to the play area so long titles ellipsize instead of widening the panel */
-  width: calc(var(--tk-size) + 26px);
+  width: calc(var(--tk-size) + 28px);
   padding: 0 12px 8px;
   border-radius: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 30%),
-    linear-gradient(180deg, var(--tk-raised), var(--tk-panel) 45%);
-  border: 1px solid var(--tk-edge);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
-    0 0 0 4px #0a0f1a,
-    0 0 0 5px var(--tk-edge),
-    0 22px 60px rgba(0, 0, 0, 0.65),
-    0 0 46px rgba(62, 240, 255, 0.07);
+  background: var(--tk-panel);
+  border: 2px solid var(--tk-cyan);
   outline: none;
-  animation: tk-pop 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-/* scanlines */
-.tk-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
-  mix-blend-mode: screen;
-  animation: tk-scan 6s linear infinite;
+  animation: tk-pop 0.2s cubic-bezier(0.2, 1.2, 0.4, 1);
 }
 
-/* corner screws */
-.tk-screw {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #5d6b84, #232e42 70%);
-  box-shadow: 0 0 0 1px #0a0f1a, inset 0 0 1px #000;
-  pointer-events: none;
-}
-.tk-screw::after {
-  content: '';
-  position: absolute;
-  left: 1px; right: 1px; top: 3.5px;
-  height: 1px;
-  background: #0b101a;
-  transform: rotate(-35deg);
-}
-.tk-screw-tl { top: 6px; left: 6px; }
-.tk-screw-tr { top: 6px; right: 6px; }
-.tk-screw-bl { bottom: 6px; left: 6px; }
-.tk-screw-br { bottom: 6px; right: 6px; }
-
-/* header strip */
+/* header strip: a drawing title block */
 .tk-head {
   display: flex;
   align-items: center;
   gap: 10px;
   height: 46px;
-  padding: 0 0 0 12px;
-  margin: 0 4px 8px;
-  border-bottom: 1px solid var(--tk-edge);
+  padding: 0 12px 0 22px;
+  margin: 0 -12px 8px;
+  border-bottom: 2px solid var(--tk-cyan);
   position: relative;
 }
 .tk-head::before {
   content: '';
   position: absolute;
-  left: 0; top: 14px; bottom: 14px;
-  width: 3px;
-  border-radius: 0;
-  background: var(--tk-cyan);
-  box-shadow: 0 0 8px var(--tk-cyan);
+  left: 12px; top: 12px; bottom: 12px;
+  width: 4px;
+  background: var(--tk-amber);
 }
 .tk-titles { flex: 1; min-width: 0; }
 .tk-title {
   font-family: var(--tk-font-head);
-  font-weight: 600;
-  font-size: 15px;
-  letter-spacing: 0.01em;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.05;
+  letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 0 10px rgba(62, 240, 255, 0.35);
 }
 .tk-loc {
   margin-top: 2px;
-  font-size: 10.5px;
-  letter-spacing: 0.01em;
+  font-size: 11px;
+  letter-spacing: 0;
   text-transform: none;
   color: var(--tk-muted);
   white-space: nowrap;
@@ -155,23 +115,24 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--tk-muted);
-  font: 600 20px/1 var(--tk-font-head);
+  color: var(--tk-text);
+  font: 700 20px/1 var(--tk-font-body);
   cursor: pointer;
 }
 .tk-x::before {
   content: '';
   position: absolute;
-  inset: 8px;
+  inset: 7px;
   border-radius: 0;
-  border: 1px solid var(--tk-edge);
-  background: #0b111c;
-  transition: border-color 0.15s, background 0.15s;
+  border: 2px solid var(--tk-cyan);
+  background: transparent;
+  transition: border-color 0.15s, background-color 0.15s;
 }
 .tk-x span { position: relative; }
-.tk-x:hover, .tk-x:focus-visible { color: var(--tk-red); outline: none; }
-.tk-x:hover::before, .tk-x:focus-visible::before { border-color: var(--tk-red); background: rgba(255, 59, 92, 0.12); }
-.tk-x:active::before { transform: scale(0.92); }
+.tk-x:hover { color: var(--tk-red); }
+.tk-x:hover::before { border-color: var(--tk-red); }
+.tk-x:focus-visible { outline: 2px solid var(--tk-amber); outline-offset: -3px; }
+.tk-x:active::before { transform: translateY(1px); }
 
 /* play area: a square that every game lays itself out in */
 .tk-body {
@@ -184,15 +145,12 @@
   flex-direction: column;
   gap: calc(var(--tk-size) * 0.03);
   border-radius: 0;
-  border: 1px solid var(--tk-edge);
-  background:
-    radial-gradient(ellipse at 50% 30%, rgba(62, 240, 255, 0.05), transparent 70%),
-    #0a0f1a;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(0, 0, 0, 0.6);
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-bg);
   overflow: hidden;
   touch-action: none;
   font-size: calc(var(--tk-size) * 0.034);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s;
 }
 
 .tk-foot {
@@ -202,28 +160,24 @@
   height: 26px;
   margin-top: 6px;
   padding: 0 6px;
-  font-size: 11px;
-  letter-spacing: 0.01em;
+  font-size: 12px;
+  letter-spacing: 0;
   color: var(--tk-muted);
 }
 .tk-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk-led {
   flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--tk-cyan);
-  box-shadow: 0 0 6px var(--tk-cyan);
+  background: var(--tk-amber);
   animation: tk-pulse 1.6s ease-in-out infinite;
 }
 
 /* success */
-.tk-is-done .tk-body {
-  border-color: var(--tk-green);
-  box-shadow: inset 0 0 0 1px rgba(77, 255, 156, 0.4), inset 0 0 50px rgba(77, 255, 156, 0.25);
-}
+.tk-is-done .tk-body { border-color: var(--tk-green); }
 .tk-is-done .tk-body > * { pointer-events: none; }
-.tk-is-done .tk-led { background: var(--tk-green); box-shadow: 0 0 8px var(--tk-green); }
+.tk-is-done .tk-led { background: var(--tk-green); animation: none; }
 .tk-stamp {
   position: absolute;
   inset: 0;
@@ -234,17 +188,15 @@
   z-index: 5;
 }
 .tk-stamp span {
-  padding: 8px 18px;
+  padding: 8px 20px;
   border: 3px solid var(--tk-green);
   border-radius: 0;
-  background: rgba(7, 20, 14, 0.82);
+  background: var(--tk-bg);
   color: var(--tk-green);
-  font: 700 clamp(22px, 7vmin, 34px)/1 var(--tk-font-head);
-  letter-spacing: 0.01em;
-  text-shadow: 0 0 12px var(--tk-green);
-  box-shadow: 0 0 24px rgba(77, 255, 156, 0.45), inset 0 0 14px rgba(77, 255, 156, 0.25);
+  font: 700 clamp(24px, 7vmin, 36px)/1 var(--tk-font-head);
+  letter-spacing: 0;
   transform: rotate(-6deg);
-  animation: tk-stamp 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation: tk-stamp 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
 
 .tk-shake { animation: tk-shake 0.38s ease-in-out; }
@@ -262,40 +214,46 @@
 }
 .tk-readout {
   font-family: var(--tk-font-head);
-  font-weight: 600;
-  font-size: calc(var(--tk-size) * 0.042);
-  letter-spacing: 0.01em;
-  color: var(--tk-cyan);
-  text-shadow: 0 0 8px rgba(62, 240, 255, 0.45);
+  font-weight: 700;
+  font-size: calc(var(--tk-size) * 0.048);
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--tk-text);
   white-space: nowrap;
 }
-.tk-readout.tk-big { font-size: calc(var(--tk-size) * 0.08); }
+.tk-readout.tk-big { font-size: calc(var(--tk-size) * 0.09); }
+
+/* progress lamps: outlined when pending, filled when done */
 .tk-lights { display: flex; gap: 6px; }
 .tk-light {
-  width: calc(var(--tk-size) * 0.034);
-  height: calc(var(--tk-size) * 0.034);
-  min-width: 8px;
-  min-height: 8px;
+  width: calc(var(--tk-size) * 0.036);
+  height: calc(var(--tk-size) * 0.036);
+  min-width: 10px;
+  min-height: 10px;
   border-radius: 50%;
-  background: #1b2536;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--tk-edge);
-  transition: background 0.2s, box-shadow 0.2s;
+  border: 2px solid var(--tk-cyan);
+  background: transparent;
+  transition: background-color 0.2s, border-color 0.2s;
 }
-.tk-light.tk-on { background: var(--tk-green); box-shadow: 0 0 8px var(--tk-green), 0 0 0 1px rgba(77, 255, 156, 0.6); }
+.tk-light.tk-on { background: var(--tk-green); border-color: var(--tk-green); }
 
+/* indicator lamp (align_array, fix_lights) */
 .tk-lamp {
   flex: 0 0 auto;
-  width: calc(var(--tk-size) * 0.075);
-  height: calc(var(--tk-size) * 0.075);
+  width: calc(var(--tk-size) * 0.07);
+  height: calc(var(--tk-size) * 0.07);
+  min-width: 12px;
+  min-height: 12px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #3a3236, #17121a);
-  box-shadow: inset 0 0 0 2px #241d26, 0 0 0 1px var(--tk-edge);
-  transition: background 0.2s, box-shadow 0.2s;
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-bg);
+  transition: background-color 0.2s, border-color 0.2s;
 }
 .tk-array-tag {
   font-family: var(--tk-font-head);
-  font-size: calc(var(--tk-size) * 0.032);
-  letter-spacing: 0.01em;
+  font-weight: 700;
+  font-size: calc(var(--tk-size) * 0.036);
+  letter-spacing: 0;
   color: var(--tk-muted);
 }
 
@@ -307,7 +265,7 @@
   -webkit-appearance: none;
   appearance: none;
 }
-.tk-body :focus-visible { outline: 2px solid var(--tk-cyan); outline-offset: 2px; }
+.tk-body :focus-visible { outline: 2px solid var(--tk-amber); outline-offset: 2px; }
 
 /* ------------------------------------------------------------------ */
 /* Slider (horizontal + vertical)                                      */
@@ -320,6 +278,7 @@
   cursor: pointer;
   outline: none;
 }
+.tk-slider:focus-visible { outline: 2px solid var(--tk-amber); outline-offset: 2px; }
 .tk-slider-h { height: 44px; }
 .tk-slider-v { width: 52px; flex: 1 1 auto; min-height: 0; }
 .tk-slider-rail,
@@ -328,38 +287,55 @@
   border-radius: 0;
   pointer-events: none;
 }
-.tk-slider-rail { background: #070b14; box-shadow: inset 0 1px 3px #000, 0 0 0 1px var(--tk-edge); }
-.tk-slider-fill { background: linear-gradient(90deg, rgba(62, 240, 255, 0.25), var(--tk-cyan)); box-shadow: 0 0 8px rgba(62, 240, 255, 0.35); }
+/* the rail is a ruled slot; the fill is the measured part of it */
+.tk-slider-rail {
+  background: var(--tk-bg);
+  border: 2px solid var(--tk-cyan);
+}
+.tk-slider-fill { background: var(--tk-cyan); }
 .tk-slider-thumb {
   position: absolute;
   border-radius: 0;
-  background: linear-gradient(180deg, #2d3d5b, #18233a);
-  border: 1px solid #3c5073;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  background: var(--tk-raised);
+  border: 2px solid var(--tk-cyan);
+  transition: border-color 0.15s, background-color 0.15s;
 }
+/* two grip lines, drawn not embossed */
 .tk-slider-thumb::after {
   content: '';
   position: absolute;
-  inset: 30% 30%;
-  background: repeating-linear-gradient(90deg, #6b7c9c 0 2px, transparent 2px 5px);
-  opacity: 0.8;
+  top: 28%; bottom: 28%;
+  left: 50%;
+  width: 8px;
+  margin-left: -4px;
+  border-left: 2px solid var(--tk-cyan);
+  border-right: 2px solid var(--tk-cyan);
 }
 /* horizontal geometry */
-.tk-slider-h .tk-slider-rail { left: calc(var(--tk-th) / 2); right: calc(var(--tk-th) / 2); top: 50%; height: 8px; margin-top: -4px; }
-.tk-slider-h .tk-slider-fill { left: calc(var(--tk-th) / 2); top: 50%; height: 8px; margin-top: -4px; width: calc(var(--p) * (100% - var(--tk-th))); }
+.tk-slider-h .tk-slider-rail { left: calc(var(--tk-th) / 2); right: calc(var(--tk-th) / 2); top: 50%; height: 12px; margin-top: -6px; }
+.tk-slider-h .tk-slider-fill { left: calc(var(--tk-th) / 2); top: 50%; height: 12px; margin-top: -6px; width: calc(var(--p) * (100% - var(--tk-th))); }
 .tk-slider-h .tk-slider-thumb { top: 50%; width: var(--tk-th); height: 38px; margin-top: -19px; left: calc(var(--p) * (100% - var(--tk-th))); }
 /* vertical geometry */
-.tk-slider-v .tk-slider-rail { top: calc(var(--tk-th) / 2); bottom: calc(var(--tk-th) / 2); left: 50%; width: 8px; margin-left: -4px; }
-.tk-slider-v .tk-slider-fill { bottom: calc(var(--tk-th) / 2); left: 50%; width: 8px; margin-left: -4px; height: calc(var(--p) * (100% - var(--tk-th))); background: linear-gradient(0deg, rgba(62, 240, 255, 0.25), var(--tk-cyan)); }
+.tk-slider-v .tk-slider-rail { top: calc(var(--tk-th) / 2); bottom: calc(var(--tk-th) / 2); left: 50%; width: 12px; margin-left: -6px; }
+.tk-slider-v .tk-slider-fill { bottom: calc(var(--tk-th) / 2); left: 50%; width: 12px; margin-left: -6px; height: calc(var(--p) * (100% - var(--tk-th))); }
 .tk-slider-v .tk-slider-thumb { left: 50%; width: 44px; margin-left: -22px; height: var(--tk-th); bottom: calc(var(--p) * (100% - var(--tk-th))); }
-.tk-slider-v .tk-slider-thumb::after { background: repeating-linear-gradient(0deg, #6b7c9c 0 2px, transparent 2px 5px); }
+.tk-slider-v .tk-slider-thumb::after {
+  top: 50%; bottom: auto;
+  left: 28%; right: 28%;
+  width: auto;
+  height: 8px;
+  margin: -4px 0 0;
+  border: 0;
+  border-top: 2px solid var(--tk-cyan);
+  border-bottom: 2px solid var(--tk-cyan);
+}
 
-.tk-slider.tk-dragging .tk-slider-thumb,
-.tk-slider:focus-visible .tk-slider-thumb { border-color: var(--tk-cyan); box-shadow: 0 0 0 2px rgba(62, 240, 255, 0.3), 0 0 14px rgba(62, 240, 255, 0.45); }
+.tk-slider.tk-dragging .tk-slider-thumb { border-color: var(--tk-amber); background: var(--tk-amber); }
+.tk-slider.tk-dragging .tk-slider-thumb::after { border-color: var(--tk-bg); }
 .tk-slider.tk-locked { cursor: default; }
-.tk-slider.tk-locked .tk-slider-thumb { border-color: var(--tk-green); background: linear-gradient(180deg, #1f6b4a, #11402d); box-shadow: 0 0 14px rgba(77, 255, 156, 0.55); }
-.tk-slider.tk-locked .tk-slider-fill { background: var(--tk-green); box-shadow: 0 0 8px rgba(77, 255, 156, 0.5); }
+.tk-slider.tk-locked .tk-slider-thumb { border-color: var(--tk-green); background: var(--tk-green); }
+.tk-slider.tk-locked .tk-slider-thumb::after { border-color: var(--tk-bg); }
+.tk-slider.tk-locked .tk-slider-fill { background: var(--tk-green); }
 
 /* target bracket on vertical sliders (align_array) */
 .tk-slider-target {
@@ -370,7 +346,6 @@
   border: 2px dashed var(--tk-amber);
   border-radius: 0;
   pointer-events: none;
-  box-shadow: 0 0 10px rgba(255, 181, 71, 0.3);
   transition: border-color 0.15s;
 }
 
@@ -379,49 +354,54 @@
 /* ------------------------------------------------------------------ */
 .tk-dial { flex: 1 1 auto; min-height: 0; width: 100%; touch-action: none; cursor: grab; outline: none; }
 .tk-dial.tk-grabbing { cursor: grabbing; }
-.tk-dial-bezel { fill: #0b111c; stroke: var(--tk-edge); stroke-width: 2; transition: stroke 0.2s; }
-.tk-dial:focus-visible .tk-dial-bezel { stroke: var(--tk-cyan); }
-.tk-tick { stroke: #2e3d58; stroke-width: 1.2; }
-.tk-tick.tk-major { stroke: var(--tk-muted); stroke-width: 2; }
-.tk-dial-target { fill: none; stroke: var(--tk-amber); stroke-width: 9; animation: tk-pulse 1.2s ease-in-out infinite; }
-.tk-dial-target-glow { fill: none; stroke: var(--tk-amber); stroke-width: 17; opacity: 0.18; }
-.tk-dial.tk-in .tk-dial-target,
-.tk-dial.tk-in .tk-dial-target-glow { stroke: var(--tk-cyan); }
-.tk-dial-holdarc { fill: none; stroke: var(--tk-green); stroke-width: 9; }
-.tk-dial-face { stroke: #2b3a57; stroke-width: 2; }
-.tk-grip { stroke: #33456a; stroke-width: 3; stroke-linecap: round; }
-.tk-dial-needle { fill: var(--tk-cyan); }
-.tk-dial.tk-in .tk-dial-needle { fill: #c9fbff; }
-.tk-dial-cap { fill: #0f1522; stroke: var(--tk-edge); stroke-width: 3; }
+.tk-dial-bezel { fill: var(--tk-panel); stroke: var(--tk-cyan); stroke-width: 2; transition: stroke 0.2s; }
+.tk-dial:focus-visible .tk-dial-bezel { stroke: var(--tk-amber); stroke-width: 3; }
+.tk-tick { stroke: var(--tk-muted); stroke-width: 1.2; }
+.tk-tick.tk-major { stroke: var(--tk-cyan); stroke-width: 2; }
+.tk-dial-target { fill: none; stroke: var(--tk-amber); stroke-width: 10; animation: tk-pulse 1.2s ease-in-out infinite; }
+.tk-dial.tk-in .tk-dial-target { animation: none; }
+.tk-dial-holdarc { fill: none; stroke: var(--tk-green); stroke-width: 10; }
+.tk-dial-face { fill: var(--tk-raised); stroke: var(--tk-cyan); stroke-width: 2; }
+.tk-grip { stroke: var(--tk-cyan); stroke-width: 2; stroke-linecap: butt; opacity: 0.55; }
+.tk-dial-needle { fill: var(--tk-cyan); stroke: var(--tk-bg); stroke-width: 1.5; stroke-linejoin: miter; }
+.tk-dial.tk-in .tk-dial-needle { fill: var(--tk-amber); }
+.tk-dial-cap { fill: var(--tk-bg); stroke: var(--tk-cyan); stroke-width: 2; }
 .tk-dial.tk-flash .tk-dial-bezel { animation: tk-bezel-flash 0.45s ease-out; }
 
 /* ------------------------------------------------------------------ */
 /* reroute_wires                                                       */
 /* ------------------------------------------------------------------ */
 .tk-wires { flex: 1 1 auto; min-height: 0; width: 100%; touch-action: none; overflow: visible; }
-.tk-wire-plate { fill: #121a29; stroke: var(--tk-edge); stroke-width: 1.5; }
-.tk-stub-wire { stroke-width: 9; stroke-linecap: round; }
-.tk-term { stroke: #070a12; stroke-width: 2.5; transition: stroke 0.15s; }
+.tk-wire-plate { fill: var(--tk-panel); stroke: var(--tk-cyan); stroke-width: 2; }
+.tk-stub-wire { stroke-width: 8; stroke-linecap: butt; }
+.tk-term { stroke: var(--tk-bg); stroke-width: 2.5; stroke-linejoin: miter; transition: stroke 0.15s; }
 .tk-hit { fill: transparent; cursor: grab; }
 .tk-stub.tk-linked .tk-hit { cursor: default; }
 .tk-stub.tk-active .tk-term,
-.tk-stub.tk-hover .tk-term { stroke: #ffffff; stroke-width: 3.5; }
-.tk-stub.tk-linked .tk-term { stroke: var(--tk-green); stroke-width: 3; }
+.tk-stub.tk-hover .tk-term { stroke: var(--tk-amber); stroke-width: 4; }
+.tk-stub.tk-linked .tk-term { stroke: var(--tk-bg); stroke-width: 2.5; }
 .tk-stub.tk-reject { animation: tk-svg-shake 0.3s ease-in-out; transform-box: fill-box; }
-.tk-wire { fill: none; stroke-width: 7; stroke-linecap: round; opacity: 0.95; }
+.tk-wire { fill: none; stroke-width: 7; stroke-linecap: butt; }
 .tk-wire-done { animation: tk-wire-pulse 0.5s ease-out; }
 .tk-spark { pointer-events: none; }
-.tk-spark circle { fill: none; stroke-width: 3; }
-.tk-spark line { stroke: #ffffff; stroke-width: 2.5; stroke-linecap: round; }
+.tk-spark circle { fill: none; stroke-width: 2.5; }
+.tk-spark line { stroke: var(--tk-cyan); stroke-width: 2.5; stroke-linecap: square; }
 .tk-spark circle,
 .tk-spark line { transform-box: view-box; animation: tk-spark 0.5s ease-out forwards; }
 
 /* ------------------------------------------------------------------ */
 /* sequence_pad                                                        */
 /* ------------------------------------------------------------------ */
-.tk-seqdots { flex: 0 0 auto; display: flex; justify-content: center; gap: 6px; height: 8px; }
-.tk-seqdot { width: 18px; height: 6px; border-radius: 0; background: #1b2536; box-shadow: 0 0 0 1px var(--tk-edge); transition: background 0.15s; }
-.tk-seqdot.tk-on { background: var(--tk-cyan); box-shadow: 0 0 8px rgba(62, 240, 255, 0.6); }
+.tk-seqdots { flex: 0 0 auto; display: flex; justify-content: center; gap: 8px; height: 12px; }
+.tk-seqdot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--tk-cyan);
+  background: transparent;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.tk-seqdot.tk-on { background: var(--tk-amber); border-color: var(--tk-amber); }
 .tk-pad {
   flex: 1 1 0;
   min-height: 0;
@@ -437,24 +417,20 @@
   min-width: 44px;
   min-height: 44px;
   border-radius: 0;
-  border: 1px solid var(--tk-edge);
-  background: linear-gradient(180deg, #1c2840, #121a2b);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 3px 0 #070b14;
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-raised);
   cursor: pointer;
   touch-action: none;
-  transition: background 0.12s, box-shadow 0.12s, transform 0.08s;
+  transition: background-color 0.12s, border-color 0.12s, transform 0.08s;
 }
-.tk-pad-btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 #070b14; }
+.tk-pad-btn:active { transform: translateY(1px); }
 .tk-pad.tk-locked .tk-pad-btn { cursor: default; }
-.tk-pad-btn.tk-lit {
-  background: radial-gradient(circle, #d6fdff, var(--tk-cyan) 55%, #1a8fa0);
-  box-shadow: 0 0 18px rgba(62, 240, 255, 0.8), inset 0 0 8px #fff;
-  border-color: #b8fbff;
-}
+.tk-pad.tk-locked .tk-pad-btn:not(.tk-lit):not(.tk-wrong) { background: var(--tk-panel); }
+.tk-pad-btn.tk-lit { background: var(--tk-amber); border-color: var(--tk-amber); }
+/* wrong pad: red and cut through with hatching, so it reads without colour */
 .tk-pad-btn.tk-wrong {
-  background: radial-gradient(circle, #ffc0ca, var(--tk-red) 60%, #8a1328);
-  box-shadow: 0 0 18px rgba(255, 59, 92, 0.8);
-  border-color: #ff9aac;
+  border-color: var(--tk-red);
+  background: repeating-linear-gradient(45deg, var(--tk-red) 0 3px, var(--tk-bg) 3px 12px);
 }
 
 /* ------------------------------------------------------------------ */
@@ -465,31 +441,35 @@
   flex: 1 1 auto;
   min-height: 0;
   border-radius: 0;
-  border: 1px solid var(--tk-edge);
-  background: radial-gradient(ellipse at center, #08202a, #040b12 75%);
-  box-shadow: inset 0 0 24px rgba(62, 240, 255, 0.1);
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-bg);
   overflow: hidden;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s;
 }
-.tk-scope.tk-ok { border-color: rgba(77, 255, 156, 0.6); box-shadow: inset 0 0 24px rgba(77, 255, 156, 0.18); }
+.tk-scope.tk-ok { border-color: var(--tk-green); }
 .tk-scope-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tk-scope-tag {
   position: absolute;
-  top: 6px; right: 8px;
-  font: 600 calc(var(--tk-size) * 0.032) / 1 var(--tk-font-head);
-  letter-spacing: 0.01em;
+  top: 0; right: 0;
+  padding: 4px 8px;
+  border-left: 2px solid var(--tk-cyan);
+  border-bottom: 2px solid var(--tk-cyan);
+  background: var(--tk-bg);
+  font: 700 calc(var(--tk-size) * 0.036) / 1 var(--tk-font-head);
+  letter-spacing: 0;
   color: var(--tk-muted);
 }
-.tk-scope.tk-ok .tk-scope-tag { color: var(--tk-green); text-shadow: 0 0 8px var(--tk-green); }
-.tk-meter { flex: 0 0 auto; height: 6px; border-radius: 0; background: #121a29; box-shadow: 0 0 0 1px var(--tk-edge); overflow: hidden; }
-.tk-meter-fill { width: 0; height: 100%; background: var(--tk-green); box-shadow: 0 0 8px var(--tk-green); }
+.tk-scope.tk-ok .tk-scope-tag { color: var(--tk-green); border-color: var(--tk-green); }
+.tk-meter { flex: 0 0 auto; height: 12px; border-radius: 0; border: 2px solid var(--tk-cyan); background: var(--tk-bg); overflow: hidden; }
+.tk-meter-fill { width: 0; height: 100%; background: var(--tk-amber); }
+.tk-scope.tk-ok + .tk-meter { border-color: var(--tk-green); }
 .tk-ctrls { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; }
 .tk-ctrl { display: flex; align-items: center; gap: 8px; }
 .tk-ctrl .tk-slider { flex: 1 1 auto; }
 .tk-ctrl-label {
   width: 3.6em;
-  font: 600 calc(var(--tk-size) * 0.034) / 1 var(--tk-font-head);
-  letter-spacing: 0.01em;
+  font: 700 calc(var(--tk-size) * 0.038) / 1 var(--tk-font-head);
+  letter-spacing: 0;
   color: var(--tk-muted);
 }
 
@@ -501,67 +481,57 @@
   position: relative;
   flex: 0 0 26%;
   border-radius: 0;
-  border: 1px solid var(--tk-edge);
-  background: #060a12;
-  box-shadow: inset 0 0 14px #000;
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-bg);
   overflow: hidden;
 }
+/* release band: the target, ruled in yellow with light hatching */
 .tk-gauge-band {
   position: absolute;
   left: 0; right: 0;
   z-index: 2;
-  background: rgba(77, 255, 156, 0.16);
-  border-top: 2px solid var(--tk-green);
-  border-bottom: 2px solid var(--tk-green);
-  box-shadow: 0 0 12px rgba(77, 255, 156, 0.35);
+  background: repeating-linear-gradient(45deg, rgba(255, 210, 31, 0.32) 0 2px, transparent 2px 12px);
+  border-top: 2px solid var(--tk-amber);
+  border-bottom: 2px solid var(--tk-amber);
   pointer-events: none;
 }
 .tk-gauge-fill {
   position: absolute;
-  left: 7px; right: 7px; bottom: 0;
+  left: 8px; right: 8px; bottom: 0;
   z-index: 1;
   height: 0;
   border-radius: 0;
-  background: linear-gradient(0deg, #12607a, var(--tk-cyan));
-  box-shadow: 0 0 16px rgba(62, 240, 255, 0.5);
+  background: var(--tk-cyan);
 }
 .tk-gauge.tk-inband .tk-gauge-fill,
-.tk-gauge.tk-success .tk-gauge-fill { background: linear-gradient(0deg, #1b7a4c, var(--tk-green)); box-shadow: 0 0 18px rgba(77, 255, 156, 0.6); }
-.tk-gauge.tk-fail .tk-gauge-fill { background: linear-gradient(0deg, #7a1226, var(--tk-red)); box-shadow: 0 0 18px rgba(255, 59, 92, 0.6); }
-.tk-gauge-tick { position: absolute; left: 0; width: 18%; height: 1px; background: #3a4a66; z-index: 3; }
-.tk-gauge-tick.tk-major { width: 30%; }
+.tk-gauge.tk-success .tk-gauge-fill { background: var(--tk-green); }
+.tk-gauge.tk-fail .tk-gauge-fill { background: repeating-linear-gradient(45deg, var(--tk-red) 0 3px, var(--tk-bg) 3px 12px); outline: 2px solid var(--tk-red); outline-offset: -2px; }
+.tk-gauge-tick { position: absolute; left: 0; width: 18%; height: 2px; background: var(--tk-muted); z-index: 3; }
+.tk-gauge-tick.tk-major { width: 32%; background: var(--tk-cyan); }
 .tk-purge-side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
+/* a real round push-button: yellow cap, ink ring */
 .tk-purge-btn {
   width: min(100%, calc(var(--tk-size) * 0.5));
   aspect-ratio: 1 / 1;
   min-width: 88px;
   border-radius: 50%;
-  border: 0;
-  padding: 0 8%;
-  background: radial-gradient(circle at 50% 38%, #ff7d90, #c81c3a 58%, #600b1c);
-  box-shadow:
-    0 0 0 6px #18223a,
-    0 0 0 8px var(--tk-edge),
-    0 8px 0 8px #0a0f1a,
-    0 14px 26px rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font: 700 calc(var(--tk-size) * 0.036) / 1.15 var(--tk-font-head) !important;
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  border: 2px solid var(--tk-cyan);
+  padding: 0 10%;
+  background: var(--tk-amber);
+  box-shadow: inset 0 0 0 7px var(--tk-panel); /* gap between ring and cap */
+  color: var(--tk-bg) !important;
+  font: 700 calc(var(--tk-size) * 0.042) / 1.1 var(--tk-font-head) !important;
+  letter-spacing: 0;
   cursor: pointer;
   touch-action: none;
-  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  transition: transform 0.08s, box-shadow 0.08s, background-color 0.15s;
 }
 .tk-purge-btn.tk-pressed {
-  transform: translateY(5px) scale(0.98);
-  filter: brightness(1.2);
-  box-shadow:
-    0 0 0 6px #18223a,
-    0 0 0 8px var(--tk-edge),
-    0 3px 0 8px #0a0f1a,
-    0 0 34px rgba(255, 59, 92, 0.65);
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 11px var(--tk-panel);
 }
-.tk-purge-msg { font-size: calc(var(--tk-size) * 0.034); letter-spacing: 0.08em; text-transform: none; color: var(--tk-muted); text-align: center; }
+.tk-purge-btn:focus-visible { outline-offset: 4px; }
+.tk-purge-msg { font-size: calc(var(--tk-size) * 0.036); letter-spacing: 0; text-transform: none; color: var(--tk-muted); text-align: center; }
 .tk-purge-msg.tk-bad { color: var(--tk-red); }
 
 /* ------------------------------------------------------------------ */
@@ -585,9 +555,8 @@
   align-items: center;
   justify-content: space-between;
   border-radius: 0;
-  border: 1px solid var(--tk-edge);
-  background: linear-gradient(180deg, #0a0f19, #121b2b);
-  box-shadow: inset 0 2px 10px #000;
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-panel);
   cursor: pointer;
   touch-action: none;
   overflow: hidden;
@@ -605,30 +574,38 @@
   flex: 0 0 14%;
   width: 100%;
   border-radius: 0;
-  background: linear-gradient(90deg, #5e697d, #cfd6e0 45%, #5e697d);
+  background: var(--tk-cyan);
 }
 .tk-fuse-glass {
   position: relative;
   flex: 1 1 auto;
-  width: 80%;
-  background: linear-gradient(90deg, rgba(255, 181, 71, 0.08), rgba(255, 181, 71, 0.25), rgba(255, 181, 71, 0.08));
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
-  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  width: 78%;
+  background: var(--tk-bg);
+  border-left: 2px solid var(--tk-cyan);
+  border-right: 2px solid var(--tk-cyan);
 }
 .tk-fuse-glass svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tk-filament { fill: none; stroke: var(--tk-amber); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-.tk-crack { fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 1.2; vector-effect: non-scaling-stroke; display: none; }
-.tk-fuse-tag { margin-top: 4px; font: 600 calc(var(--tk-size) * 0.03) / 1 var(--tk-font-head); letter-spacing: 0.1em; color: var(--tk-muted); }
+.tk-filament { fill: none; stroke: var(--tk-cyan); stroke-width: 2; stroke-linejoin: miter; vector-effect: non-scaling-stroke; }
+.tk-crack { fill: none; stroke: var(--tk-cyan); stroke-width: 1.5; vector-effect: non-scaling-stroke; display: none; }
+.tk-fuse-tag { margin-top: 4px; font: 700 calc(var(--tk-size) * 0.036) / 1 var(--tk-font-head); letter-spacing: 0; color: var(--tk-muted); }
 
-.tk-fuse.tk-burnt { border-color: rgba(255, 59, 92, 0.45); }
-.tk-fuse.tk-burnt .tk-fuse-glass { background: linear-gradient(90deg, #120c0e, #2a1316, #120c0e); animation: tk-flicker 1.1s steps(1) infinite; }
-.tk-fuse.tk-burnt .tk-filament { stroke: #4a1d24; stroke-dasharray: 6 5; }
+/* burnt: red outline, glass cut through with hatching, broken filament */
+.tk-fuse.tk-burnt { border-color: var(--tk-red); }
+.tk-fuse.tk-burnt .tk-fuse-cap { background: var(--tk-red); }
+.tk-fuse.tk-burnt .tk-fuse-glass {
+  border-color: var(--tk-red);
+  background: repeating-linear-gradient(45deg, var(--tk-red) 0 2px, var(--tk-bg) 2px 12px);
+  animation: tk-flicker 1.1s steps(1) infinite;
+}
+.tk-fuse.tk-burnt .tk-filament { stroke: var(--tk-red); stroke-dasharray: 6 5; }
 .tk-fuse.tk-burnt .tk-crack { display: block; }
 .tk-fuse.tk-burnt .tk-fuse-tag { color: var(--tk-red); }
 .tk-fuse.tk-pulling .tk-fuse-body { transform: translateY(-70%); opacity: 0; }
+.tk-fuse.tk-fresh { border-color: var(--tk-green); }
 .tk-fuse.tk-fresh .tk-fuse-body { animation: tk-fuse-in 0.35s ease-out; }
-.tk-fuse.tk-fresh .tk-fuse-glass { background: linear-gradient(90deg, rgba(77, 255, 156, 0.15), rgba(77, 255, 156, 0.45), rgba(77, 255, 156, 0.15)); box-shadow: 0 0 14px rgba(77, 255, 156, 0.55); }
-.tk-fuse.tk-fresh .tk-filament { stroke: #c9ffe2; }
+.tk-fuse.tk-fresh .tk-fuse-cap { background: var(--tk-green); }
+.tk-fuse.tk-fresh .tk-fuse-glass { border-color: var(--tk-green); }
+.tk-fuse.tk-fresh .tk-filament { stroke: var(--tk-green); }
 .tk-fuse.tk-fresh .tk-fuse-tag { color: var(--tk-green); }
 .tk-fuse.tk-nudge .tk-fuse-body { animation: tk-nudge 0.25s ease-in-out; }
 
@@ -638,13 +615,9 @@
 .tk-array { flex: 1 1 auto; min-height: 0; display: flex; justify-content: space-around; }
 .tk-array-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; }
 .tk-array-col.tk-near .tk-slider-target { border-color: var(--tk-green); }
-.tk-array-col.tk-locked .tk-slider-target { border-style: solid; border-color: var(--tk-green); box-shadow: 0 0 12px rgba(77, 255, 156, 0.5); }
-.tk-array-col.tk-locked .tk-lamp,
+.tk-array-col.tk-locked .tk-slider-target { border-style: solid; border-color: var(--tk-green); }
 .tk-array-col.tk-locked .tk-array-tag { color: var(--tk-green); }
-.tk-array-col.tk-locked .tk-lamp {
-  background: radial-gradient(circle at 35% 35%, #e3ffef, var(--tk-green) 55%, #1d8a52);
-  box-shadow: 0 0 14px var(--tk-green);
-}
+.tk-array-col.tk-locked .tk-lamp { background: var(--tk-green); border-color: var(--tk-green); }
 
 /* ------------------------------------------------------------------ */
 /* fix_lights                                                          */
@@ -663,8 +636,8 @@
   gap: 6px;
   padding: 10px 0 8px;
   border-radius: 0;
-  border: 1px solid var(--tk-edge);
-  background: linear-gradient(180deg, #141d2e, #0c121e);
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-panel);
   cursor: pointer;
   touch-action: none;
 }
@@ -676,26 +649,23 @@
   max-height: 60%;
   min-height: 44px;
   border-radius: 0;
-  background: #060a12;
-  box-shadow: inset 0 2px 6px #000, 0 0 0 1px var(--tk-edge);
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-bg);
 }
 .tk-switch-lever {
   position: absolute;
-  left: 12%; right: 12%;
-  height: 44%;
-  bottom: 5%;
+  left: 3px; right: 3px;
+  height: 46%;
+  bottom: 3px;
   border-radius: 0;
-  background: linear-gradient(180deg, #627089, #2c3649);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: bottom 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.18s;
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-raised);
+  transition: bottom 0.18s cubic-bezier(0.3, 1.4, 0.5, 1), background-color 0.18s, border-color 0.18s;
 }
-.tk-switch-txt { font: 600 calc(var(--tk-size) * 0.032) / 1 var(--tk-font-head); letter-spacing: 0.12em; color: var(--tk-muted); }
-.tk-breaker.tk-on .tk-switch-lever { bottom: 51%; background: linear-gradient(180deg, #ffe0a8, #d98a1f); }
+.tk-switch-txt { font: 700 calc(var(--tk-size) * 0.036) / 1 var(--tk-font-head); letter-spacing: 0; color: var(--tk-muted); }
+.tk-breaker.tk-on .tk-switch-lever { bottom: calc(54% - 3px); background: var(--tk-amber); border-color: var(--tk-amber); }
 .tk-breaker.tk-on .tk-switch-txt { color: var(--tk-amber); }
-.tk-breaker.tk-on .tk-lamp {
-  background: radial-gradient(circle at 35% 35%, #fff6d8, var(--tk-amber) 55%, #a8661a);
-  box-shadow: 0 0 14px var(--tk-amber), 0 0 30px rgba(255, 181, 71, 0.35);
-}
+.tk-breaker.tk-on .tk-lamp { background: var(--tk-amber); border-color: var(--tk-amber); }
 .tk-lamp.tk-blink { animation: tk-lamp-blink 0.3s ease-out; }
 
 /* ------------------------------------------------------------------ */
@@ -706,12 +676,12 @@
   flex: 0 0 auto;
   max-width: 100%;
   text-align: center;
-  font: 600 calc(var(--tk-size) * 0.038) / 1.2 var(--tk-font-head);
-  letter-spacing: 0.01em;
+  font: 700 calc(var(--tk-size) * 0.044) / 1.15 var(--tk-font-head);
+  letter-spacing: 0;
   text-transform: none;
   color: var(--tk-red);
-  text-shadow: 0 0 10px rgba(255, 59, 92, 0.5);
 }
+/* round scanner plate with a ruled outer ring (outline follows the radius) */
 .tk-handpad {
   position: relative;
   flex: 0 1 auto;
@@ -722,22 +692,23 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: radial-gradient(circle, #13253c, #0a1220 70%);
-  box-shadow: 0 0 0 3px var(--tk-edge), 0 0 0 9px #0c1320, 0 0 0 10px var(--tk-edge), inset 0 0 30px rgba(62, 240, 255, 0.15);
+  border: 2px solid var(--tk-cyan);
+  background: var(--tk-panel);
+  outline: 2px solid var(--tk-edge);
+  outline-offset: 6px;
   cursor: pointer;
   touch-action: none;
-  outline: none;
   overflow: visible;
-  transition: box-shadow 0.2s, background 0.2s;
+  transition: border-color 0.2s, background-color 0.2s, outline-color 0.2s;
 }
-.tk-handpad:focus-visible { box-shadow: 0 0 0 3px var(--tk-cyan), 0 0 0 9px #0c1320, 0 0 0 10px var(--tk-edge); }
+.tk-body .tk-handpad:focus-visible { outline: 3px solid var(--tk-amber); outline-offset: 6px; }
 .tk-hand { width: 56%; height: 56%; pointer-events: none; }
-.tk-hand rect { fill: rgba(62, 240, 255, 0.08); stroke: var(--tk-cyan); stroke-width: 2.2; transition: fill 0.2s, stroke 0.2s; }
+.tk-hand rect { fill: var(--tk-panel); stroke: var(--tk-cyan); stroke-width: 2.2; transition: fill 0.2s, stroke 0.2s; }
 .tk-ring {
   position: absolute;
   inset: -3%;
   border-radius: 50%;
-  border: 2px solid rgba(62, 240, 255, 0.4);
+  border: 2px solid var(--tk-edge);
   pointer-events: none;
   opacity: 0;
   animation: tk-ring 2.4s ease-out infinite;
@@ -749,36 +720,31 @@
   top: 20%;
   height: 2px;
   background: var(--tk-cyan);
-  box-shadow: 0 0 10px var(--tk-cyan);
   pointer-events: none;
   animation: tk-handscan 2s ease-in-out infinite alternate;
 }
-.tk-handpad.tk-holding {
-  background: radial-gradient(circle, #3a2a12, #140e08 72%);
-  box-shadow: 0 0 0 3px var(--tk-amber), 0 0 0 9px #0c1320, 0 0 0 10px var(--tk-edge), 0 0 40px rgba(255, 181, 71, 0.45), inset 0 0 30px rgba(255, 181, 71, 0.3);
-}
-.tk-handpad.tk-holding .tk-hand rect { fill: rgba(255, 181, 71, 0.28); stroke: var(--tk-amber); }
-.tk-handpad.tk-holding .tk-ring { border-color: rgba(255, 181, 71, 0.6); animation-duration: 1.2s; }
+.tk-handpad.tk-holding { border-color: var(--tk-amber); background: var(--tk-raised); outline-color: var(--tk-amber); }
+.tk-handpad.tk-holding .tk-hand rect { fill: var(--tk-amber); stroke: var(--tk-bg); }
+.tk-handpad.tk-holding .tk-ring { border-color: var(--tk-amber); animation-duration: 1.2s; }
 .tk-handpad.tk-holding .tk-ring-2 { animation-delay: 0.6s; }
-.tk-handpad.tk-holding .tk-handscan { background: var(--tk-amber); box-shadow: 0 0 10px var(--tk-amber); animation-duration: 0.7s; }
+.tk-handpad.tk-holding .tk-handscan { background: var(--tk-cyan); animation-duration: 0.7s; }
 .tk-reactor-state {
   flex: 0 0 auto;
   text-align: center;
-  font: 600 calc(var(--tk-size) * 0.036) / 1.2 var(--tk-font-head);
-  letter-spacing: 0.01em;
+  font: 700 calc(var(--tk-size) * 0.042) / 1.15 var(--tk-font-head);
+  letter-spacing: 0;
   color: var(--tk-muted);
 }
-.tk-reactor-state.tk-active { color: var(--tk-amber); text-shadow: 0 0 10px rgba(255, 181, 71, 0.5); animation: tk-pulse 1s ease-in-out infinite; }
+.tk-reactor-state.tk-active { color: var(--tk-amber); animation: tk-pulse 1s ease-in-out infinite; }
 
 /* ------------------------------------------------------------------ */
 /* Keyframes                                                           */
 /* ------------------------------------------------------------------ */
 @keyframes tk-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes tk-pop { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes tk-scan { from { background-position: 0 0; } to { background-position: 0 60px; } }
+@keyframes tk-pop { from { transform: scale(0.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes tk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @keyframes tk-stamp {
-  from { transform: rotate(-6deg) scale(2.2); opacity: 0; }
+  from { transform: rotate(-6deg) scale(2); opacity: 0; }
   to { transform: rotate(-6deg) scale(1); opacity: 1; }
 }
 @keyframes tk-shake {
@@ -793,19 +759,19 @@
   25% { transform: translateX(-6px); }
   75% { transform: translateX(6px); }
 }
-@keyframes tk-bezel-flash { from { stroke: var(--tk-green); stroke-width: 6; } to { stroke: var(--tk-edge); stroke-width: 2; } }
-@keyframes tk-wire-pulse { 0% { stroke-width: 14; } 100% { stroke-width: 7; } }
+@keyframes tk-bezel-flash { from { stroke: var(--tk-green); stroke-width: 6; } to { stroke: var(--tk-cyan); stroke-width: 2; } }
+@keyframes tk-wire-pulse { 0% { stroke-width: 12; } 100% { stroke-width: 7; } }
 @keyframes tk-spark { from { opacity: 1; } to { opacity: 0; stroke-width: 0; } }
 @keyframes tk-flicker {
-  0% { box-shadow: 0 0 12px rgba(255, 59, 92, 0.75); }
-  30% { box-shadow: none; }
-  45% { box-shadow: 0 0 6px rgba(255, 59, 92, 0.5); }
-  60% { box-shadow: none; }
-  85% { box-shadow: 0 0 10px rgba(255, 59, 92, 0.65); }
+  0% { opacity: 1; }
+  30% { opacity: 0.55; }
+  45% { opacity: 1; }
+  60% { opacity: 0.7; }
+  85% { opacity: 1; }
 }
 @keyframes tk-fuse-in { from { transform: translateY(-70%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes tk-nudge { 0%, 100% { transform: rotate(0); } 33% { transform: rotate(-4deg); } 66% { transform: rotate(4deg); } }
-@keyframes tk-lamp-blink { 0% { filter: brightness(2.2); } 100% { filter: brightness(1); } }
+@keyframes tk-lamp-blink { 0% { opacity: 0.3; } 100% { opacity: 1; } }
 @keyframes tk-ring { from { transform: scale(0.92); opacity: 0.9; } to { transform: scale(1.22); opacity: 0; } }
 @keyframes tk-handscan { from { top: 20%; } to { top: 78%; } }
 
@@ -815,7 +781,6 @@
 @media (prefers-reduced-motion: reduce) {
   .tk-overlay,
   .tk-panel,
-  .tk-panel::after,
   .tk-led,
   .tk-dial-target,
   .tk-ring,
@@ -832,15 +797,5 @@
   .tk-stamp span { animation: none !important; }
   .tk-ring { display: none; }
   .tk-handscan { top: 50%; }
-  .tk-fuse.tk-burnt .tk-fuse-glass { box-shadow: 0 0 8px rgba(255, 59, 92, 0.6); }
   .tk-fuse-body, .tk-switch-lever, .tk-pad-btn, .tk-purge-btn { transition-duration: 0.01ms !important; }
 }
-
-/* Blueprint overrides: flat sheet, ruled edge, no faux-metal decoration. */
-.tk-overlay .tk-panel {
-  background: var(--tk-panel);
-  border: 2px solid var(--tk-text);
-  box-shadow: 0 0 0 6px rgba(10, 30, 59, 0.6);
-}
-.tk-overlay .tk-panel::after,
-.tk-overlay .tk-screw { display: none; }

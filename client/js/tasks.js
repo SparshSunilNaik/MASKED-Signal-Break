@@ -23,15 +23,15 @@
   var cur = null;      // the active session, or null
 
   var DEFAULT_TITLES = {
-    calibrate_dial: 'Calibrate Dial',
-    reroute_wires: 'Reroute Wiring',
-    sequence_pad: 'Unlock Sequence',
-    tune_signal: 'Tune Signal',
-    purge_coolant: 'Purge Coolant',
-    swap_fuses: 'Swap Fuses',
-    align_array: 'Align Array',
-    fix_lights: 'Restore Lights',
-    stabilize_reactor: 'Stabilize Reactor'
+    calibrate_dial: 'Calibrate dial',
+    reroute_wires: 'Reroute wiring',
+    sequence_pad: 'Unlock sequence',
+    tune_signal: 'Tune signal',
+    purge_coolant: 'Purge coolant',
+    swap_fuses: 'Swap fuses',
+    align_array: 'Align array',
+    fix_lights: 'Restore lights',
+    stabilize_reactor: 'Stabilize reactor'
   };
 
   /* ------------------------------------------------------------------ */
@@ -244,7 +244,7 @@
     ctx.on(track, 'lostpointercapture', end);
     ctx.on(track, 'keydown', function (e) {
       if (locked) return;
-      var step = e.shiftKey ? 0.05 : 0.01, d = 0;
+      var step = e.shiftKey ? 0.05 : 0.01, d;
       if (e.key === 'ArrowUp' || e.key === 'ArrowRight') d = step;
       else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -step;
       else return;
@@ -290,24 +290,18 @@
       viewBox: '0 0 200 200', 'class': 'tk-dial', tabindex: '0',
       role: 'slider', 'aria-label': 'Calibration dial'
     }, ctx.body);
-    var defs = svgEl('defs', null, g);
-    var grad = svgEl('radialGradient', { id: 'tk-dial-grad', cx: '45%', cy: '38%', r: '70%' }, defs);
-    svgEl('stop', { offset: '0%', 'stop-color': '#2a3a58' }, grad);
-    svgEl('stop', { offset: '100%', 'stop-color': '#121a2b' }, grad);
-
     svgEl('circle', { cx: 100, cy: 100, r: 97, 'class': 'tk-dial-bezel' }, g);
     for (var i = 0; i < 72; i++) {
       var major = i % 6 === 0;
       var p0 = polar(100, 100, major ? 86 : 89, i * 5), p1 = polar(100, 100, 94, i * 5);
       svgEl('line', { x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1], 'class': major ? 'tk-tick tk-major' : 'tk-tick' }, g);
     }
-    var targetGlow = svgEl('path', { 'class': 'tk-dial-target-glow' }, g);
     var target = svgEl('path', { 'class': 'tk-dial-target' }, g);
     var holdArc = svgEl('path', { 'class': 'tk-dial-holdarc' }, g);
 
     // The knob group rotates as a whole; the needle is part of it.
     var knob = svgEl('g', null, g);
-    svgEl('circle', { cx: 100, cy: 100, r: 71, 'class': 'tk-dial-face', fill: 'url(#tk-dial-grad)' }, knob);
+    svgEl('circle', { cx: 100, cy: 100, r: 71, 'class': 'tk-dial-face' }, knob);
     for (i = 0; i < 24; i++) {
       var q0 = polar(100, 100, 61, i * 15), q1 = polar(100, 100, 67, i * 15);
       svgEl('line', { x1: q0[0], y1: q0[1], x2: q1[0], y2: q1[1], 'class': 'tk-grip' }, knob);
@@ -320,7 +314,6 @@
     function newTarget() {
       do { tgt = rand(0, 360); } while (Math.abs(angDiff(tgt, angle)) < 75);
       target.setAttribute('d', arcPath(100, 100, R_ARC, tgt - HALF, tgt + HALF));
-      targetGlow.setAttribute('d', arcPath(100, 100, R_ARC, tgt - HALF, tgt + HALF));
       holdArc.setAttribute('d', '');
     }
     newTarget();
@@ -399,18 +392,20 @@
   /* ------------------------------------------------------------------ */
   /* 2. reroute_wires — drag each left wire to its matching terminal     */
   /* ------------------------------------------------------------------ */
+  // Colours are the blueprint tokens from tasks.css (fault red, voltage yellow,
+  // ink white, locked green); each wire also has its own terminal shape.
   var WIRES = [
-    { id: 'red', color: '#ff4d64', shape: 'circle', name: 'red circle' },
-    { id: 'yel', color: '#ffd23e', shape: 'triangle', name: 'yellow triangle' },
-    { id: 'blu', color: '#4a8dff', shape: 'square', name: 'blue square' },
-    { id: 'mag', color: '#d77bff', shape: 'diamond', name: 'violet diamond' }
+    { id: 'red', color: '#ff5a4e', shape: 'circle', name: 'red circle' },
+    { id: 'yel', color: '#ffd21f', shape: 'triangle', name: 'yellow triangle' },
+    { id: 'wht', color: '#eaf1f7', shape: 'square', name: 'white square' },
+    { id: 'grn', color: '#8be3b0', shape: 'diamond', name: 'green diamond' }
   ];
 
   /** Draw a terminal cap in the wire's shape (colour + shape for accessibility). */
   function drawShape(parent, shape, x, y, r, color) {
     var a = { 'class': 'tk-term', fill: color };
     if (shape === 'circle') { a.cx = x; a.cy = y; a.r = r; return svgEl('circle', a, parent); }
-    if (shape === 'square') { a.x = x - r * 0.9; a.y = y - r * 0.9; a.width = r * 1.8; a.height = r * 1.8; a.rx = 2; return svgEl('rect', a, parent); }
+    if (shape === 'square') { a.x = x - r * 0.9; a.y = y - r * 0.9; a.width = r * 1.8; a.height = r * 1.8; return svgEl('rect', a, parent); }
     var pts = shape === 'triangle'
       ? [[x, y - r * 1.1], [x + r * 1.05, y + r * 0.8], [x - r * 1.05, y + r * 0.8]]
       : [[x, y - r * 1.25], [x + r * 1.1, y], [x, y + r * 1.25], [x - r * 1.1, y]];
@@ -430,8 +425,8 @@
     while (rightOrder.every(function (w, i) { return w === leftOrder[i]; }));
 
     var Y = [42, 114, 186, 258];
-    svgEl('rect', { x: 2, y: 4, width: 50, height: 292, rx: 8, 'class': 'tk-wire-plate' }, g);
-    svgEl('rect', { x: 248, y: 4, width: 50, height: 292, rx: 8, 'class': 'tk-wire-plate' }, g);
+    svgEl('rect', { x: 2, y: 4, width: 50, height: 292, 'class': 'tk-wire-plate' }, g);
+    svgEl('rect', { x: 248, y: 4, width: 50, height: 292, 'class': 'tk-wire-plate' }, g);
     var layer = svgEl('g', null, g);       // wires sit under the terminals
     var fx = svgEl('g', null, g);          // sparks on top
 
@@ -644,7 +639,7 @@
   /* ------------------------------------------------------------------ */
   BUILDERS.tune_signal = function (ctx) {
     var TOL = 0.035, HOLD = 0.7;
-    ctx.hint('Match your signal (amber) to the carrier (cyan)');
+    ctx.hint('Match your signal (solid yellow) to the carrier (dashed)');
     var scope = el('div', 'tk-scope', ctx.body);
     var cv = el('canvas', 'tk-scope-cv', scope);
     var c2 = cv.getContext('2d');
@@ -663,7 +658,10 @@
     var aS = makeSlider(ctx, ctrlRow('Amp'), { value: farFrom(tA, 0.3, 0.04, 0.96), label: 'Amplitude' });
 
     var hold = 0, time = 0, wasOk = false;
-    var GREEN = '#4dff9c', AMBER = '#ffb547', CYAN = 'rgba(62,240,255,0.75)';
+    // Trace colours follow the blueprint tokens on .tk-overlay.
+    var css = getComputedStyle(scope);
+    function tok(name, fb) { return (css.getPropertyValue(name) || '').trim() || fb; }
+    var GREEN = tok('--tk-green', '#8be3b0'), AMBER = tok('--tk-amber', '#ffd21f'), INK = tok('--tk-cyan', '#eaf1f7');
 
     function wave(w, h, fv, av, noise, color, dashed) {
       var cycles = 1 + fv * 4;
@@ -676,12 +674,11 @@
         if (x === 0) c2.moveTo(x, y); else c2.lineTo(x, y);
       }
       c2.strokeStyle = color;
-      c2.lineWidth = dashed ? 2 : 2.5;
-      c2.setLineDash(dashed ? [7, 6] : []);
-      c2.shadowColor = color;
-      c2.shadowBlur = dashed ? 0 : 8;
+      c2.lineWidth = dashed ? 2 : 3;
+      c2.lineJoin = 'miter';
+      c2.lineCap = 'butt';
+      c2.setLineDash(dashed ? [8, 6] : []);
       c2.stroke();
-      c2.shadowBlur = 0;
     }
 
     ctx.loop(function (dt) {
@@ -694,19 +691,23 @@
       c2.setTransform(dpr, 0, 0, dpr, 0, 0);
       c2.clearRect(0, 0, w, h);
 
-      // graticule
+      // graticule: faint ruled grid plus a stronger centre axis, like drawing paper
       c2.setLineDash([]);
       c2.lineWidth = 1;
-      c2.strokeStyle = 'rgba(62,240,255,0.08)';
+      c2.strokeStyle = 'rgba(234,241,247,0.14)';
       c2.beginPath();
       for (var gx = 1; gx < 10; gx++) { c2.moveTo(gx * w / 10, 0); c2.lineTo(gx * w / 10, h); }
-      for (var gy = 1; gy < 6; gy++) { c2.moveTo(0, gy * h / 6); c2.lineTo(w, gy * h / 6); }
+      for (var gy = 1; gy < 6; gy++) { if (gy !== 3) { c2.moveTo(0, gy * h / 6); c2.lineTo(w, gy * h / 6); } }
+      c2.stroke();
+      c2.strokeStyle = 'rgba(234,241,247,0.35)';
+      c2.beginPath();
+      c2.moveTo(0, h / 2); c2.lineTo(w, h / 2);
       c2.stroke();
 
       var f = fS.get(), a = aS.get();
       var ef = Math.abs(f - tF), ea = Math.abs(a - tA);
       var ok = ef <= TOL && ea <= TOL;
-      wave(w, h, tF, tA, 0, ok ? 'rgba(77,255,156,0.6)' : CYAN, true);
+      wave(w, h, tF, tA, 0, ok ? GREEN : INK, true);
       wave(w, h, f, a, Math.min(1, (ef + ea) * 2), ok ? GREEN : AMBER, false);
 
       if (ok && !wasOk) sfx('tick');
@@ -732,7 +733,7 @@
   /* ------------------------------------------------------------------ */
   BUILDERS.purge_coolant = function (ctx) {
     var RATE = 0.4, BAND = 0.13;
-    ctx.hint('Hold to fill · release inside the green band');
+    ctx.hint('Hold to fill · release inside the yellow band');
     var wrap = el('div', 'tk-purge', ctx.body);
     var gauge = el('div', 'tk-gauge', wrap);
     var band = el('div', 'tk-gauge-band', gauge);
@@ -921,7 +922,7 @@
   /* ------------------------------------------------------------------ */
   BUILDERS.fix_lights = function (ctx) {
     var N = 5;
-    ctx.hint('Flip every breaker to ON');
+    ctx.hint('Flip every breaker to on');
     var states;
     do {
       states = [];
@@ -937,7 +938,7 @@
       var c = cols[i];
       c.btn.classList.toggle('tk-on', states[i]);
       c.btn.setAttribute('aria-checked', String(states[i]));
-      c.txt.textContent = states[i] ? 'ON' : 'Off';
+      c.txt.textContent = states[i] ? 'On' : 'Off';
     }
     function renderCount() { top.readout.textContent = 'Circuits ' + onCount() + '/' + N; }
 
@@ -973,7 +974,7 @@
   /* ------------------------------------------------------------------ */
   BUILDERS.stabilize_reactor = function (ctx) {
     ctx.hint('Keep holding until both scanners are held');
-    var status = el('div', 'tk-reactor-status', ctx.body, 'CORE UNSTABLE · AWAITING OPERATORS');
+    var status = el('div', 'tk-reactor-status', ctx.body, 'Core unstable · awaiting operators');
     status.setAttribute('aria-live', 'polite');
     ctx.ses.reactorStatusEl = status;
 
@@ -985,13 +986,14 @@
     el('span', 'tk-ring', pad);
     el('span', 'tk-ring tk-ring-2', pad);
     var s = svgEl('svg', { viewBox: '0 0 100 110', 'class': 'tk-hand' }, pad);
-    // Simple stylised hand: palm + four fingers + thumb.
-    svgEl('rect', { x: 26, y: 50, width: 52, height: 50, rx: 18 }, s);
+    // Simple stylised hand: four fingers + thumb, then the palm on top.
     svgEl('rect', { x: 27, y: 20, width: 11, height: 40, rx: 5.5 }, s);
     svgEl('rect', { x: 40, y: 10, width: 11, height: 46, rx: 5.5 }, s);
     svgEl('rect', { x: 53, y: 12, width: 11, height: 44, rx: 5.5 }, s);
     svgEl('rect', { x: 66, y: 22, width: 11, height: 38, rx: 5.5 }, s);
     svgEl('rect', { x: 10, y: 52, width: 11, height: 34, rx: 5.5, transform: 'rotate(-32 15.5 69)' }, s);
+    // palm last so it covers the finger roots (the plate is filled, not see-through)
+    svgEl('rect', { x: 26, y: 50, width: 52, height: 50, rx: 18 }, s);
     el('span', 'tk-handscan', pad);
 
     var state = el('div', 'tk-reactor-state', ctx.body, 'Place hand on scanner');
@@ -1004,7 +1006,7 @@
       pad.classList.toggle('tk-holding', now);
       pad.setAttribute('aria-pressed', String(now));
       state.classList.toggle('tk-active', now);
-      state.textContent = now ? 'HOLDING — WAITING FOR SECOND OPERATOR' : 'Place hand on scanner';
+      state.textContent = now ? 'Holding — waiting for second operator' : 'Place hand on scanner';
       sfx(now ? 'click' : 'tick');
       safeCall(ctx.opts.onHoldChange, now);
     }
@@ -1057,7 +1059,7 @@
   }
 
   function open(kind, opts) {
-    if (!BUILDERS.hasOwnProperty(kind)) {
+    if (!Object.prototype.hasOwnProperty.call(BUILDERS, kind)) {
       console.warn('[TaskUI] Unknown task kind: ' + kind);
       return false;
     }
@@ -1077,7 +1079,6 @@
     overlay.setAttribute('aria-modal', 'true');
     var panel = el('div', 'tk-panel', overlay);
     panel.tabIndex = -1;
-    ['tl', 'tr', 'bl', 'br'].forEach(function (c) { el('span', 'tk-screw tk-screw-' + c, panel); });
 
     var head = el('div', 'tk-head', panel);
     var titles = el('div', 'tk-titles', head);
