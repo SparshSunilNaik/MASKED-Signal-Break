@@ -4,6 +4,7 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 const { Server } = require('socket.io');
+const QRCode = require('qrcode');
 const { Game } = require('./game');
 const { GAME_CONFIG } = require('../shared/constants');
 
@@ -45,6 +46,22 @@ app.get('/healthz', (req, res) => {
     players: game.connectedPlayers().length,
     uptime: Math.floor(process.uptime()),
   });
+});
+
+// QR code for the address players should open. Only ever encodes this server's own
+// LAN address, never a caller-supplied string.
+app.get('/join-qr.svg', async (req, res) => {
+  const url = game.joinUrls[0];
+  if (!url) {
+    res.status(404).end();
+    return;
+  }
+  try {
+    const svg = await QRCode.toString(url, { type: 'svg', margin: 2, errorCorrectionLevel: 'M', color: { dark: '#10294a', light: '#eaf1f7' } });
+    res.type('image/svg+xml').set('Cache-Control', 'no-cache').send(svg);
+  } catch (error) {
+    res.status(500).end();
+  }
 });
 
 const root = path.join(__dirname, '..');
