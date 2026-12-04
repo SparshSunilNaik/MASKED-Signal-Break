@@ -186,7 +186,9 @@
       Hud.showHud(true);
       snapToServer();
       if (prev === 'meeting') others.clear();
+      if (prev === 'intro' && state.self && state.self.role !== 'spectator') Hud.showTutorial(Input.touchMode);
     } else if (next === 'meeting') {
+      Hud.hideTutorial();
       TaskUI.close();
       Hud.showHud(false);
       Hud.hideIntro();

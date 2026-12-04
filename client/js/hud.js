@@ -793,6 +793,46 @@
     if (e.target === logOverlay) hideLog();
   });
 
+  // First-match coaching: four short cards, then never again on this device.
+  const coach = $('coach');
+  let coachSteps = [];
+  let coachIndex = 0;
+  function finishTutorial() {
+    coach.classList.add('hidden');
+    try { localStorage.setItem('sb-tutorial', 'done'); } catch (e) { /* ignore */ }
+  }
+  function renderCoach() {
+    $('coach-text').textContent = coachSteps[coachIndex];
+    $('coach-step').textContent = `${coachIndex + 1} of ${coachSteps.length}`;
+    $('coach-next').textContent = coachIndex === coachSteps.length - 1 ? 'Got it' : 'Next';
+  }
+  function showTutorial(touch) {
+    let done = false;
+    try { done = localStorage.getItem('sb-tutorial') === 'done'; } catch (e) { /* ignore */ }
+    if (done) return;
+    coachSteps = [
+      touch ? 'Drag anywhere on the left half of the screen to walk.' : 'Walk with WASD or the arrow keys.',
+      touch ? 'Panels in yellow brackets are your repairs. Walk up to one and tap Repair.' : 'Panels in yellow brackets are your repairs. Walk up to one and press E.',
+      'Top right is your signal. Three shocks and you flatline. The Vitals Scanner in Med Bay restores a bar.',
+      'Found a body? Report it. Suspicious? The red button in the Command Deck calls a meeting. The Signal Log in Comms shows where things happened.',
+    ];
+    coachIndex = 0;
+    renderCoach();
+    coach.classList.remove('hidden');
+  }
+  $('coach-next').addEventListener('click', () => {
+    if (coachIndex >= coachSteps.length - 1) {
+      finishTutorial();
+      return;
+    }
+    coachIndex += 1;
+    renderCoach();
+  });
+  $('coach-skip').addEventListener('click', finishTutorial);
+  function hideTutorial() {
+    coach.classList.add('hidden');
+  }
+
   let splashTimer = null;
   function splash(text, sub, kind) {
     const el = $('splash');
@@ -807,7 +847,7 @@
   window.Hud = {
     splash, updateHud, setActions, setRoom, showVentNav, showSabotageMenu, toggleMap, drawMap,
     showIntro, hideIntro, showAwakening, hideAwakening, showMeeting, hideMeeting, setVoteHandler,
-    showEjection, hideEjection, playFlatline, flashDamage, showEnd, hideEnd, showHud, showLog, hideLog,
+    showEjection, hideEjection, playFlatline, flashDamage, showEnd, hideEnd, showHud, showLog, hideLog, showTutorial, hideTutorial,
     get logOpen() { return !logOverlay.classList.contains('hidden'); },
     get mapOpen() { return !mapOverlay.classList.contains('hidden'); },
   };

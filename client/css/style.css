@@ -276,6 +276,13 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .damage-flash { position: absolute; inset: 0; pointer-events: none !important; opacity: 0; box-shadow: inset 0 0 0 12px var(--voltage), inset 0 0 120px rgba(255, 210, 31, 0.55); }
 .damage-flash.on { animation: damage 700ms var(--ease); }
 
+/* First-match coach card, under the room name. */
+.coach { position: absolute; left: 50%; top: calc(max(12px, var(--safe-t)) + 40px); transform: translateX(-50%); width: min(440px, 60vw); background: var(--prussian-ink); border: 2px solid var(--voltage); padding: 0.8rem 0.9rem; }
+.coach p { font-size: 1rem; }
+.coach-actions { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.7rem; }
+.coach-step { margin-right: auto; color: var(--pencil); font-size: var(--step--1); }
+.coach .btn { min-height: 44px; padding: 0 1rem; }
+@media (max-height: 520px) { .coach { width: min(420px, 52vw); top: calc(max(8px, var(--safe-t)) + 30px); padding: 0.5rem 0.7rem; } .coach p { font-size: 0.9rem; } }
 .actions {
   position: absolute; right: max(16px, var(--safe-r)); bottom: max(16px, var(--safe-b));
   display: grid; grid-template-columns: repeat(2, auto); grid-template-areas: 'sab vent' 'report use'; gap: 10px; align-items: end; justify-items: end;

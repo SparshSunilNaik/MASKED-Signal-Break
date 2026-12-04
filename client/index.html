@@ -126,6 +126,14 @@
     <div class="room-label" id="room-label" aria-live="polite"></div>
     <div class="ghost-banner hidden" id="ghost-banner">You're a ghost now. Your repairs still count.</div>
     <div class="damage-flash" id="damage-flash" aria-hidden="true"></div>
+    <div class="coach hidden" id="coach" role="region" aria-label="How to play" aria-live="polite">
+      <p id="coach-text"></p>
+      <div class="coach-actions">
+        <span class="coach-step" id="coach-step"></span>
+        <button class="btn btn-ghost" id="coach-skip" type="button">Skip</button>
+        <button class="btn btn-primary" id="coach-next" type="button">Next</button>
+      </div>
+    </div>
 
     <div class="joystick-zone" id="joystick-zone">
       <div class="joystick" id="joystick"><div class="joystick-knob" id="joystick-knob"></div></div>
