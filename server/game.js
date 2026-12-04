@@ -118,7 +118,7 @@ class Game {
   // Lobby & sessions
 
   join(socketId, { name, color, mask } = {}) {
-    if (this.phase !== 'lobby') return this.fail('A match is in progress. Wait for it to end, then join.');
+    // Joining mid-match makes you a spectator until the host returns to the lobby.
     this.cleanupDisconnected();
     if (this.players.size >= C.MAX_PLAYERS) return this.fail('The station is full (12 crew max).');
     const cleanName = typeof name === 'string' ? name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, C.MAX_PLAYER_NAME_LENGTH) : '';
@@ -142,6 +142,12 @@ class Game {
       joinedAt: this.now(),
     };
     this.resetPlayerForLobby(player);
+    if (this.phase !== 'lobby') {
+      player.spectator = true;
+      player.alive = false;
+      player.x = MAP.SPAWN_CENTER.x * T;
+      player.y = (MAP.SPAWN_CENTER.y + 3) * T;
+    }
     this.players.set(id, player);
     this.sessions.set(token, id);
     this.sockets.set(socketId, id);
@@ -281,6 +287,7 @@ class Game {
       role: null,
       alive: true,
       deathPublic: false,
+      spectator: false, // joined mid-match: watches until the next round
       left: false,
       x: 0,
       y: 0,
@@ -369,7 +376,7 @@ class Game {
   }
 
   placeAtSpawn() {
-    const living = [...this.players.values()];
+    const living = [...this.players.values()].filter(p => !p.spectator);
     const points = MAP.spawnPoints(living.length);
     living.forEach((p, i) => {
       p.x = points[i].x;
@@ -619,6 +626,7 @@ class Game {
   readLog(socketId) {
     const p = this.playerBySocket(socketId);
     if (!p || this.phase !== 'playing') return this.fail('No active match.');
+    if (p.spectator) return this.fail("You're watching this round.");
     if (p.inVent) return this.fail('You are inside a conduit.');
     if (!this.withinTiles(p, MAP.LOG_CONSOLE, C.USE_RANGE + 0.3)) return this.fail('Move closer to the console.');
     if (this.sabotage && this.sabotage.type === 'comms') return this.fail('Comms are jammed. The log is offline.');
@@ -976,7 +984,7 @@ class Game {
     this.result = {
       winner,
       reason,
-      players: [...this.players.values()].map(p => ({
+      players: [...this.players.values()].filter(p => !p.spectator).map(p => ({
         id: p.id,
         name: p.name,
         color: p.color,
@@ -1005,6 +1013,7 @@ class Game {
   }
 
   publicRole(viewer, p) {
+    if (p.spectator) return 'spectator';
     if (this.phase === 'ended') return p.role;
     // Until it happens to them, a Corrupted player is told — and believes — they are crew.
     if (p === viewer) return p.role === ROLES.CORRUPTED && p.awakened ? ROLES.CORRUPTED : ROLES.CREW;
@@ -1025,7 +1034,8 @@ class Game {
       mask: p.mask,
       connected: p.connected,
       // Deaths are private until a meeting or the end; ghosts see everything.
-      dead: inMatch ? !p.alive && (p.deathPublic || !me.alive || p === me || this.phase === 'ended') : false,
+      dead: inMatch && !p.spectator ? !p.alive && (p.deathPublic || !me.alive || p === me || this.phase === 'ended') : false,
+      spectator: Boolean(p.spectator),
       role: inMatch ? this.publicRole(me, p) : null,
     }));
 
@@ -1046,7 +1056,7 @@ class Game {
     const entities = [];
     for (const p of this.players.values()) {
       if (p !== me) {
-        if (p.inVent) continue;
+        if (p.inVent || p.spectator) continue;
         if (!p.alive && me.alive) continue; // ghosts are invisible to the living
         if (dist(me, p) > range) continue;
       }

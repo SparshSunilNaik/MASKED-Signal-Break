@@ -354,3 +354,25 @@ test('in hard mode the Corrupted are never told', () => {
   assert.ok(!ctx.game.takeEvents().some(e => e.type === 'awakened'));
   assert.equal(ctx.game.stateFor(ctx.player(bad).id).self.role, ROLES.CREW);
 });
+
+test('joining mid-match makes you a spectator who plays from the next round', () => {
+  const ctx = setup(3);
+  startPlaying(ctx);
+  const joined = ctx.game.join('late', { name: 'Late' });
+  assert.equal(joined.ok, true);
+  const late = joined.player;
+  assert.equal(late.spectator, true);
+  assert.equal(late.alive, false);
+  const view = ctx.game.stateFor(late.id);
+  assert.equal(view.self.role, 'spectator');
+  assert.equal(view.self.tasks.length, 0);
+  // Nobody else can see the spectator, and they never count towards a win.
+  const other = ctx.game.stateFor(ctx.player('s1').id);
+  assert.ok(!other.entities.some(e => e.id === late.id));
+  assert.equal(ctx.game.vote('late', 'skip').ok, false);
+  ctx.game.abort('s0');
+  assert.ok(!ctx.game.result.players.some(p => p.id === late.id));
+  ctx.game.returnToLobby('s0');
+  assert.equal(late.spectator, false);
+  assert.equal(late.alive, true);
+});
