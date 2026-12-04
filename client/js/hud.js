@@ -670,7 +670,34 @@
       const c = row.querySelector('canvas');
       requestAnimationFrame(() => Art.drawPortrait(c, p.color, p.mask, { dead: !p.alive, feet: 0.98 }));
     });
+    renderTimeline(res.timeline || []);
     updateEndHost(state);
+  }
+
+  // Crew repairs are routine; the story is in shocks, charges, deaths and votes.
+  const TIMELINE_KINDS = new Set(['charge', 'shock', 'fault', 'awaken', 'death', 'meeting', 'vote', 'sabotage', 'fix']);
+
+  function renderTimeline(lines) {
+    const list = $('end-timeline');
+    list.innerHTML = '';
+    const story = lines.filter(l => TIMELINE_KINDS.has(l.kind));
+    if (!story.length) {
+      const li = document.createElement('li');
+      li.className = 'truth-empty';
+      li.textContent = 'Nothing went wrong this round. Nobody shocked anyone.';
+      list.appendChild(li);
+      return;
+    }
+    story.forEach(l => {
+      const li = document.createElement('li');
+      li.className = `truth-${l.kind}`;
+      const time = document.createElement('time');
+      time.textContent = `${Math.floor(l.t / 60)}:${String(l.t % 60).padStart(2, '0')}`;
+      const text = document.createElement('span');
+      text.textContent = l.text;
+      li.append(time, text);
+      list.appendChild(li);
+    });
   }
 
   function updateEndHost(state) {
