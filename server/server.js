@@ -149,6 +149,7 @@ io.on('connection', socket => {
   command(socket, 'startTask', data => game.startTask(socket.id, data.taskId));
   command(socket, 'completeTask', data => game.completeTask(socket.id, data.taskId));
   command(socket, 'startHeal', () => game.startHeal(socket.id));
+  command(socket, 'readLog', () => game.readLog(socket.id));
   command(socket, 'completeHeal', () => game.completeHeal(socket.id));
   command(socket, 'report', data => game.report(socket.id, data.bodyId));
   command(socket, 'emergency', () => game.emergency(socket.id));

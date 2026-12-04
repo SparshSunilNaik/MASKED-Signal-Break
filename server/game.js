@@ -93,6 +93,15 @@ class Game {
     this.timeline = [];
     this.nextFaultAt = 0;
     this.charges = new Map(); // stationId -> { sourceId, storedAt }
+    this.evidence = []; // anonymous signal log readable at the Comms console
+  }
+
+  /** Add a nameless line to the Comms signal log. */
+  record(kind, point) {
+    if (!this.matchStartedAt) return;
+    const room = MAP.roomAtPx(point.x, point.y);
+    this.evidence.push({ t: Math.round((this.now() - this.matchStartedAt) / 1000), kind, room: room ? room.name : 'a corridor' });
+    if (this.evidence.length > 60) this.evidence.shift();
   }
 
   /**
@@ -483,6 +492,7 @@ class Game {
     task.done = true;
     p.tasksDone += 1;
     p.activeTask = null;
+    this.record('repair', this.panelPoint(station));
     // Everyone nearby sees the panel flash, whoever finished it and whatever it did.
     this.emit('panelFlash', { stationId: station.id }, this.nearbyIds({ x: station.x * T, y: station.y * T }, 8));
     if (p.role === ROLES.CORRUPTED && p.alive) {
@@ -526,7 +536,8 @@ class Game {
   discharge(source, victim, station, delayed) {
     source.shocksCaused += 1;
     this.shock(victim, source, station, delayed);
-    if (!source.awakened) {
+    // In hard mode the Corrupted are never told; they have to work it out themselves.
+    if (!source.awakened && this.settings.tellCorrupted) {
       source.awakened = true;
       this.emit('awakened', { victimName: victim.name, victimColor: victim.color, stationName: station.name, delayed }, [source.id]);
       this.log(`${source.name} found out they were Corrupted`, 'awaken');
@@ -559,6 +570,7 @@ class Game {
    */
   shock(victim, source, station = null, delayed = false) {
     victim.signal = Math.max(source ? 0 : 1, victim.signal - 1);
+    this.record('shock', victim);
     this.emit('shocked', { signal: victim.signal }, [victim.id]);
     this.emit('shockFx', { x: victim.x, y: victim.y, playerId: victim.id }, this.nearbyIds(victim, 8));
     const left = victim.signal === 1 ? '1 bar left' : `${victim.signal} bars left`;
@@ -601,6 +613,16 @@ class Game {
     if (!this.withinTiles(p, MAP.VITALS, C.USE_RANGE + 0.3)) return this.fail('Move closer to the scanner.');
     p.activeHeal = { startedAt: now };
     return this.ok();
+  }
+
+  /** Read the Comms signal log. Jammed comms take it offline. */
+  readLog(socketId) {
+    const p = this.playerBySocket(socketId);
+    if (!p || this.phase !== 'playing') return this.fail('No active match.');
+    if (p.inVent) return this.fail('You are inside a conduit.');
+    if (!this.withinTiles(p, MAP.LOG_CONSOLE, C.USE_RANGE + 0.3)) return this.fail('Move closer to the console.');
+    if (this.sabotage && this.sabotage.type === 'comms') return this.fail('Comms are jammed. The log is offline.');
+    return this.ok({ entries: this.evidence.slice(-20) });
   }
 
   completeHeal(socketId) {

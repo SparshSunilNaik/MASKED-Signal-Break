@@ -42,6 +42,7 @@
   const SETTINGS_SCHEMA = {
     corrupted: { label: 'Corrupted', min: 1, max: 3, step: 1, default: 1 },
     faults: { label: 'Station faults', type: 'bool', default: true },
+    tellCorrupted: { label: 'Tell the Corrupted when they find out', type: 'bool', default: true },
     tasksPerPlayer: { label: 'Tasks per player', min: 2, max: 8, step: 1, default: 5 },
     discussionTime: { label: 'Discussion time', min: 0, max: 120, step: 15, default: 30, unit: 's' },
     votingTime: { label: 'Voting time', min: 15, max: 180, step: 15, default: 60, unit: 's' },

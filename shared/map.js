@@ -93,6 +93,10 @@
   // Med Bay scanner: restores one signal bar. Not a task, so it never shocks anyone.
   const VITALS = { id: 'med_vitals', room: 'medbay', x: 58.5, y: 21.5, kind: 'align_array', name: 'Vitals Scanner', mount: 'pad' };
 
+  // Comms console that prints the station's signal log: where repairs finished and
+  // where shocks landed, with times but no names. Evidence, not answers.
+  const LOG_CONSOLE = { id: 'com_log', room: 'comms', x: 60.5, y: 8.5, name: 'Signal Log', mount: 'pad' };
+
   // Conduits (vents) for infiltrators. Each links to every other vent in its group.
   const VENTS = [
     { id: 'v_eng', x: 15.5, y: 10.5, group: 'west' },
@@ -209,7 +213,7 @@
   }
 
   const MAP = {
-    TILE, WIDTH, HEIGHT, ROOMS, CORRIDORS, BLOCKERS, STATIONS, FIXES, VENTS, VITALS,
+    TILE, WIDTH, HEIGHT, ROOMS, CORRIDORS, BLOCKERS, STATIONS, FIXES, VENTS, VITALS, LOG_CONSOLE,
     EMERGENCY_BUTTON, SPAWN_CENTER,
     grid, solid, roomGrid,
     isFloorTile, isWalkableTile, isWalkablePx, blocksSight, circleFits, moveWithCollision,

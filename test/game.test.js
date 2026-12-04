@@ -319,3 +319,38 @@ test('return to lobby keeps connected players', () => {
   assert.equal(ctx.game.players.size, 2);
   assert.ok([...ctx.game.players.values()].every(p => p.role === null && p.signal === C.SIGNAL_MAX));
 });
+
+test('the Comms signal log shows where repairs and shocks happened, never who', () => {
+  const ctx = setup(4);
+  startPlaying(ctx);
+  const [bad] = byRole(ctx, ROLES.CORRUPTED);
+  const [victim, reader] = byRole(ctx, ROLES.CREW);
+  const station = MAP.stationById[ctx.player(bad).tasks[0].stationId];
+  for (const s of ctx.sockets) Object.assign(ctx.player(s), { x: 35 * T, y: 38 * T });
+  Object.assign(ctx.player(victim), { x: station.x * T + 25, y: (station.y + 0.6) * T });
+  assert.equal(finishTask(ctx, bad).ok, true);
+
+  assert.equal(ctx.game.readLog(reader).ok, false, 'must stand at the console');
+  Object.assign(ctx.player(reader), { x: MAP.LOG_CONSOLE.x * T, y: (MAP.LOG_CONSOLE.y + 0.8) * T });
+  const log = ctx.game.readLog(reader);
+  assert.equal(log.ok, true);
+  assert.deepEqual(log.entries.map(e => e.kind), ['repair', 'shock']);
+  const names = [...ctx.game.players.values()].map(p => p.name);
+  assert.ok(log.entries.every(e => !names.some(n => JSON.stringify(e).includes(n))), 'no names in the log');
+});
+
+test('in hard mode the Corrupted are never told', () => {
+  const ctx = setup(4, { tellCorrupted: false });
+  startPlaying(ctx);
+  const [bad] = byRole(ctx, ROLES.CORRUPTED);
+  const [victim] = byRole(ctx, ROLES.CREW);
+  const station = MAP.stationById[ctx.player(bad).tasks[0].stationId];
+  for (const s of ctx.sockets) Object.assign(ctx.player(s), { x: 35 * T, y: 38 * T });
+  Object.assign(ctx.player(victim), { x: station.x * T + 25, y: (station.y + 0.6) * T });
+  ctx.game.takeEvents();
+  assert.equal(finishTask(ctx, bad).ok, true);
+  assert.equal(ctx.player(victim).signal, C.SIGNAL_MAX - 1);
+  assert.equal(ctx.player(bad).awakened, false);
+  assert.ok(!ctx.game.takeEvents().some(e => e.type === 'awakened'));
+  assert.equal(ctx.game.stateFor(ctx.player(bad).id).self.role, ROLES.CREW);
+});
