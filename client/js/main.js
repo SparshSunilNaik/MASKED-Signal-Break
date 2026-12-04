@@ -163,10 +163,14 @@
     Menus.show('none');
     if (next === 'intro') {
       hideMatchOverlays();
+      snapToServer();
+      if (state.self && state.self.role === 'spectator') {
+        Hud.showHud(true);
+        return;
+      }
       Hud.showHud(false);
       Hud.showIntro(state);
       SFX.play('start');
-      snapToServer();
     } else if (next === 'playing') {
       Hud.hideIntro();
       Hud.hideMeeting();
@@ -286,7 +290,7 @@
 
   function computeInteractions() {
     const res = { use: null, report: null, vent: null };
-    if (!state || !state.self || phase !== 'playing') return res;
+    if (!state || !state.self || phase !== 'playing' || state.self.role === 'spectator') return res;
     const self = state.self;
     const awakened = self.role === 'corrupted' && self.alive;
     const range = C.USE_RANGE * T;
@@ -580,7 +584,7 @@
     const iAmCorrupted = self.role === 'corrupted';
     const players = [];
     const myRoster = rosterById[playerId];
-    if (myRoster) {
+    if (myRoster && !myRoster.spectator) {
       players.push({
         id: playerId, isMe: true, x: me.x, y: me.y, facing: me.facing, moving: me.moving, walk: me.walk,
         color: myRoster.color, mask: myRoster.mask, name: myRoster.name, ghost: !self.alive, inVent: self.inVent, seed: 0,

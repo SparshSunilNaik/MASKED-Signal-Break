@@ -101,11 +101,14 @@
     }
     $('signal').classList.toggle('hidden', !self.alive);
 
+    const watching = self.role === 'spectator';
     const chip = $('role-chip');
     chip.className = `role-chip ${!self.alive ? 'ghost' : corrupted ? 'corrupted' : ''}`;
-    chip.textContent = !self.alive ? 'Ghost' : corrupted ? 'Corrupted' : 'Crew';
+    chip.textContent = watching ? 'Watching' : !self.alive ? 'Ghost' : corrupted ? 'Corrupted' : 'Crew';
 
-    $('ghost-banner').classList.toggle('hidden', self.alive || state.phase !== 'playing');
+    const ghostBanner = $('ghost-banner');
+    ghostBanner.textContent = watching ? "You joined mid-match. Watch this round; you'll play the next one." : "You're a ghost now. Your repairs still count.";
+    ghostBanner.classList.toggle('hidden', self.alive || state.phase !== 'playing');
 
     const banner = $('alert-banner');
     if (sab && state.phase === 'playing') {
@@ -305,7 +308,7 @@
     $('intro-desc').textContent = `So is everyone else, as far as they know. ${n === 1 ? 'One of you is' : `${n} of you are`} Corrupted and won't find out until a repair goes wrong.`;
     const lineup = $('intro-lineup');
     lineup.innerHTML = '';
-    state.roster.forEach(r => {
+    state.roster.filter(r => !r.spectator).forEach(r => {
       const slot = document.createElement('div');
       slot.className = 'slot';
       const c = document.createElement('canvas');
@@ -373,8 +376,9 @@
   function buildCards(state) {
     const grid = $('meeting-grid');
     grid.innerHTML = '';
-    const living = state.roster.filter(r => !r.dead);
-    const dead = state.roster.filter(r => r.dead);
+    const players = state.roster.filter(r => !r.spectator);
+    const living = players.filter(r => !r.dead);
+    const dead = players.filter(r => r.dead);
     [...living, ...dead].forEach(r => {
       const card = document.createElement('div');
       card.className = 'vote-card';
