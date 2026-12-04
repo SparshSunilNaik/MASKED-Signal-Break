@@ -15,7 +15,7 @@ npm install
 npm start
 ```
 
-The server prints the address to open, for example `http://192.168.1.20:3000`. Everyone on the same Wi-Fi opens it in a browser, writes a callsign in the "Drawn by" box, and picks a suit and a mask. The host presses **Launch match**. No internet is needed, because the fonts and everything else are served locally.
+The server prints the address to open, for example `http://192.168.1.20:3000`. In the lobby, **Show join code** puts up a QR code for that address, so phones can scan it instead of typing it. Everyone on the same Wi-Fi opens it in a browser, writes a callsign in the "Drawn by" box, and picks a suit and a mask. The host presses **Launch match**. No internet is needed, because the fonts and everything else are served locally.
 
 Use `PORT=8080 npm start` to pick another port.
 
@@ -23,8 +23,10 @@ Use `PORT=8080 npm start` to pick another port.
 
 1. **Everyone is crew.** Every player sees the same launch screen.
 2. **Repair the station.** Walk to a panel and finish a short mini-game: rewiring, tuning a signal, swapping fuses, and so on. Crew repairs fill the station bar.
-3. **A repair goes wrong.** A Corrupted player's repair shocks the nearest person instead. Everyone gets **3 signal bars**, and at 0 you flatline and leave a body. The Corrupted player gets a private message, *"Your repair just shocked Charlie."*, and unlocks sabotage and conduits.
+3. **A repair goes wrong.** A Corrupted player's repair shocks the nearest person within a few steps of the panel instead. If nobody is close, the panel holds the charge and shocks the next person who walks up to it, so a trap can go off long after the Corrupted player has left. Everyone gets **3 signal bars**, and at 0 you flatline and leave a body. The Corrupted player gets a private message, *"Your repair just shocked Charlie."*, and unlocks sabotage and conduits.
 4. **Argue, then vote.** Report a body or press the emergency button. Who was nearby? Whose panel just flashed? Vote someone off the station.
+
+At the end of every round, **What really happened** lists who charged which panel, who shocked whom and when, and the moment each Corrupted player found out.
 
 The station also **faults on its own** now and then, and a fault shock looks exactly like a Corrupted one. Faults never kill, so every death traces back to a Corrupted repair, but a single shock is evidence, not proof. The **Vitals Scanner** in Med Bay restores one bar, with a cooldown.
 
@@ -32,7 +34,7 @@ The station also **faults on its own** now and then, and a fault shock looks exa
 |---|---|---|
 | **Knows it?** | Yes | Not until one of their repairs shocks someone |
 | **Wins when** | The station is fully repaired, or every Corrupted player is voted off | They equal the living crew, or the reactor melts down |
-| **After finding out** | — | Sabotage (lights, comms, reactor) and conduit travel. Awakened Corrupted can see each other. |
+| **After finding out** | — | Sabotage (lights, comms, reactor) and conduit travel. Awakened Corrupted can see each other and the panels they've left charged. |
 
 - **Ghosts:** flatlined players drift through walls, see everything, and keep repairing for their side. They can't vote.
 - **Meetings:** discussion, then voting, then the result and ejection. A tie or a majority skip ejects no one.
