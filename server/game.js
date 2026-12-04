@@ -92,12 +92,17 @@ class Game {
     this.matchStartedAt = 0;
     this.timeline = [];
     this.nextFaultAt = 0;
+    this.charges = new Map(); // stationId -> { sourceId, storedAt }
   }
 
-  log(text) {
+  /**
+   * Record what really happened. The timeline is only revealed on the end screen,
+   * so it can name names. `kind` lets the client style each line.
+   */
+  log(text, kind = 'event') {
     if (!this.matchStartedAt) return;
-    this.timeline.push({ t: Math.round((this.now() - this.matchStartedAt) / 1000), text });
-    if (this.timeline.length > 80) this.timeline.shift();
+    this.timeline.push({ t: Math.round((this.now() - this.matchStartedAt) / 1000), text, kind });
+    if (this.timeline.length > 200) this.timeline.shift();
   }
 
   // ---------------------------------------------------------------------------
@@ -405,6 +410,7 @@ class Game {
     if (this.phase === 'playing') {
       this.tickSabotage(now);
       this.tickFaults(now);
+      this.tickCharges();
     }
     if (this.phase === 'meeting') this.tickMeeting(now);
   }
@@ -480,29 +486,35 @@ class Game {
     // Everyone nearby sees the panel flash, whoever finished it and whatever it did.
     this.emit('panelFlash', { stationId: station.id }, this.nearbyIds({ x: station.x * T, y: station.y * T }, 8));
     if (p.role === ROLES.CORRUPTED && p.alive) {
-      // The repair backfires: a surge leaps to the nearest other living player.
-      const victim = this.nearestVictim(p);
+      // The repair backfires. The surge reaches the nearest living player within range
+      // of the panel; with nobody close, the panel holds the charge for the next visitor.
+      const point = this.panelPoint(station);
+      const victim = this.nearestVictim(p, point, C.SHOCK_RANGE * T);
       if (victim) {
-        p.shocksCaused += 1;
-        this.shock(victim, p);
-        if (!p.awakened) {
-          p.awakened = true;
-          this.emit('awakened', { victimName: victim.name, victimColor: victim.color }, [p.id]);
-          this.log(`${p.name} realised they were Corrupted`);
-        }
+        this.discharge(p, victim, station, false);
+      } else {
+        this.charges.set(station.id, { sourceId: p.id, storedAt: this.now() });
+        this.log(`${p.name} repaired ${station.name}. Nobody was near, so the panel stored the charge.`, 'charge');
       }
+    } else {
+      this.log(`${p.name} repaired ${station.name}`, 'repair');
     }
     this.checkWin();
     return this.ok();
   }
 
-  nearestVictim(source) {
+  /** Where a player stands to use a wall panel. */
+  panelPoint(station) {
+    return { x: station.x * T, y: (station.y + 0.6) * T };
+  }
+
+  nearestVictim(source, point, maxDist) {
     let best = null;
-    let bestDist = Infinity;
+    let bestDist = maxDist;
     for (const q of this.players.values()) {
       if (q === source || !q.alive || q.inVent) continue;
-      const d = dist(source, q);
-      if (d < bestDist) {
+      const d = dist(point, q);
+      if (d <= bestDist) {
         best = q;
         bestDist = d;
       }
@@ -510,13 +522,49 @@ class Game {
     return best;
   }
 
-  /** Remove one signal bar. `source` is the Corrupted player, or null for a station fault. */
-  shock(victim, source) {
-    // Faults never finish anyone off, so every death traces back to a Corrupted repair.
+  /** A Corrupted repair's surge lands on someone, either at once or later from a charged panel. */
+  discharge(source, victim, station, delayed) {
+    source.shocksCaused += 1;
+    this.shock(victim, source, station, delayed);
+    if (!source.awakened) {
+      source.awakened = true;
+      this.emit('awakened', { victimName: victim.name, victimColor: victim.color, stationName: station.name, delayed }, [source.id]);
+      this.log(`${source.name} found out they were Corrupted`, 'awaken');
+    }
+  }
+
+  /** Charged panels go off when anyone but the person who charged them comes close. */
+  tickCharges() {
+    for (const [stationId, charge] of this.charges) {
+      const station = MAP.stationById[stationId];
+      const source = this.players.get(charge.sourceId);
+      if (!source) {
+        this.charges.delete(stationId);
+        continue;
+      }
+      const point = this.panelPoint(station);
+      const victim = this.nearestVictim(source, point, C.CHARGE_TRIGGER_RANGE * T);
+      if (!victim) continue;
+      this.charges.delete(stationId);
+      this.emit('panelFlash', { stationId }, this.nearbyIds(point, 8));
+      this.discharge(source, victim, station, true);
+      this.checkWin();
+      if (this.phase !== 'playing') return;
+    }
+  }
+
+  /**
+   * Remove one signal bar. `source` is the Corrupted player, or null for a station fault.
+   * Faults never finish anyone off, so every death traces back to a Corrupted repair.
+   */
+  shock(victim, source, station = null, delayed = false) {
     victim.signal = Math.max(source ? 0 : 1, victim.signal - 1);
     this.emit('shocked', { signal: victim.signal }, [victim.id]);
     this.emit('shockFx', { x: victim.x, y: victim.y, playerId: victim.id }, this.nearbyIds(victim, 8));
-    this.log(source ? `${victim.name} was shocked` : `A fault shocked ${victim.name}`);
+    const left = victim.signal === 1 ? '1 bar left' : `${victim.signal} bars left`;
+    if (!source) this.log(`A station fault shocked ${victim.name} (${left})`, 'fault');
+    else if (delayed) this.log(`${victim.name} walked up to ${station.name}, the panel ${source.name} had charged, and took the shock (${left})`, 'shock');
+    else this.log(`${source.name} finished ${station.name} and the surge hit ${victim.name} (${left})`, 'shock');
     if (victim.signal <= 0) this.flatline(victim);
   }
 
@@ -527,7 +575,7 @@ class Game {
     if (victim.reactorHold) this.releaseReactor(victim);
     this.bodies.push({ id: crypto.randomBytes(4).toString('hex'), victimId: victim.id, x: victim.x, y: victim.y, color: victim.color, mask: victim.mask, facing: victim.facing });
     this.emit('flatlined', {}, [victim.id]);
-    this.log(`${victim.name} flatlined`);
+    this.log(`${victim.name} flatlined`, 'death');
   }
 
   scheduleFault(from) {
@@ -607,7 +655,7 @@ class Game {
     };
     this.sabotageReadyAt = now + C.SABOTAGE_COOLDOWN * 1000;
     this.emit('sabotage', { type });
-    this.log(`Sabotage: ${SABOTAGES[type].label}`);
+    this.log(`${p.name} sabotaged the station: ${SABOTAGES[type].label.toLowerCase()}`, 'sabotage');
     return this.ok();
   }
 
@@ -666,7 +714,7 @@ class Game {
     for (const p of this.players.values()) p.reactorHold = null;
     this.sabotage = null;
     this.emit('sabotageFixed', { type, by: fixer ? fixer.name : null });
-    this.log(`${SABOTAGES[type].label} repaired`);
+    this.log(`${fixer ? fixer.name : 'The crew'} undid the sabotage: ${SABOTAGES[type].label.toLowerCase()}`, 'fix');
   }
 
   tickSabotage(now) {
@@ -693,7 +741,7 @@ class Game {
       s.bothHeldFor = 0;
     }
     if (now >= s.endsAt) {
-      this.log('Reactor meltdown');
+      this.log('The reactor melted down', 'sabotage');
       this.endMatch('infiltrators', 'meltdown');
     }
   }
@@ -784,7 +832,7 @@ class Game {
     };
     this.phase = 'meeting';
     this.emit('meetingCalled', { reason, callerName: caller.name, callerColor: caller.color, bodyColor: this.meeting.bodyColor });
-    this.log(reason === 'body' ? `${caller.name} reported ${victim ? victim.name : 'a body'}` : `${caller.name} called an emergency meeting`);
+    this.log(reason === 'body' ? `${caller.name} reported ${victim ? victim.name : 'a body'}` : `${caller.name} called an emergency meeting`, 'meeting');
   }
 
   vote(socketId, targetId) {
@@ -868,8 +916,8 @@ class Game {
     };
     m.stage = 'results';
     m.stageEndsAt = this.now() + C.MEETING_RESULTS_TIME * 1000;
-    if (ejected) this.log(`${ejected.name} was ejected (${ejected.role})`);
-    else this.log('No one was ejected');
+    if (ejected) this.log(`${ejected.name} was voted off. They were ${ejected.role === ROLES.CORRUPTED ? 'Corrupted' : 'crew'}.`, 'vote');
+    else this.log('The vote ejected no one', 'vote');
   }
 
   endMeeting() {
@@ -1003,6 +1051,7 @@ class Game {
         signalMax: C.SIGNAL_MAX,
         healCooldown: Math.max(0, (me.healReadyAt - now) / 1000),
         sabotageCooldown: this.isAwakened(me) ? Math.max(0, (this.sabotageReadyAt - now) / 1000) : 0,
+        charges: this.isAwakened(me) ? [...this.charges].filter(([, c]) => c.sourceId === me.id).map(([id]) => id) : [],
         emergencyLeft: me.emergencyLeft,
         emergencyCooldown: this.phase === 'playing' ? Math.max(0, (this.roundStartedAt + C.EMERGENCY_START_COOLDOWN * 1000 - now) / 1000) : 0,
         vision: viewRange === Infinity ? 99 : viewRange,
