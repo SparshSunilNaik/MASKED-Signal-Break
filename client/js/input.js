@@ -7,12 +7,14 @@
   let touchMode = false;
 
   const KEYMAP = {
-    KeyE: 'use', Space: 'use', Enter: 'use',
+    KeyE: 'use',
+    Space: 'use',
+    Enter: 'use',
     KeyR: 'report',
-    KeyQ: 'kill',
     KeyF: 'sabotage',
     KeyV: 'vent',
-    KeyM: 'map', Tab: 'map',
+    KeyM: 'map',
+    Tab: 'map',
     Escape: 'escape',
   };
 
@@ -108,12 +110,16 @@
     zone.addEventListener('pointercancel', end);
   }
 
-  window.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch' && !touchMode) {
-      touchMode = true;
-      document.body.classList.add('touch-mode');
-    }
-  }, { passive: true });
+  window.addEventListener(
+    'pointerdown',
+    e => {
+      if (e.pointerType === 'touch' && !touchMode) {
+        touchMode = true;
+        document.body.classList.add('touch-mode');
+      }
+    },
+    { passive: true },
+  );
   if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
     touchMode = true;
     document.body.classList.add('touch-mode');
@@ -131,6 +137,8 @@
         stick.dy = 0;
       }
     },
-    get touchMode() { return touchMode; },
+    get touchMode() {
+      return touchMode;
+    },
   };
 })();
