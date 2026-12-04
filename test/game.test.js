@@ -116,6 +116,55 @@ test('a Corrupted repair shocks the nearest player and awakens them', () => {
   assert.equal(ctx.game.stateFor(ctx.player(near).id).self.role, ROLES.CREW);
 });
 
+test('a surge only reaches players near the panel; otherwise the panel holds the charge', () => {
+  const ctx = setup(5);
+  startPlaying(ctx);
+  const [bad] = byRole(ctx, ROLES.CORRUPTED);
+  const [visitor, source2] = byRole(ctx, ROLES.CREW);
+  const p = ctx.player(bad);
+  // Use a panel well outside shock range of the Command Deck, where everyone else waits.
+  p.tasks[0].stationId = 'eng_coolant';
+  const station = MAP.stationById.eng_coolant;
+  for (const s of ctx.sockets) Object.assign(ctx.player(s), { x: 35 * T, y: 24.5 * T });
+
+  assert.equal(finishTask(ctx, bad).ok, true);
+  assert.ok([...ctx.game.players.values()].every(q => q.signal === C.SIGNAL_MAX), 'nobody in range, nobody shocked');
+  assert.equal(p.awakened, false, 'still unaware until the charge goes off');
+  assert.ok(ctx.game.charges.has(station.id));
+
+  // The Corrupted player can stand at their own charged panel safely.
+  ctx.game.tick();
+  assert.ok(ctx.game.charges.has(station.id));
+
+  // Somebody else walks up to it later.
+  Object.assign(p, { x: 35 * T, y: 24.5 * T });
+  Object.assign(ctx.player(visitor), { x: station.x * T, y: (station.y + 0.6) * T });
+  ctx.game.takeEvents();
+  ctx.game.tick();
+  assert.equal(ctx.player(visitor).signal, C.SIGNAL_MAX - 1);
+  assert.equal(ctx.game.charges.has(station.id), false);
+  assert.equal(p.awakened, true);
+  const awakened = ctx.game.takeEvents().find(e => e.type === 'awakened');
+  assert.equal(awakened.data.delayed, true);
+  assert.equal(ctx.player(source2).signal, C.SIGNAL_MAX);
+});
+
+test('the end-of-round timeline names who shocked whom', () => {
+  const ctx = setup(4);
+  startPlaying(ctx);
+  const [bad] = byRole(ctx, ROLES.CORRUPTED);
+  const [victim] = byRole(ctx, ROLES.CREW);
+  const station = MAP.stationById[ctx.player(bad).tasks[0].stationId];
+  for (const s of ctx.sockets) Object.assign(ctx.player(s), { x: 35 * T, y: 38 * T });
+  Object.assign(ctx.player(victim), { x: station.x * T + 25, y: (station.y + 0.6) * T });
+  assert.equal(finishTask(ctx, bad).ok, true);
+  assert.equal(ctx.game.stateFor(ctx.player(victim).id).result, undefined, 'no timeline mid-match');
+  assert.equal(ctx.game.abort('s0').ok, true);
+  const lines = ctx.game.result.timeline;
+  assert.ok(lines.some(l => l.kind === 'shock' && l.text.includes(ctx.player(bad).name) && l.text.includes(ctx.player(victim).name)));
+  assert.ok(lines.some(l => l.kind === 'awaken'));
+});
+
 test('three shocks flatline a player and leave a body; a report opens a meeting', () => {
   const ctx = setup(6, { tasksPerPlayer: 4 });
   startPlaying(ctx);
