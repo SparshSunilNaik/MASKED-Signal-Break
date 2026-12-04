@@ -149,6 +149,7 @@
     const inMatch = next && next !== 'lobby';
     document.body.classList.toggle('in-match', Boolean(inMatch));
     SFX.setHum(Boolean(inMatch) && next !== 'ended');
+    if (!inMatch && SFX.setRoom) SFX.setRoom(null);
 
     if (!next) {
       Menus.show('title');
@@ -591,6 +592,7 @@
     if (sabotageMenuOpen) renderSabotageMenu();
     const room = MAP.roomAtPx(me.x, me.y);
     Hud.setRoom(room ? room.name : 'Corridor');
+    if (SFX.setRoom) SFX.setRoom(room ? room.id : null);
 
     // Assemble the render view
     const iAmCorrupted = self.role === 'corrupted';
